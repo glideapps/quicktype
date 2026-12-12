@@ -150,7 +150,7 @@
         "@types/vscode": "^1.87.0",
         "@vscode/test-cli": "^0.0.15",
         "@vscode/test-electron": "^2.5.2",
-        "@vscode/vsce": "^3.9.2",
+        "@vscode/vsce": "^4.1.1",
         "typescript": "~7.0.2",
         "node-persist": "^4.0.1",
         "quicktype-core": "file:../quicktype-core",
