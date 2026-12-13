@@ -306,9 +306,14 @@ export class GoRenderer extends ConvenienceRenderer {
             docStrings.forEach((doc) => {
                 columns.push([doc]);
             });
+            // A bare "-" tag omits the field, so a key named "-" needs a trailing comma.
+            const tagName =
+                jsonName === "-" && omitEmpty.length === 0
+                    ? "-,"
+                    : stringEscape(jsonName);
             const tags = this._options.fieldTags
                 .split(",")
-                .map((tag) => `${tag}:"${stringEscape(jsonName)}${omitEmpty}"`)
+                .map((tag) => `${tag}:"${tagName}${omitEmpty}"`)
                 .join(" ");
             columns.push([
                 [name, " "],
