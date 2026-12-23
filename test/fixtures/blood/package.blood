@@ -1,0 +1,5 @@
+Package {
+    name: "fixture"
+    version: "0.1.0"
+    entry: "fixture.main"
+}
