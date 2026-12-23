@@ -78,6 +78,9 @@ jobs:
                       runs-on: ubuntu-latest-16-cores
                     - fixture: pike,schema-pike
                       runs-on: ubuntu-24.04
+                    # Blood needs Clang 16 or newer
+                    - fixture: blood,schema-blood
+                      runs-on: ubuntu-24.04
 
                     - fixture: swift,schema-swift
                       runs-on: macos-latest
@@ -129,6 +132,13 @@ jobs:
               uses: actions-rs/toolchain@v1
               with:
                   toolchain: stable
+
+            - name: Install Blood
+              if: ${{ contains(matrix.fixture, 'blood') }}
+              run: |
+                  curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
+                  sh install.sh --version 0.0.19
+                  echo "$HOME/.blood/bin" >> $GITHUB_PATH
 
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}

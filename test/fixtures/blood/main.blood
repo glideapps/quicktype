@@ -1,0 +1,19 @@
+namespace fixture
+
+fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let path = std.sys.Env.arg(0) ?? ""
+    let text = std.sys.Fs.read_text(path)?
+    let value = std.json.decode<quicktype.TopLevel>(text)?
+    std.sys.Stdio.write_out(std.json.encode(value))?
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    try { run()? } catch {
+        std.json.Bad { at, field, expected, found } => {
+            dbg(std.json.Bad { at, field, expected, found })
+            1
+        },
+        _ => 1,
+    }
+}

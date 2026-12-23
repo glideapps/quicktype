@@ -1,5 +1,6 @@
 import type { TargetLanguage } from "../TargetLanguage.js";
 
+import { BloodTargetLanguage } from "./Blood/index.js";
 import { CJSONTargetLanguage } from "./CJSON/index.js";
 import { CPlusPlusTargetLanguage } from "./CPlusPlus/index.js";
 import { CSharpTargetLanguage } from "./CSharp/index.js";
@@ -36,6 +37,7 @@ import type {
 } from "./types.js";
 
 export const all = [
+    new BloodTargetLanguage(),
     new CJSONTargetLanguage(),
     new CPlusPlusTargetLanguage(),
     new CrystalTargetLanguage(),

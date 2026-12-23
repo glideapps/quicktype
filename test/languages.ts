@@ -375,6 +375,40 @@ export const RustLanguage: Language = {
     sourceFiles: ["src/language/Rust/index.ts"],
 };
 
+export const BloodLanguage: Language = {
+    name: "blood",
+    base: "test/fixtures/blood",
+    compileCommand: "blood build --dev -o quicktype-test",
+    runCommand(sample: string) {
+        return `./quicktype-test "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names and declaration order.
+    skipDiffViaSchema: ["2df80.json", "34702.json", "keywords.json"],
+    allowMissingNull: false,
+    features: ["enum", "union", "no-defaults", "integer"],
+    output: "quicktype.blood",
+    topLevel: "TopLevel",
+    skipJSON: [
+        // std.Json doesn't allow empty property names.
+        "blns-object.json",
+        "identifiers.json",
+        "nst-test-suite.json",
+        "simple-identifiers.json",
+    ],
+    skipSchema: [
+        // Deriving std.Json for a struct with this many fields exceeds the
+        // compiler's step budget.
+        "keyword-unions.schema",
+        // Derived std.Json decoders accept a missing key for every `Option`.
+        "optional-property.schema",
+    ],
+    skipMiscJSON: false,
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Blood/index.ts"],
+};
+
 export const CrystalLanguage: Language = {
     name: "crystal",
     base: "test/fixtures/crystal",
