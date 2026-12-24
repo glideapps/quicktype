@@ -439,13 +439,10 @@ export const CrystalLanguage: Language = {
         "bug427.json",
         "recursive.json",
         "github-events.json",
-        "32431.json",
         "0cffa.json",
         "af2d1.json",
         "0a91a.json",
-        "4961a.json",
         "26b49.json",
-        "68c30.json",
         "c3303.json",
         "76ae1.json",
         "34702.json",
@@ -1373,15 +1370,12 @@ export const KotlinLanguage: Language = {
         "simple-identifiers.json",
         // Klaxon cannot parse List<List<Enum | Union>>
         // https://github.com/cbeust/klaxon/issues/145
-        "kitchen-sink.json",
         "26c9c.json",
         "421d4.json",
         "a0496.json",
         "fcca3.json",
-        "ae9ca.json",
         "617e8.json",
         "5f7fe.json",
-        "f74d5.json",
         "a3d8c.json",
         // ... and List<List<List<List<Double>>>>: DefaultConverter throws
         // ClassCastException on the nested type parameter.
@@ -1486,41 +1480,15 @@ export const KotlinXLanguage: Language = {
         "76ae1.json",
     ],
     allowMissingNull: true,
-    // No "union": the kotlinx renderer emits unions as sealed classes
-    // without any serializer wiring, so they don't (de)serialize
-    // (documented TODO in KotlinXRenderer.ts).
-    // "date-time" is supported via emitted KSerializers, but note that
-    // date-time.schema itself stays skipped: its union-array properties
-    // hit the union limitation above. The serializers are exercised by
-    // the JSON inputs with inferred date-times instead.
+    // No "union": the kotlinx renderer emits unions as `JsonElement`, which
+    // round-trips but accepts any value, so mistyped members aren't rejected.
     features: ["enum", "no-defaults", "date-time", "integer"],
     output: "TopLevel.kt",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Unions render as sealed classes without serializer wiring, so
-        // deserialization fails at runtime (documented TODO in
-        // KotlinXRenderer.ts).
-        "combinations1.json",
-        "combinations2.json",
-        "combinations3.json",
-        "combinations4.json",
-        "kitchen-sink.json",
-        "nbl-stats.json",
-        "nst-test-suite.json",
-        "26c9c.json",
-        "617e8.json",
-        "a0496.json",
-        "a3d8c.json",
-        "f74d5.json",
-        "fcca3.json",
-    ],
+    skipJSON: [],
     skipSchema: [
         "optional-property.schema",
-        // Unions render as sealed classes without serializer wiring, so
-        // deserialization fails at runtime (documented TODO in
-        // KotlinXRenderer.ts).
-        "enum.schema", // enum.3.json contains an int|string union
-        // Additionally exceeds the JVM's 255-parameter limit when the
+        // Exceeds the JVM's 255-parameter limit when the
         // serialization plugin generates the synthesized constructors.
         "keyword-unions.schema",
     ],
@@ -1653,7 +1621,6 @@ export const PikeLanguage: Language = {
         ...skipsMapValueValidation.filter(
             (schema) => schema !== "go-schema-pattern-properties.schema",
         ),
-        ...skipsUntypedUnions,
     ],
     rendererOptions: {},
     quickTestRendererOptions: [],
@@ -1675,7 +1642,6 @@ export const HaskellLanguage: Language = {
     skipDiffViaSchema: [
         "combinations4.json",
         "keywords.json",
-        "00c36.json",
         "10be4.json",
         "050b0.json",
         "06bee.json",
@@ -1689,7 +1655,6 @@ export const HaskellLanguage: Language = {
         "5eae5.json",
         "6eb00.json",
         "7f568.json",
-        "7fbfb.json",
         "8592b.json",
         "9847b.json",
         "996bd.json",
@@ -1698,9 +1663,6 @@ export const HaskellLanguage: Language = {
         "ad8be.json",
         "ae7f0.json",
         "b4865.json",
-        "cda6c.json",
-        "c8c7e.json",
-        "e53b5.json",
         "f3139.json",
         "f22f5.json",
         "bug855-short.json",
@@ -1708,7 +1670,6 @@ export const HaskellLanguage: Language = {
         "bug427.json",
         "reddit.json",
         "github-events.json",
-        "nbl-stats.json",
         "0a91a.json",
         "29f47.json",
         "2df80.json",
@@ -1757,23 +1718,11 @@ export const PHPLanguage: Language = {
     ],
     output: "TopLevel.php",
     topLevel: "TopLevel",
-    skipJSON: [
-        "bug863.json",
-        "00c36.json",
-        "2df80.json",
-        "7fbfb.json",
-        "c8c7e.json",
-        "cda6c.json",
-        "e53b5.json",
-    ],
+    skipJSON: [],
     skipMiscJSON: false,
     skipSchema: [
         "optional-property.schema",
-        // Unions are inlined as PHP union type declarations, so a
-        // top-level union produces no named TopLevel class for the driver.
-        "integer-before-number.schema",
-        "recursive-union-flattening.schema",
-        // The driver does not support top-level arrays.
+        // The items of top-level primitive arrays are not validated.
         "issue2680-top-level-array.schema",
     ],
     rendererOptions: {},

@@ -113,7 +113,8 @@ export class PhpRenderer extends ConvenienceRenderer {
     protected namedTypeToNameForTopLevel(type: Type): Type | undefined {
         if (type instanceof MapType && type.values.kind === "class")
             return undefined;
-        return directlyReachableSingleNamedType(type);
+        const named = directlyReachableSingleNamedType(type);
+        return named instanceof UnionType ? undefined : named;
     }
 
     protected makeNamesForPropertyGetterAndSetter(
@@ -1910,6 +1911,26 @@ public static function to($obj) { return $obj; } }`);
 public function __construct($value) { $this->value = $value; }
 public static function from($obj): ${topLevel} { return new ${topLevel}($obj); }
 public function to() { return $this->value; } }`);
+            } else if (
+                !(t instanceof MapType) &&
+                this.namedTypeToNameForTopLevel(t) === undefined
+            ) {
+                this.emitBlock(["class ", name], () => {
+                    this.emitMultiline(`private $value;
+public function __construct($value) { $this->value = $value; }
+public static function from($obj): ${topLevel} { return new ${topLevel}(self::decode($obj)); }`);
+                    this.emitBlock("private static function decode($obj)", () =>
+                        this.phpFromObjConvert(name, t, ["return "], ["$obj"]),
+                    );
+                    this.emitBlock("public function to()", () =>
+                        this.phpToObjConvert(
+                            name,
+                            t,
+                            ["return "],
+                            ["$this->value"],
+                        ),
+                    );
+                });
             }
         });
         this.forEachNamedType(
