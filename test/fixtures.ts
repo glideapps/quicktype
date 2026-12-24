@@ -638,6 +638,10 @@ class JSONToXToYFixture extends JSONFixture {
             additionalRendererOptions,
         );
 
+        if (this.runLanguage.compileCommand) {
+            await execAsync(this.runLanguage.compileCommand);
+        }
+
         // Parse the sample with the code generated from its schema, and compare to the sample
         compareJsonFileToJson(
             comparisonArgs(

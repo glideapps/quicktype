@@ -1,5 +1,5 @@
-//> using scala "3.2.2"
-//> using dep "com.lihaoyi::upickle:3.1.0"
+//> using scala "3.3.7"
+//> using dep "com.lihaoyi::upickle:4.4.1"
 //> using options "-Xmax-inlines", "500000"
 
 package quicktype

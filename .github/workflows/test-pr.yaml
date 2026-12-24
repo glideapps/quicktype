@@ -153,6 +153,13 @@ jobs:
                   if ! command -v stack > /dev/null 2>&1; then
                     curl -sL "https://get.haskellstack.org/" | sh
                   fi
+            # Building the Haskell dependencies takes more than three minutes.
+            - name: Cache Haskell dependencies
+              if: ${{ contains(matrix.fixture, 'haskell') }}
+              uses: actions/cache@v4
+              with:
+                  path: ~/.stack
+                  key: stack-${{ runner.os }}-${{ hashFiles('test/fixtures/haskell/stack.yaml', 'test/fixtures/haskell/stack.yaml.lock', 'test/fixtures/haskell/package.yaml') }}
             - name: Install Python 3.12
               if: ${{ contains(matrix.fixture, 'python') }}
               uses: actions/setup-python@v4

@@ -113,13 +113,23 @@ export const JSONSchemaLanguage: Language = {
     sourceFiles: ["src/language/JSONSchema/JSONSchemaRenderer.ts"],
 };
 
+// Bundling once and running the result with plain Node is much faster than
+// starting tsx (or npm, which then starts tsx) for every sample.
+const bundleTypeScript =
+    "esbuild main.ts --bundle --platform=node --outfile=main.cjs --log-level=error";
+
 export const CSharpLanguage: Language = {
     name: "csharp",
     base: "test/fixtures/csharp",
     // https://github.com/dotnet/cli/issues/1582
     setupCommand: "dotnet restore -p:CheckEolTargetFramework=false --no-cache",
+    // Build once per generated program instead of letting "dotnet run"
+    // re-evaluate the build for every sample.  Warnings are errors because
+    // generated code must compile without them.
+    compileCommand:
+        "dotnet build --no-restore -warnaserror -p:CheckEolTargetFramework=false",
     runCommand(sample: string) {
-        return `dotnet run -p:CheckEolTargetFramework=false -- "${sample}"`;
+        return `dotnet bin/Debug/net8.0/test.dll "${sample}"`;
     },
     diffViaSchema: true,
     skipDiffViaSchema: ["34702.json"],
@@ -172,8 +182,13 @@ export const CSharpLanguageSystemTextJson: Language = {
     base: "test/fixtures/csharp-SystemTextJson",
     // https://github.com/dotnet/cli/issues/1582
     setupCommand: "dotnet restore -p:CheckEolTargetFramework=false --no-cache",
+    // Build once per generated program instead of letting "dotnet run"
+    // re-evaluate the build for every sample.  Warnings are errors because
+    // generated code must compile without them.
+    compileCommand:
+        "dotnet build --no-restore -warnaserror -p:CheckEolTargetFramework=false",
     runCommand(sample: string) {
-        return `dotnet run -p:CheckEolTargetFramework=false -- "${sample}"`;
+        return `dotnet bin/Debug/net8.0/test.dll "${sample}"`;
     },
     diffViaSchema: true,
     skipDiffViaSchema: ["34702.json"],
@@ -230,10 +245,12 @@ export const CSharpLanguageSystemTextJson: Language = {
 export const JavaLanguage: Language = {
     name: "java",
     base: "test/fixtures/java",
-    setupCommand: "mvn package",
-    compileCommand: "mvn package",
+    // Maven only fetches the dependencies.  Calling javac directly is much
+    // faster than packaging a shaded jar for every generated program.
+    setupCommand: "mvn dependency:copy-dependencies",
+    compileCommand: "./build.sh",
     runCommand(sample: string) {
-        return `java -cp target/QuickTypeTest-1.0-SNAPSHOT.jar io.quicktype.App "${sample}"`;
+        return `java -cp "classes:target/dependency/*" io.quicktype.App "${sample}"`;
     },
     // FIXME: implement comparing multiple files
     diffViaSchema: false,
@@ -995,11 +1012,11 @@ export const ObjectiveCLanguage: Language = {
 export const TypeScriptLanguage: Language = {
     name: "typescript",
     base: "test/fixtures/typescript",
-    // tsx doesn't type-check, so compile explicitly to catch type errors
+    // esbuild doesn't type-check, so compile explicitly to catch type errors
     // in the generated code
-    compileCommand: "tsc -p .",
+    compileCommand: `tsc -p . && ${bundleTypeScript}`,
     runCommand(sample: string) {
-        return `tsx main.ts "${sample}"`;
+        return `node main.cjs "${sample}"`;
     },
     diffViaSchema: true,
     skipDiffViaSchema: [],
@@ -1646,10 +1663,12 @@ export const PikeLanguage: Language = {
 export const HaskellLanguage: Language = {
     name: "haskell",
     base: "test/fixtures/haskell",
-    setupCommand: "stack install",
-    compileCommand: "true",
+    // --fast disables GHC's optimizations, which dominate the build time of
+    // large generated modules.
+    setupCommand: "stack build --fast",
+    compileCommand: "stack build --fast",
     runCommand(sample: string) {
-        return `stack run haskell -- "${sample}"`;
+        return `stack exec haskell -- "${sample}"`;
     },
     diffViaSchema: true,
     roundtripViaSchema: true,
@@ -1766,8 +1785,9 @@ export const TypeScriptZodLanguage: Language = {
     name: "typescript-zod",
     base: "test/fixtures/typescript-zod",
     setupCommand: "npm install",
+    compileCommand: bundleTypeScript,
     runCommand(sample: string) {
-        return `npm run --silent test "${sample}"`;
+        return `node main.cjs "${sample}"`;
     },
     diffViaSchema: true,
     skipDiffViaSchema: [],
@@ -1802,8 +1822,9 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     name: "typescript-effect-schema",
     base: "test/fixtures/typescript-effect-schema",
     setupCommand: "npm install",
+    compileCommand: bundleTypeScript,
     runCommand(sample: string) {
-        return `npm run --silent test "${sample}"`;
+        return `node main.cjs "${sample}"`;
     },
     diffViaSchema: true,
     skipDiffViaSchema: [],
