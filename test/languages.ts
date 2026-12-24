@@ -1757,23 +1757,11 @@ export const PHPLanguage: Language = {
     ],
     output: "TopLevel.php",
     topLevel: "TopLevel",
-    skipJSON: [
-        "bug863.json",
-        "00c36.json",
-        "2df80.json",
-        "7fbfb.json",
-        "c8c7e.json",
-        "cda6c.json",
-        "e53b5.json",
-    ],
+    skipJSON: [],
     skipMiscJSON: false,
     skipSchema: [
         "optional-property.schema",
-        // Unions are inlined as PHP union type declarations, so a
-        // top-level union produces no named TopLevel class for the driver.
-        "integer-before-number.schema",
-        "recursive-union-flattening.schema",
-        // The driver does not support top-level arrays.
+        // The items of top-level primitive arrays are not validated.
         "issue2680-top-level-array.schema",
     ],
     rendererOptions: {},

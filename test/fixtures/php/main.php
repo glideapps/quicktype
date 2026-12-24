@@ -9,10 +9,11 @@ $json_in = json_decode($json_string_in);
 if (!class_exists("TopLevel")) {
     if (!is_object($json_in)) throw new Exception("Expected an object");
     $json_out = $json_in;
-} elseif (is_array($json_in)) {
+} elseif (is_array($json_in) && (new ReflectionMethod("TopLevel", "from"))->getParameters()[0]->hasType()) {
+    // `TopLevel` is the class of the array's items.
     $data = array_map(fn($item) => TopLevel::from($item), $json_in);
     $json_out = array_map(fn($item) => $item->to(), $data);
-} elseif (is_object($json_in)) {
+} elseif (!(new ReflectionMethod("TopLevel", "to"))->isStatic()) {
     $data = TopLevel::from($json_in);
     $json_out = $data->to();
 } else {
