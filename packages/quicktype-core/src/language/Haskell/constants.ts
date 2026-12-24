@@ -54,6 +54,7 @@ export const forbiddenNames = [
     "Null",
     "encode",
     "decode",
+    "Encoding",
     "text",
     "Text",
     "Value",
