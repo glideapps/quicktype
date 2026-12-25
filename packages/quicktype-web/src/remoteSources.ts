@@ -1,7 +1,7 @@
 import { camelCase, upperFirst } from "lodash";
 import { sendEvent } from "./analytics";
 import { type Source, SourceType } from "./quicktype";
-import { sourcesFromPostman } from "./samples";
+import { isTypeScriptFile, sourcesFromPostman } from "./samples";
 import type { SourcePadState } from "./types";
 import { withoutExtension } from "./util";
 
@@ -50,7 +50,9 @@ function sourceStateFromSources(
 	if (sources.length === 1) {
 		const { filename, source } = sources[0];
 		sample = upperFirst(camelCase(withoutExtension(filename)));
-		if (filename.includes("schema")) {
+		if (isTypeScriptFile(filename)) {
+			sourceType = SourceType.TypeScript;
+		} else if (filename.includes("schema")) {
 			sourceType = SourceType.Schema;
 		} else if (filename.includes("postman_collection")) {
 			const sourceData = sourcesFromPostman(filename, source.samples[0].source);

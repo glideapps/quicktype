@@ -741,70 +741,9 @@ class JSONSchemaJSONFixture extends JSONToXToYFixture {
     }
 }
 
-// These are all inputs where the top-level type is not directly
-// converted to TypeScript, mostly arrays.
-const skipTypeScriptTests = [
-    "no-classes.json",
-    "optional-union.json",
-    "pokedex.json", // Enums are screwed up: https://github.com/YousefED/typescript-json-schema/issues/186
-    "github-events.json",
-    "kotlin-enum-class-case-collision.json",
-    "bug855-short.json",
-    "bug863.json",
-    "issue2680-object-array.json",
-    "issue2680-scalar-array.json",
-    "00c36.json",
-    "010b1.json",
-    "050b0.json",
-    "06bee.json",
-    "07c75.json",
-    "0a91a.json",
-    "10be4.json",
-    "13d8d.json",
-    "176f1.json", // Enum screwed up
-    "1a7f5.json",
-    "262f0.json", // Enum screwed up
-    "2df80.json",
-    "32d5c.json",
-    "33d2e.json", // Enum screwed up
-    "34702.json", // Enum screwed up
-    "3536b.json",
-    "3e9a3.json", // duplicate top-level type: https://github.com/quicktype/quicktype/issues/726
-    "3f1ce.json", // Enum screwed up
-    "43970.json",
-    "570ec.json",
-    "5eae5.json",
-    "65dec.json", // duplicate top-level type
-    "66121.json",
-    "6dec6.json", // Enum screwed up
-    "6eb00.json",
-    "77392.json",
-    "7f568.json",
-    "7eb30.json", // duplicate top-level type
-    "7fbfb.json",
-    "9847b.json",
-    "996bd.json",
-    "9a503.json",
-    "9eed5.json",
-    "a45b0.json",
-    "ab0d1.json",
-    "ad8be.json",
-    "ae9ca.json", // Enum screwed up
-    "af2d1.json", // Enum screwed up
-    "b4865.json",
-    "c8c7e.json",
-    "cb0cc.json", // Enum screwed up
-    "cda6c.json",
-    "dbfb3.json", // Enum screwed up
-    "e2a58.json",
-    "e53b5.json",
-    "e8a0b.json",
-    "e8b04.json",
-    "ed095.json", // top-level is a map
-    "f3139.json",
-    "f3edf.json",
-    "f466a.json",
-];
+// These are inputs where the generated TypeScript doesn't declare a type for the
+// top level.
+const skipTypeScriptTests: string[] = ["bug855-short.json"];
 
 class JSONTypeScriptFixture extends JSONToXToYFixture {
     constructor(language: languages.Language) {

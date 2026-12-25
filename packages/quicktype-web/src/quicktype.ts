@@ -6,6 +6,7 @@ import {
 	type JSONSchema,
 	type Input,
 	jsonInputForTargetLanguage,
+	schemaForTypeScript,
 	type LanguageName,
 } from "quicktype-core";
 
@@ -13,6 +14,7 @@ export enum SourceType {
 	JSON = "JSON",
 	Multiple = "Multiple JSON",
 	Schema = "JSON Schema",
+	TypeScript = "TypeScript",
 	Postman = "Postman v2.1",
 }
 
@@ -20,6 +22,7 @@ export const sourceTypes = [
 	SourceType.JSON,
 	SourceType.Multiple,
 	SourceType.Schema,
+	SourceType.TypeScript,
 	SourceType.Postman,
 ];
 
@@ -70,6 +73,17 @@ export async function makeTypeSources(
 				});
 			}
 			input = schemaInput;
+			break;
+		case SourceType.TypeScript:
+			const typeScriptInput = new JSONSchemaInput(undefined);
+			for (const s of sources) {
+				await typeScriptInput.addSource(
+					schemaForTypeScript(
+						s.samples.map(({ source }) => ({ source })),
+					),
+				);
+			}
+			input = typeScriptInput;
 			break;
 		default:
 			const jsonInput = jsonInputForTargetLanguage(targetLanguage);

@@ -14,9 +14,7 @@
         "build": "node ../../node_modules/typescript/bin/tsc"
     },
     "dependencies": {
-        "quicktype-core": "file:../quicktype-core",
-        "typescript": "5.9.3",
-        "typescript-json-schema": "0.68.0"
+        "quicktype-core": "file:../quicktype-core"
     },
     "devDependencies": {
         "@types/node": "~20.19.0"

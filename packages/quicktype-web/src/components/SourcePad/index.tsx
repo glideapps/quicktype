@@ -23,6 +23,7 @@ import type { Ace } from "ace-builds";
 import { AceEditor } from "./style";
 
 import "ace-builds/src-noconflict/mode-json";
+import "ace-builds/src-noconflict/mode-typescript";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/theme-github_dark";
 
@@ -227,7 +228,9 @@ class SourcePad extends React.Component<Props, State> {
 	}
 
 	lint(source: string): JSONLintErrorResult | undefined {
-		if (this.shouldLint(source)) {
+		// quicktype reports errors in TypeScript when it generates the output.
+		const isJSON = this.sourceState.sourceType !== SourceType.TypeScript;
+		if (isJSON && this.shouldLint(source)) {
 			const lintResult = JSONLint(source);
 			if (isLintError(lintResult)) {
 				this.displayJSONError(lintResult.line, lintResult.error);
@@ -737,7 +740,11 @@ class SourcePad extends React.Component<Props, State> {
 				</div>
 				<AceEditor
 					onLoad={this.onEditorLoad}
-					mode="json"
+					mode={
+						this.sourceState.sourceType === SourceType.TypeScript
+							? "typescript"
+							: "json"
+					}
 					theme={
 						this.state.colorScheme === "dark" ? "github_dark" : "github"
 					}
