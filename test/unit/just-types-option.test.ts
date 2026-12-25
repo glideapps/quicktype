@@ -60,7 +60,7 @@ describe("just-types generates plain types in every language", () => {
     test("C#: no attributes, no helpers, but a namespace", async () => {
         const output = await linesFor("csharp", { "just-types": true });
         expect(output).toContain("namespace QuickType");
-        expect(output).toContain("public partial class Person");
+        expect(output).toContain("public partial record Person");
         expect(output).not.toContain("JsonConverter");
         expect(output).not.toContain("JsonProperty");
     });
