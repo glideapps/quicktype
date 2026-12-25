@@ -529,30 +529,38 @@ export class JacksonRenderer extends JavaRenderer {
     ): void {
         this.emitLine("JsonNode node = jsonParser.readValueAsTree();");
         this.emitLine(
-            'switch (node.path("',
+            'String discriminator = node.path("',
             stringEscape(property),
-            '").asText()) {',
+            '").asText();',
         );
-        this.indent(() => {
-            values.forEach((value, o) => {
-                this.emitLine('case "', stringEscape(value), '":');
-                this.indent(() => {
-                    this.emitLine(
-                        "value.",
-                        this.unionField(u, o).fieldName,
-                        " = jsonParser.getCodec().treeToValue(node, ",
-                        this.javaTypeWithoutGenerics(true, o),
-                        ".class);",
-                    );
-                    this.emitLine("break;");
-                });
-            });
+        // Older versions of Java don't support `switch` for strings.
+        let keyword = "if";
+        values.forEach((value, o) => {
             this.emitLine(
-                'default: throw new IOException("Cannot deserialize ',
+                keyword,
+                ' (discriminator.equals("',
+                stringEscape(value),
+                '")) {',
+            );
+            this.indent(() =>
+                this.emitLine(
+                    "value.",
+                    this.unionField(u, o).fieldName,
+                    " = jsonParser.getCodec().treeToValue(node, ",
+                    this.javaTypeWithoutGenerics(true, o),
+                    ".class);",
+                ),
+            );
+            keyword = "} else if";
+        });
+        this.emitLine("} else {");
+        this.indent(() =>
+            this.emitLine(
+                'throw new IOException("Cannot deserialize ',
                 unionName,
                 '");',
-            );
-        });
+            ),
+        );
         this.emitLine("}");
         this.emitLine("return value;");
     }
