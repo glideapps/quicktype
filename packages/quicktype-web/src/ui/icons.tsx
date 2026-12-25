@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import {
-	AlertTriangle,
 	Check,
 	ChevronDown,
 	ChevronRight,
+	CircleQuestionMark,
+	CircleX,
 	Cloud,
 	Code,
 	Copy,
@@ -12,36 +13,35 @@ import {
 	Eye,
 	EyeOff,
 	FileText,
-	Folder,
-	HelpCircle,
+	FolderOpen,
 	Info,
 	Plus,
-	Share,
-	SlidersHorizontal,
+	Settings2,
+	Share2,
 	Trash2,
+	TriangleAlert,
 	X,
-	XCircle,
 } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
 	cloud: Cloud,
 	close: X,
 	"external-link": ExternalLink,
-	share: Share,
-	sliders: SlidersHorizontal,
+	share: Share2,
+	sliders: Settings2,
 	"eye-open": Eye,
 	"eye-off": EyeOff,
-	"folder-close": Folder,
+	"folder-open": FolderOpen,
 	code: Code,
 	copy: Copy,
 	download: Download,
 	plus: Plus,
 	trash: Trash2,
 	document: FileText,
-	help: HelpCircle,
+	help: CircleQuestionMark,
 	tick: Check,
-	error: XCircle,
-	"warning-sign": AlertTriangle,
+	error: CircleX,
+	"warning-sign": TriangleAlert,
 	"info-sign": Info,
 	"chevron-down": ChevronDown,
 	"chevron-right": ChevronRight,
@@ -84,11 +84,11 @@ export function Icon({
 	if (icon === "github") {
 		return <GitHubMark size={size} className={className} />;
 	}
-	const Component = ICONS[icon] ?? HelpCircle;
+	const Component = ICONS[icon] ?? CircleQuestionMark;
 	return (
 		<Component
 			size={size}
-			strokeWidth={1.75}
+			strokeWidth={1.5}
 			className={className}
 			aria-hidden="true"
 		/>

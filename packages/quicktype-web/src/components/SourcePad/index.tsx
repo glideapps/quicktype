@@ -702,7 +702,7 @@ class SourcePad extends React.Component<Props, State> {
 						}
 					>
 						<Button
-							icon="folder-close"
+							icon="folder-open"
 							aria-label="Load a sample"
 							title="Load a sample"
 							text={browser.mobile ? this.sourceState.sample : undefined}

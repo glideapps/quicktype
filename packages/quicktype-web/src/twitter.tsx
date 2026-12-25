@@ -121,7 +121,7 @@ export function composeTweet(
 	const tweetTemplate = [
 		`I just skipped {{ time }} of ${boringWork()}`,
 		`by generating {{ lines }} lines of {{ hashtag }}`,
-		`with @quicktypeio 🎉😎 {{ link }}`,
+		`with @quicktypeio {{ link }}`,
 	].join(" ");
 
 	const tweet = _.template(tweetTemplate)({
