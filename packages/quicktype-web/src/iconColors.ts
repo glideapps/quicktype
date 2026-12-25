@@ -36,6 +36,7 @@ export const languageColors: Record<string, IconColor> = {
 	"javascript-prop-types": ["#0891b2", "#61dafb"],
 	kotlin: ["#7f52ff", "#a585ff"],
 	objc: tints.blue,
+	openapi: ["#4d8a27", "#6ba539"],
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,
 	protobuf: tints.green,
@@ -58,7 +59,7 @@ export const sourceTypeColors: Record<SourceType, IconColor> = {
 	[SourceType.JSON]: tints.amber,
 	[SourceType.Multiple]: tints.pink,
 	[SourceType.Schema]: tints.violet,
-	[SourceType.OpenAPI]: ["#4d8a27", "#6ba539"],
+	[SourceType.OpenAPI]: languageColors.openapi,
 	[SourceType.TypeScript]: languageColors.typescript,
 	[SourceType.Postman]: ["#e8562a", "#ff6c37"],
 };

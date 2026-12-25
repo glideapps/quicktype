@@ -83,6 +83,7 @@ function lucide(Component: LucideIcon): ReactNode {
 }
 
 const jsonSchema = lucide(FileBraces);
+const openAPI = logo(siOpenapiinitiative);
 
 const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	blood: lucide(Droplet),
@@ -102,6 +103,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	"javascript-prop-types": logo(siReact),
 	kotlin: logo(siKotlin),
 	objc: lucide(Brackets),
+	openapi: openAPI,
 	php: logo(siPhp),
 	pike: lucide(Fish),
 	protobuf: lucide(Binary),
@@ -122,7 +124,7 @@ const sourceTypeIcons: Record<SourceType, ReactNode> = {
 	[SourceType.JSON]: lucide(Braces),
 	[SourceType.Multiple]: lucide(Files),
 	[SourceType.Schema]: jsonSchema,
-	[SourceType.OpenAPI]: logo(siOpenapiinitiative),
+	[SourceType.OpenAPI]: openAPI,
 	[SourceType.TypeScript]: logo(siTypescript),
 	[SourceType.Postman]: logo(siPostman),
 };

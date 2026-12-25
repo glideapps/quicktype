@@ -17,6 +17,7 @@ import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
+import { OpenAPITargetLanguage } from "./OpenAPI/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
 import { ProtobufTargetLanguage } from "./Protobuf/index.js";
@@ -58,6 +59,7 @@ export const all = [
     new JSONSchemaTargetLanguage(),
     new KotlinTargetLanguage(),
     new ObjectiveCTargetLanguage(),
+    new OpenAPITargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
     new ProtobufTargetLanguage(),

@@ -305,6 +305,10 @@ export const optionText: Record<string, Partial<OptionText>> = {
 	features: { label: "Output" },
 	"extra-comments": { label: "Explanatory comments" },
 
+	// OpenAPI
+	"openapi-version": { help: "Some tools don't support 3.1 yet." },
+	"openapi:format": { label: "Format", values: { yaml: "YAML", json: "JSON" } },
+
 	// Several languages
 	namespace: { label: "Namespace" },
 	"elixir:namespace": { label: "Module namespace" },

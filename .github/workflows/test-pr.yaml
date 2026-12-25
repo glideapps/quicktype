@@ -124,6 +124,7 @@ jobs:
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
                     - protobuf,schema-protobuf
+                    - openapi,schema-openapi,openapi-3.0,schema-openapi-3.0
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started

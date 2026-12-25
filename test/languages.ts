@@ -486,6 +486,33 @@ export const BloodLanguage: Language = {
     sourceFiles: ["src/language/Blood/index.ts"],
 };
 
+export const OpenAPILanguage: Language = {
+    name: "openapi",
+    base: "test/fixtures/openapi",
+    runCommand(sample: string) {
+        return `node main.js "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: false,
+    features: [...JSONSchemaLanguage.features, "discriminated-union"],
+    output: "TopLevel.yaml",
+    topLevel: "TopLevel",
+    skipJSON: [
+        "proto-property.json", // Ajv ignores schemas for properties named `__proto__`
+    ],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ format: "json" }],
+    sourceFiles: ["src/language/OpenAPI/index.ts"],
+};
+
+export const OpenAPI30Language: Language = {
+    ...OpenAPILanguage,
+    rendererOptions: { "openapi-version": "3.0" },
+    quickTestRendererOptions: [],
+};
+
 export const ProtobufLanguage: Language = {
     name: "protobuf",
     base: "test/fixtures/protobuf",
