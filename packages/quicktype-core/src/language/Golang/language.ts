@@ -82,6 +82,10 @@ export class GoTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "go">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

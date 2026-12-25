@@ -7,10 +7,12 @@ import {
     ArrayType,
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     EnumType,
     type Type,
     type TypeKind,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     nullableFromUnion,
@@ -435,6 +437,7 @@ export class JacksonRenderer extends JavaRenderer {
         };
 
         const [maybeNull, nonNulls] = removeNullFromUnion(u);
+        const discriminated = discriminatedUnionForType(u);
 
         this.ensureBlankLine();
         this.emitBlock(
@@ -458,6 +461,15 @@ export class JacksonRenderer extends JavaRenderer {
                             unionName,
                             "();",
                         );
+                        if (discriminated !== undefined) {
+                            this.emitDiscriminatedUnionDeserializer(
+                                u,
+                                unionName,
+                                discriminated,
+                            );
+                            return;
+                        }
+
                         this.emitLine("switch (jsonParser.currentToken()) {");
                         if (maybeNull !== null) emitNullDeserializer();
                         emitNumberDeserializer();
@@ -508,6 +520,49 @@ export class JacksonRenderer extends JavaRenderer {
                 );
             },
         );
+    }
+
+    private emitDiscriminatedUnionDeserializer(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine("JsonNode node = jsonParser.readValueAsTree();");
+        this.emitLine(
+            'String discriminator = node.path("',
+            stringEscape(property),
+            '").asText();',
+        );
+        // Older versions of Java don't support `switch` for strings.
+        let keyword = "if";
+        values.forEach((value, o) => {
+            this.emitLine(
+                keyword,
+                ' (discriminator.equals("',
+                stringEscape(value),
+                '")) {',
+            );
+            this.indent(() =>
+                this.emitLine(
+                    "value.",
+                    this.unionField(u, o).fieldName,
+                    " = jsonParser.getCodec().treeToValue(node, ",
+                    this.javaTypeWithoutGenerics(true, o),
+                    ".class);",
+                ),
+            );
+            keyword = "} else if";
+        });
+        this.emitLine("} else {");
+        this.indent(() =>
+            this.emitLine(
+                'throw new IOException("Cannot deserialize ',
+                unionName,
+                '");',
+            ),
+        );
+        this.emitLine("}");
+        this.emitLine("return value;");
     }
 
     protected emitEnumSerializationAttributes(_e: EnumType): void {

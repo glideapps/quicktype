@@ -13,12 +13,13 @@ import {
     nullableFromUnion,
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
-import type {
-    ClassProperty,
-    ClassType,
-    EnumType,
-    Type,
-    UnionType,
+import {
+    type ClassProperty,
+    type ClassType,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 
 import { keywords } from "./constants.js";
@@ -194,7 +195,16 @@ export class CrystalRenderer extends ConvenienceRenderer {
             this.emitLine("end");
         };
 
-        this.emitBlock(["class ", className], structBody);
+        this.emitBlock(["class ", className], () => {
+            for (const u of this.namedUnions) {
+                const values = discriminatedUnionForType(u)?.values;
+                if (values?.has(c) === true) {
+                    this.emitLine("include ", this.nameForNamedType(u));
+                }
+            }
+
+            structBody();
+        });
     }
 
     protected emitBlock(line: Sourcelike, f: () => void): void {
@@ -220,6 +230,9 @@ export class CrystalRenderer extends ConvenienceRenderer {
             return;
         }
 
+        // The objects include a module, which must come before them.
+        if (discriminatedUnionForType(u) !== undefined) return;
+
         this.emitDescription(this.descriptionForType(u));
 
         const [, nonNulls] = removeNullFromUnion(u);
@@ -238,6 +251,42 @@ export class CrystalRenderer extends ConvenienceRenderer {
                 .map((r) => r.map((sl) => this.sourcelikeToString(sl)))
                 .join(" | "),
         ]);
+    }
+
+    private emitDiscriminatedUnions(): void {
+        this.forEachUnion("leading-and-interposing", (u, name) => {
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated === undefined) return;
+
+            this.emitDescription(this.descriptionForType(u));
+            this.emitBlock(["module ", name], () => {
+                const { property, values } = discriminated;
+                this.emitLine(
+                    'use_json_discriminator "',
+                    crystalStringEscape(property),
+                    '", {',
+                );
+                this.indent(() => {
+                    values.forEach((value, o) => {
+                        this.emitLine(
+                            '"',
+                            crystalStringEscape(value),
+                            '" => ',
+                            this.nameForNamedType(o),
+                            ",",
+                        );
+                    });
+                });
+                this.emitLine("}");
+                this.ensureBlankLine();
+                // Only classes have this method already.
+                this.emitLine("def self.from_json(string_or_io)");
+                this.indent(() =>
+                    this.emitLine("new(JSON::PullParser.new(string_or_io))"),
+                );
+                this.emitLine("end");
+            });
+        });
     }
 
     protected emitTopLevelAlias(t: Type, name: Name): void {
@@ -263,6 +312,7 @@ export class CrystalRenderer extends ConvenienceRenderer {
                 this.namedTypeToNameForTopLevel(t) === undefined,
         );
 
+        this.emitDiscriminatedUnions();
         this.forEachObject(
             "leading-and-interposing",
             (c: ClassType, name: Name) => this.emitStructDefinition(c, name),

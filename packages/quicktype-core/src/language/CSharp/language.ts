@@ -191,6 +191,10 @@ export class CSharpTargetLanguage extends TargetLanguage<
         return need !== "none" && need !== "nullable";
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "csharp">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

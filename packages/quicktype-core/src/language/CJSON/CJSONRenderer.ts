@@ -42,10 +42,12 @@ import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     ArrayType,
     ClassType,
+    type DiscriminatedUnion,
     EnumType,
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -638,6 +640,26 @@ export class CJSONRenderer extends ConvenienceRenderer {
         const [_hasNull, nonNulls] = removeNullFromUnion(unionType);
         const unionName = this.nameForNamedType(unionType);
 
+        const discriminated = discriminatedUnionForType(unionType);
+        if (discriminated !== undefined) {
+            /* All members are objects, so cJSON types can't tell them apart */
+            this.emitBlock(
+                ["enum"],
+                () => {
+                    let value = 1;
+                    for (const type of discriminated.values.keys()) {
+                        this.emitLine(
+                            this.discriminatedUnionType(unionType, type),
+                            ` = ${value++},`,
+                        );
+                    }
+                },
+                "",
+                true,
+            );
+            this.ensureBlankLine();
+        }
+
         this.emitDescription(this.descriptionForType(unionType));
         this.emitBlock(
             ["struct ", unionName],
@@ -679,10 +701,13 @@ export class CJSONRenderer extends ConvenienceRenderer {
     protected emitUnionPrototypes(unionType: UnionType): void {
         const unionName = this.nameForNamedType(unionType);
         const renderedUnionName = this.sourcelikeToString(unionName);
-        const checks: Sourcelike[] = Array.from(unionType.members, (type) => [
-            this.quicktypeTypeToCJSON(type, false).isType,
-            "(j)",
-        ]);
+        const checks: Sourcelike[] =
+            discriminatedUnionForType(unionType) === undefined
+                ? Array.from(unionType.members, (type) => [
+                      this.quicktypeTypeToCJSON(type, false).isType,
+                      "(j)",
+                  ])
+                : ["cJSON_IsObject(j)"];
 
         this.emitLine(
             "#define cJSON_Is",
@@ -723,10 +748,211 @@ export class CJSONRenderer extends ConvenienceRenderer {
     }
 
     /**
+     * Name of the constant that tells which member a discriminated union has
+     * @param unionType: union type
+     * @param member: member of the union
+     */
+    private discriminatedUnionType(
+        unionType: UnionType,
+        member: Type,
+    ): Sourcelike {
+        return [
+            "cJSON_",
+            this.nameForNamedType(unionType),
+            "_",
+            this.nameForUnionMember(unionType, member),
+        ];
+    }
+
+    /**
+     * Function called to create discriminated union functions
+     * @param unionType: union type
+     * @param discriminated: how to tell the members apart
+     */
+    private emitDiscriminatedUnionFunctions(
+        unionType: UnionType,
+        discriminated: DiscriminatedUnion,
+    ): void {
+        const unionName = this.nameForNamedType(unionType);
+        const renderedUnionName = this.sourcelikeToString(unionName);
+        const { property, values } = discriminated;
+
+        /* Create cJSON to unionType generator function */
+        this.emitBlock(
+            [
+                "struct ",
+                unionName,
+                " * cJSON_Get",
+                unionName,
+                "Value(const cJSON * j)",
+            ],
+            () => {
+                this.emitLine(
+                    "struct ",
+                    unionName,
+                    " * x = cJSON_malloc(sizeof(struct ",
+                    unionName,
+                    "));",
+                );
+                this.emitBlock(["if (NULL != x)"], () => {
+                    this.emitLine(
+                        "memset(x, 0, sizeof(struct ",
+                        unionName,
+                        "));",
+                    );
+                    this.emitLine(
+                        'const char * type = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(j, "',
+                        cStringEscape(property),
+                        '"));',
+                    );
+                    let onFirst = true;
+                    values.forEach((value, type) => {
+                        const cJSON = this.quicktypeTypeToCJSON(type, false);
+                        const member = [
+                            "x->value.",
+                            this.nameForUnionMember(unionType, type),
+                        ];
+                        this.emitBlock(
+                            [
+                                onFirst ? "if (" : "else if (",
+                                'NULL != type && !strcmp(type, "',
+                                cStringEscape(value),
+                                '"))',
+                            ],
+                            () => {
+                                this.emitLine(
+                                    member,
+                                    " = ",
+                                    cJSON.getValue,
+                                    "(j);",
+                                );
+                                this.emitLine(
+                                    "if (NULL != ",
+                                    member,
+                                    ") x->type = ",
+                                    this.discriminatedUnionType(
+                                        unionType,
+                                        type,
+                                    ),
+                                    ";",
+                                );
+                            },
+                        );
+                        onFirst = false;
+                    });
+                    this.emitLine(
+                        "if (0 == x->type) { cJSON_free(x); return NULL; }",
+                    );
+                });
+                this.emitLine("return x;");
+            },
+        );
+        this.emitUnionStringFunctions(renderedUnionName);
+        this.ensureBlankLine();
+
+        /* Create unionType to cJSON generator function */
+        this.emitBlock(
+            [
+                "cJSON * cJSON_Create",
+                unionName,
+                "(",
+                this.withConst(["struct ", unionName]),
+                " * x)",
+            ],
+            () => {
+                this.emitLine("cJSON * j = NULL;");
+                this.emitForDiscriminatedUnionMember(
+                    unionType,
+                    discriminated,
+                    (type, member) =>
+                        this.emitLine(
+                            "j = ",
+                            this.quicktypeTypeToCJSON(type, false).createObject,
+                            "(",
+                            member,
+                            ");",
+                        ),
+                );
+                this.emitLine("return j;");
+            },
+        );
+        this.ensureBlankLine();
+
+        /* Create unionType delete function */
+        this.emitBlock(
+            ["void cJSON_Delete", unionName, "(struct ", unionName, " * x)"],
+            () => {
+                this.emitForDiscriminatedUnionMember(
+                    unionType,
+                    discriminated,
+                    (type, member) =>
+                        this.emitLine(
+                            this.quicktypeTypeToCJSON(type, false).deleteType,
+                            "(",
+                            member,
+                            ");",
+                        ),
+                );
+                this.emitLine("cJSON_free(x);");
+            },
+        );
+        this.ensureBlankLine();
+    }
+
+    /**
+     * Function called to emit code for the member a discriminated union has
+     * @param unionType: union type
+     * @param discriminated: how to tell the members apart
+     * @param emit: function to emit the code for a member
+     */
+    private emitForDiscriminatedUnionMember(
+        unionType: UnionType,
+        discriminated: DiscriminatedUnion,
+        emit: (type: Type, member: Sourcelike) => void,
+    ): void {
+        let onFirst = true;
+        for (const type of discriminated.values.keys()) {
+            this.emitBlock(
+                [
+                    onFirst ? "if (" : "else if (",
+                    "NULL != x && ",
+                    this.discriminatedUnionType(unionType, type),
+                    " == x->type)",
+                ],
+                () =>
+                    emit(type, [
+                        "x->value.",
+                        this.nameForUnionMember(unionType, type),
+                    ]),
+            );
+            onFirst = false;
+        }
+    }
+
+    /**
+     * Function called to create union functions that parse and print strings
+     * @param renderedUnionName: name of the union
+     */
+    private emitUnionStringFunctions(renderedUnionName: string): void {
+        this.emitLine(
+            `struct ${renderedUnionName} * cJSON_Parse${renderedUnionName}(const char * s) { cJSON * j = cJSON_Parse(s); struct ${renderedUnionName} * x = j ? cJSON_Get${renderedUnionName}Value(j) : NULL; cJSON_Delete(j); return x; }`,
+        );
+        this.emitLine(
+            `char * cJSON_Print${renderedUnionName}(const struct ${renderedUnionName} * x) { cJSON * j = cJSON_Create${renderedUnionName}(x); char * s = j ? cJSON_Print(j) : NULL; cJSON_Delete(j); return s; }`,
+        );
+    }
+
+    /**
      * Function called to create union functions
      * @param unionType: union type
      */
     protected emitUnionFunctions(unionType: UnionType): void {
+        const discriminated = discriminatedUnionForType(unionType);
+        if (discriminated !== undefined) {
+            this.emitDiscriminatedUnionFunctions(unionType, discriminated);
+            return;
+        }
+
         const [hasNull, nonNulls] = removeNullFromUnion(unionType);
         const unionName = this.nameForNamedType(unionType);
         const renderedUnionName = this.sourcelikeToString(unionName);
@@ -1273,12 +1499,7 @@ export class CJSONRenderer extends ConvenienceRenderer {
                 this.emitLine("return x;");
             },
         );
-        this.emitLine(
-            `struct ${renderedUnionName} * cJSON_Parse${renderedUnionName}(const char * s) { cJSON * j = cJSON_Parse(s); struct ${renderedUnionName} * x = j ? cJSON_Get${renderedUnionName}Value(j) : NULL; cJSON_Delete(j); return x; }`,
-        );
-        this.emitLine(
-            `char * cJSON_Print${renderedUnionName}(const struct ${renderedUnionName} * x) { cJSON * j = cJSON_Create${renderedUnionName}(x); char * s = j ? cJSON_Print(j) : NULL; cJSON_Delete(j); return s; }`,
-        );
+        this.emitUnionStringFunctions(renderedUnionName);
         this.ensureBlankLine();
 
         /* Create unionName to cJSON generator function */

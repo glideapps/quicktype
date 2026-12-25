@@ -1,14 +1,30 @@
-import { iterableSome, setFilter } from "collection-utils";
+import {
+    iterableEvery,
+    iterableFind,
+    iterableSome,
+    setFilter,
+} from "collection-utils";
 
-import { emptyTypeAttributes } from "../attributes/TypeAttributes.js";
+import {
+    type TypeAttributes,
+    emptyTypeAttributes,
+} from "../attributes/TypeAttributes.js";
 import type { GraphRewriteBuilder } from "../GraphRewriting.js";
 import { messageAssert } from "../Messages.js";
 import { assert } from "../support/Support.js";
+import {
+    discriminatedUnionForMembers,
+    discriminatedUnionForType,
+} from "../Type/DiscriminatedUnion.js";
 import { IntersectionType, type Type, UnionType } from "../Type/Type.js";
 import type { StringTypeMapping } from "../Type/TypeBuilderUtils.js";
 import type { TypeGraph } from "../Type/TypeGraph.js";
 import { type TypeRef, derefTypeRef, typeRefIndex } from "../Type/TypeRef.js";
-import { makeGroupsToFlatten } from "../Type/TypeUtils.js";
+import {
+    combineTypeAttributesOfTypes,
+    makeGroupsToFlatten,
+    nullableFromUnion,
+} from "../Type/TypeUtils.js";
 import { UnifyUnionBuilder, unifyTypes } from "../UnifyClasses.js";
 
 export function flattenUnions(
@@ -16,6 +32,7 @@ export function flattenUnions(
     stringTypeMapping: StringTypeMapping,
     conflateNumbers: boolean,
     makeObjectTypes: boolean,
+    keepDiscriminatedUnions: boolean,
     debugPrintReconstitution: boolean,
 ): [TypeGraph, boolean] {
     let needsRepeat = false;
@@ -69,12 +86,124 @@ export function flattenUnions(
         return iterableSome(t.members, (m) => containsIntersection(m, seen));
     }
 
+    // Resolving an intersection requires that its members are canonical, which
+    // discriminated unions aren't.
+    const unionsInIntersections = new Set<Type>();
+    if (keepDiscriminatedUnions) {
+        const addUnions = (t: Type): void => {
+            if (!(t instanceof UnionType) || unionsInIntersections.has(t)) {
+                return;
+            }
+
+            unionsInIntersections.add(t);
+            t.members.forEach(addUnions);
+        };
+
+        for (const t of graph.allTypesUnordered()) {
+            if (t instanceof IntersectionType) t.members.forEach(addUnions);
+        }
+    }
+
+    /** Whether `flattenUnions` doesn't have to change a union. */
+    function isFinished(u: UnionType): boolean {
+        if (u.isCanonical) return true;
+        if (!keepDiscriminatedUnions || unionsInIntersections.has(u)) {
+            return false;
+        }
+
+        const t = nullableFromUnion(u) ?? u;
+        return (
+            !unionsInIntersections.has(t) &&
+            discriminatedUnionForType(t) !== undefined
+        );
+    }
+
+    /** The result is `undefined` if we can't keep the members apart. */
+    function makeDiscriminatedUnion(
+        types: ReadonlySet<Type>,
+        builder: GraphRewriteBuilder<Type>,
+        forwardingRef: TypeRef,
+    ): TypeRef | undefined {
+        if (!keepDiscriminatedUnions) return undefined;
+
+        const unions = new Set<UnionType>();
+        const members = new Set<Type>();
+        const addMembers = (t: Type): void => {
+            if (!(t instanceof UnionType)) {
+                members.add(t);
+            } else if (!unions.has(t)) {
+                unions.add(t);
+                t.members.forEach(addMembers);
+            }
+        };
+
+        types.forEach(addMembers);
+        if (iterableSome(unions, (u) => unionsInIntersections.has(u))) {
+            return undefined;
+        }
+
+        const objects = setFilter(members, (t) => t.kind !== "null");
+        if (discriminatedUnionForMembers(objects) === undefined) {
+            return undefined;
+        }
+
+        const reconstitute = (ts: Iterable<Type>): Set<TypeRef> =>
+            new Set(
+                Array.from(ts).map((t) =>
+                    builder.reconstituteTypeRef(t.typeRef),
+                ),
+            );
+        const attributesOf = (ts: Iterable<Type>): TypeAttributes =>
+            builder.reconstituteTypeAttributes(
+                combineTypeAttributesOfTypes("union", ts),
+            );
+        if (objects.size === members.size) {
+            return builder.getUnionType(
+                attributesOf(unions),
+                reconstitute(objects),
+                forwardingRef,
+            );
+        }
+
+        // Use the same type for the union with `null` and the one without it.
+        const union = iterableFind(
+            unions,
+            (u) =>
+                discriminatedUnionForType(u) !== undefined &&
+                u.members.size === objects.size &&
+                iterableEvery(u.members, (m) => objects.has(m)),
+        );
+        const unionRef =
+            union === undefined
+                ? builder.getUnionType(
+                      attributesOf(unions),
+                      reconstitute(objects),
+                  )
+                : builder.reconstituteTypeRef(union.typeRef);
+        return builder.getUnionType(
+            union === undefined
+                ? emptyTypeAttributes
+                : attributesOf(setFilter(unions, (u) => u !== union)),
+            reconstitute(setFilter(members, (t) => t.kind === "null")).add(
+                unionRef,
+            ),
+            forwardingRef,
+        );
+    }
+
     function replace(
         types: ReadonlySet<Type>,
         builder: GraphRewriteBuilder<Type>,
         forwardingRef: TypeRef,
     ): TypeRef {
         unionKeyToRef.set(unionKeyForTypes(types), forwardingRef);
+
+        const discriminated = makeDiscriminatedUnion(
+            types,
+            builder,
+            forwardingRef,
+        );
+        if (discriminated !== undefined) return discriminated;
 
         let unionBuilder: UnifyUnionBuilder;
         const unifyTypeRefs = (trefs: TypeRef[]): TypeRef => {
@@ -124,6 +253,12 @@ export function flattenUnions(
                 undefined,
                 (nestedForwardingRef) => {
                     unionKeyToRef.set(key, nestedForwardingRef);
+                    const nested = makeDiscriminatedUnion(
+                        typesToUnify,
+                        builder,
+                        nestedForwardingRef,
+                    );
+                    if (nested !== undefined) return nested;
                     return unifyTypes(
                         typesToUnify,
                         emptyTypeAttributes,
@@ -156,7 +291,7 @@ export function flattenUnions(
         graph.allTypesUnordered(),
         (t) => t instanceof UnionType,
     ) as Set<UnionType>;
-    const nonCanonicalUnions = setFilter(allUnions, (u) => !u.isCanonical);
+    const nonCanonicalUnions = setFilter(allUnions, (u) => !isFinished(u));
     let foundIntersection = false;
     const groups = makeGroupsToFlatten(nonCanonicalUnions, (members) => {
         messageAssert(members.size > 0, "IRNoEmptyUnions", {});

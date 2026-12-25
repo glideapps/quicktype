@@ -70,6 +70,10 @@ export class RubyTargetLanguage extends TargetLanguage<
         return "  ";
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "ruby">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

@@ -20,11 +20,13 @@ import {
     ArrayType,
     type ClassProperty,
     type ClassType,
+    type DiscriminatedUnion,
     EnumType,
     MapType,
     type Type,
     type TypeKind,
     type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -963,6 +965,7 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
         const indirect = this.isCycleBreakerType(u) ? "indirect " : "";
         const [maybeNull, nonNulls] = removeNullFromUnion(u, sortBy);
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlockWithAccess(
             [indirect, "enum ", unionName, this.getProtocolString("enum")],
             () => {
@@ -990,9 +993,32 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
                 if (!this._options.justTypes) {
                     this.ensureBlankLine();
+                    if (discriminated !== undefined) {
+                        this.emitBlock(
+                            "private enum CodingKeys: String, CodingKey",
+                            () => {
+                                this.emitLine(
+                                    'case discriminator = "',
+                                    stringEscape(discriminated.property),
+                                    '"',
+                                );
+                            },
+                        );
+                        this.ensureBlankLine();
+                    }
+
                     this.emitBlockWithAccess(
                         "init(from decoder: Decoder) throws",
                         () => {
+                            if (discriminated !== undefined) {
+                                this.emitDiscriminatedUnionDecoder(
+                                    u,
+                                    unionName,
+                                    discriminated,
+                                );
+                                return;
+                            }
+
                             this.emitLine(
                                 "let container = try decoder.singleValueContainer()",
                             );
@@ -1067,6 +1093,34 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
             },
         );
         this.endFile();
+    }
+
+    private emitDiscriminatedUnionDecoder(
+        u: UnionType,
+        unionName: Name,
+        { values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            "let container = try decoder.container(keyedBy: CodingKeys.self)",
+        );
+        this.emitLine(
+            "switch try container.decode(String.self, forKey: .discriminator) {",
+        );
+        values.forEach((value, o) => {
+            this.emitLine('case "', stringEscape(value), '":');
+            this.indent(() => {
+                this.emitLine(
+                    "self = .",
+                    this.nameForUnionMember(u, o),
+                    "(try ",
+                    this.swiftType(o),
+                    "(from: decoder))",
+                );
+            });
+        });
+        this.emitLine("default:");
+        this.indent(() => this.emitDecodingError(unionName));
+        this.emitLine("}");
     }
 
     private emitTopLevelMapAndArrayConvenienceInitializerExtensions(

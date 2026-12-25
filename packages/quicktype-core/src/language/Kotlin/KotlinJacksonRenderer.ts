@@ -19,6 +19,7 @@ import {
     type PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -477,7 +478,27 @@ private fun <T> ObjectMapper.convert(k: kotlin.reflect.KClass<*>, fromJson: (Jso
         });
         this.emitLine("})");
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlock("companion object", () => {
+            if (discriminated !== undefined) {
+                const { property, values } = discriminated;
+                this.emitBlock(
+                    [
+                        "fun fromJson(jn: JsonNode): ",
+                        unionName,
+                        ` = when (jn.get("${stringEscape(property)}")?.asText())`,
+                    ],
+                    () => {
+                        this.emitDiscriminatedUnionCases(
+                            u,
+                            values,
+                            () => "mapper.convertValue(jn)",
+                        );
+                    },
+                );
+                return;
+            }
+
             this.emitLine(
                 "fun fromJson(jn: JsonNode): ",
                 unionName,

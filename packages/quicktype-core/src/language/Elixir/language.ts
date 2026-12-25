@@ -50,6 +50,10 @@ export class ElixirTargetLanguage extends TargetLanguage<
         return "  ";
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "elixir">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

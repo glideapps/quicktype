@@ -13,7 +13,10 @@ import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
-import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
+import {
+    matchType,
+    nullableFromUnion as nullableMemberFromUnion,
+} from "../../Type/TypeUtils.js";
 import {
     ArrayType,
     ClassType,
@@ -21,6 +24,7 @@ import {
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 
 import { forbiddenModuleNames, reservedWords } from "./constants.js";
@@ -31,6 +35,21 @@ import {
     simpleNameStyle,
     stringEscape,
 } from "./utils.js";
+
+/**
+ * The members of a union, including those of a union in it, because we match
+ * all of them in the same function.
+ */
+function unionMembers(u: UnionType): Type[] {
+    return Array.from(u.getChildren()).flatMap((t) =>
+        t instanceof UnionType ? unionMembers(t) : [t],
+    );
+}
+
+function nullableFromUnion(u: UnionType): Type | null {
+    const nullable = nullableMemberFromUnion(u);
+    return nullable instanceof UnionType ? null : nullable;
+}
 
 export class ElixirRenderer extends ConvenienceRenderer {
     private readonly _definedClasses = new Set<ClassType>();
@@ -137,7 +156,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 optional,
             ],
             (unionType) => {
-                const children = [...unionType.getChildren()].map((ut) =>
+                const children = unionMembers(unionType).map((ut) =>
                     this.elixirType(ut),
                 );
                 return [
@@ -150,6 +169,20 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
         );
+    }
+
+    /** The values that tell a class apart from others, by property name. */
+    private discriminatorsOfClass(c: ClassType): ReadonlyMap<string, string> {
+        const discriminators = new Map<string, string>();
+        for (const u of this.typeGraph.allTypesUnordered()) {
+            const discriminated = discriminatedUnionForType(u);
+            const value = discriminated?.values.get(c);
+            if (discriminated !== undefined && value !== undefined) {
+                discriminators.set(discriminated.property, value);
+            }
+        }
+
+        return discriminators;
     }
 
     private patternMatchClauseDecode(
@@ -232,16 +265,22 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 `(value) when is_list(value)${itemsGuard(arrayType)}, do: value`,
             ],
             (classType) => {
+                const discriminators = this.discriminatorsOfClass(classType);
                 const requiredAttributeArgs: Sourcelike[] = [];
                 this.forEachClassProperty(
                     classType,
                     "none",
                     (_name, jsonName, p) => {
                         if (!p.isOptional) {
+                            const value = discriminators.get(jsonName);
                             requiredAttributeArgs.push([
                                 '"',
                                 stringEscape(jsonName),
-                                '" => _,',
+                                '" => ',
+                                value === undefined
+                                    ? "_"
+                                    : `"${stringEscape(value)}"`,
+                                ",",
                             ]);
                         }
                     },
@@ -650,7 +689,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
             (unionType) => {
-                const unionTypes = [...unionType.getChildren()];
+                const unionTypes = unionMembers(unionType);
                 const unionPrimitiveTypes = unionTypes.filter((type) =>
                     type.isPrimitive(),
                 );
@@ -799,7 +838,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
             (unionType) => {
-                const unionTypes = [...unionType.getChildren()];
+                const unionTypes = unionMembers(unionType);
                 const unionPrimitiveTypes = unionTypes.filter((type) =>
                     type.isPrimitive(),
                 );
@@ -933,8 +972,8 @@ export class ElixirRenderer extends ConvenienceRenderer {
                     ) {
                         this.emitPatternMatches([p.type], name, parentName);
                     }
-                    if (p.type.kind === "union") {
-                        const unionTypes = [...p.type.getChildren()];
+                    if (p.type instanceof UnionType) {
+                        const unionTypes = unionMembers(p.type);
                         const unionPrimitiveTypes = unionTypes.filter((type) =>
                             type.isPrimitive(),
                         );
@@ -966,7 +1005,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                                 itemTypes.length === 1 &&
                                 itemTypes[0] instanceof UnionType
                             ) {
-                                itemTypes = [...itemTypes[0].getChildren()];
+                                itemTypes = unionMembers(itemTypes[0]);
                             }
 
                             this.emitPatternMatches(
@@ -989,7 +1028,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         const arrayType = p.type as ArrayType;
                         if (arrayType.items instanceof UnionType) {
                             const unionType = arrayType.items;
-                            const typesInUnion = [...unionType.getChildren()];
+                            const typesInUnion = unionMembers(unionType);
 
                             this.emitPatternMatches(
                                 typesInUnion,
@@ -1010,7 +1049,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                             );
                         } else if (mapType.values instanceof UnionType) {
                             const unionType = mapType.values;
-                            const typesInUnion = [...unionType.getChildren()];
+                            const typesInUnion = unionMembers(unionType);
 
                             this.emitPatternMatches(
                                 typesInUnion,
@@ -1252,7 +1291,7 @@ end`);
 
                                 if (arrayElement instanceof UnionType) {
                                     this.emitPatternMatches(
-                                        [...arrayElement.getChildren()],
+                                        unionMembers(arrayElement),
                                         "element",
                                         name,
                                     );
@@ -1294,7 +1333,7 @@ end`);
                             } else {
                                 if (topLevel instanceof UnionType) {
                                     this.emitPatternMatches(
-                                        [...topLevel.getChildren()],
+                                        unionMembers(topLevel),
                                         "value",
                                         name,
                                     );

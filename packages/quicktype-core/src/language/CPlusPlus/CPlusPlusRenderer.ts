@@ -48,10 +48,12 @@ import {
     ArrayType,
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     EnumType,
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     directlyReachableTypes,
@@ -1992,6 +1994,42 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         );
     }
 
+    private emitDiscriminatedUnionDecoder({
+        property,
+        values,
+    }: DiscriminatedUnion): void {
+        this.emitLine(
+            "const auto discriminator = j.at(",
+            this.NarrowString.createStringLiteral([stringEscape(property)]),
+            ").get<std::string>();",
+        );
+        let onFirst = true;
+        values.forEach((value, o) => {
+            const cppType = this.cppType(
+                o,
+                {
+                    needsForwardIndirection: true,
+                    needsOptionalIndirection: true,
+                    inJsonNamespace: true,
+                },
+                false,
+                false,
+                false,
+            );
+            this.emitLine(
+                onFirst ? "if" : "else if",
+                " (discriminator == ",
+                this.NarrowString.createStringLiteral([stringEscape(value)]),
+                ")",
+            );
+            this.indent(() => this.emitLine("x = j.get<", cppType, ">();"));
+            onFirst = false;
+        });
+        this.emitLine(
+            'else throw std::runtime_error("Could not deserialise!");',
+        );
+    }
+
     protected emitUnionFunctions(u: UnionType): void {
         // Function definitions for boost::variant<Ts...>.
 
@@ -2033,6 +2071,12 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
             ],
             false,
             () => {
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated !== undefined) {
+                    this.emitDiscriminatedUnionDecoder(discriminated);
+                    return;
+                }
+
                 let onFirst = true;
                 for (const [kind, func] of functionForKind) {
                     const typeForKind = iterableFind(

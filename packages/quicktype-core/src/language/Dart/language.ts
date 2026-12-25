@@ -99,6 +99,10 @@ export class DartTargetLanguage extends TargetLanguage<
         return mapping;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "dart">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

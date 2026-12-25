@@ -65,6 +65,10 @@ export class ElmTargetLanguage extends TargetLanguage<
         return JS_SAFE_INTEGER_RANGE;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "elm">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

@@ -108,6 +108,14 @@ export class RustTargetLanguage extends TargetLanguage<
         return INT64_RANGE;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
+    public canInlineDiscriminatedUnion(_isRecursive: boolean): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "rust">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

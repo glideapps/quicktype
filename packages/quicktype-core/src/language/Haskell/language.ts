@@ -54,6 +54,10 @@ export class HaskellTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "haskell">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

@@ -1,8 +1,15 @@
 import type { Name } from "../../Naming.js";
 import { type Sourcelike, modifySource } from "../../Source.js";
 import { camelCase } from "../../support/Strings.js";
-import type { ArrayType, EnumType, MapType, Type } from "../../Type/index.js";
-import { UnionType } from "../../Type/index.js";
+import { defined } from "../../support/Support.js";
+import type {
+    ArrayType,
+    EnumType,
+    MapType,
+    PrimitiveType,
+    Type,
+} from "../../Type/index.js";
+import { UnionType, discriminatedUnionForType } from "../../Type/index.js";
 import { nullableFromUnion } from "../../Type/TypeUtils.js";
 
 import { KotlinRenderer } from "./KotlinRenderer.js";
@@ -33,13 +40,21 @@ const dateTimeSerializers = [
     },
 ] as const;
 
+function isRawJson(u: UnionType): boolean {
+    return (
+        nullableFromUnion(u) === null &&
+        discriminatedUnionForType(u) === undefined
+    );
+}
+
 /**
  * Currently supports simple classes, enums, and TS string unions (which are also enums).
+ * Of the unions of several types, it only supports discriminated ones.
  * TODO: Union, Any, Top Level Array, Top Level Map
  */
 export class KotlinXRenderer extends KotlinRenderer {
     protected override emitUnionDefinition(u: UnionType, name: Name): void {
-        if (nullableFromUnion(u) === null) {
+        if (isRawJson(u)) {
             this.emitLine(["typealias ", name, " = JsonElement"]);
             return;
         }
@@ -51,8 +66,7 @@ export class KotlinXRenderer extends KotlinRenderer {
         withIssues = false,
         noOptional = false,
     ): Sourcelike {
-        if (t instanceof UnionType && nullableFromUnion(t) === null)
-            return "JsonElement";
+        if (t instanceof UnionType && isRawJson(t)) return "JsonElement";
         return super.kotlinType(t, withIssues, noOptional);
     }
 
@@ -182,8 +196,77 @@ export class KotlinXRenderer extends KotlinRenderer {
         }
     }
 
-    protected emitClassAnnotations(_c: Type, _className: Name): void {
-        this.emitLine("@Serializable");
+    protected emitClassAnnotations(t: Type, name: Name): void {
+        if (t instanceof UnionType) {
+            this.emitLine("@Serializable(with = ", name, ".Serializer::class)");
+        } else {
+            this.emitLine("@Serializable");
+        }
+    }
+
+    protected emitUnionDefinitionMethods(
+        u: UnionType,
+        _nonNulls: ReadonlySet<Type>,
+        _maybeNull: PrimitiveType | null,
+        unionName: Name,
+    ): void {
+        const { property, values } = defined(discriminatedUnionForType(u));
+        this.ensureBlankLine();
+        this.emitBlock(
+            ["object Serializer : KSerializer<", unionName, ">"],
+            () => {
+                this.emitLine(
+                    'override val descriptor: SerialDescriptor = buildClassSerialDescriptor("',
+                    unionName,
+                    '")',
+                );
+                this.ensureBlankLine();
+                this.emitBlock(
+                    ["override fun deserialize(decoder: Decoder): ", unionName],
+                    () => {
+                        this.emitLine("val input = decoder as JsonDecoder");
+                        this.emitLine(
+                            "val element = input.decodeJsonElement().jsonObject",
+                        );
+                        this.emitBlock(
+                            `return when (element["${stringEscape(property)}"]?.jsonPrimitive?.content)`,
+                            () =>
+                                this.emitDiscriminatedUnionCases(
+                                    u,
+                                    values,
+                                    (o) => [
+                                        "input.json.decodeFromJsonElement(",
+                                        this.kotlinType(o),
+                                        ".serializer(), element)",
+                                    ],
+                                ),
+                        );
+                    },
+                );
+                this.ensureBlankLine();
+                this.emitBlock(
+                    [
+                        "override fun serialize(encoder: Encoder, value: ",
+                        unionName,
+                        ") = when (value)",
+                    ],
+                    () => {
+                        const table: Sourcelike[][] = [];
+                        values.forEach((_, o) => {
+                            table.push([
+                                ["is ", this.nameForUnionMember(u, o)],
+                                [
+                                    " -> encoder.encodeSerializableValue(",
+                                    this.kotlinType(o),
+                                    ".serializer(), value.value)",
+                                ],
+                            ]);
+                        });
+                        this.emitTable(table);
+                    },
+                );
+            },
+        );
     }
 
     protected renameAttribute(

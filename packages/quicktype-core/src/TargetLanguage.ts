@@ -115,6 +115,22 @@ export abstract class TargetLanguage<
         return false;
     }
 
+    /**
+     * Whether the renderer can handle unions of several objects that one of
+     * their properties tells apart. If not, we merge the objects into one.
+     */
+    public get supportsDiscriminatedUnions(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the renderer can make the objects in a discriminated union part
+     * of the union, instead of declaring them as separate types.
+     */
+    public canInlineDiscriminatedUnion(_isRecursive: boolean): boolean {
+        return false;
+    }
+
     public needsTransformerForType(_t: Type): boolean {
         return false;
     }

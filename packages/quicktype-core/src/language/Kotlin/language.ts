@@ -79,6 +79,10 @@ export class KotlinTargetLanguage extends TargetLanguage<
         return new KotlinDateTimeRecognizer();
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "kotlin">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

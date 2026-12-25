@@ -57,6 +57,10 @@ export class TypeScriptEffectSchemaTargetLanguage extends TargetLanguage<
         return typeScriptEffectSchemaOptions;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<
         Lang extends LanguageName = "typescript-effect-schema",
     >(

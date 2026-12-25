@@ -1,3 +1,4 @@
+export * from "./DiscriminatedUnion.js";
 export * from "./Type.js";
 export * from "./TypeBuilder.js";
 export * from "./TypeGraph.js";

@@ -2,18 +2,20 @@ import {
     ConvenienceRenderer,
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
-import type { Name, Namer } from "../../Naming.js";
+import { DependencyName, type Name, type Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
-import { panic } from "../../support/Support.js";
+import { defined, panic } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     type EnumType,
     type Type,
     type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import type { TypeKind } from "../../Type/index.js";
 import {
@@ -56,6 +58,9 @@ function tokensForKind(kind: TypeKind): string {
 export class BloodRenderer extends ConvenienceRenderer {
     private _needsBoxed = false;
 
+    // The structs that read only the discriminator of a union
+    private readonly _tagNames = new Map<Type, Name>();
+
     public constructor(
         targetLanguage: TargetLanguage,
         renderContext: RenderContext,
@@ -66,6 +71,20 @@ export class BloodRenderer extends ConvenienceRenderer {
 
     protected makeNamedTypeNamer(): Namer {
         return pascalNamingFunction;
+    }
+
+    protected makeNamedTypeDependencyNames(
+        t: Type,
+        name: Name,
+    ): DependencyName[] {
+        if (discriminatedUnionForType(t)?.isInlined !== false) return [];
+        const tagName = new DependencyName(
+            pascalNamingFunction,
+            name.order,
+            (lookup) => `${lookup(name)}_tag`,
+        );
+        this._tagNames.set(t, tagName);
+        return [tagName];
     }
 
     protected namerForObjectProperty(): Namer | null {
@@ -167,6 +186,7 @@ export class BloodRenderer extends ConvenienceRenderer {
         name: Name,
         jsonName: string,
         p: ClassProperty,
+        visibility = "pub ",
     ): void {
         this.emitDescription(this.descriptionForClassProperty(c, jsonName));
 
@@ -187,7 +207,7 @@ export class BloodRenderer extends ConvenienceRenderer {
             this.emitLine("@std.Json(", args.join(", "), ")");
         }
         this.emitLine(
-            "pub ",
+            visibility,
             name,
             ": ",
             p.isOptional && !isOption ? ["Option<", type, ">"] : type,
@@ -196,6 +216,8 @@ export class BloodRenderer extends ConvenienceRenderer {
     }
 
     private emitStruct(c: ClassType, className: Name): void {
+        if (this.isInlinedInUnion(c)) return;
+
         this.emitDescription(this.descriptionForType(c));
         this.emitLine("@derive(std.Json)");
         this.emitBlock(["pub struct ", className], () =>
@@ -310,9 +332,80 @@ export class BloodRenderer extends ConvenienceRenderer {
         });
     }
 
+    /** A struct that has only the property that tells objects apart. */
+    private emitTag(tagName: Name, property: string): void {
+        this.emitLine("@derive(std.Json)");
+        this.emitBlock(["struct ", tagName], () => {
+            if (property !== "value") {
+                this.emitLine(
+                    '@std.Json(rename: "',
+                    stringEscape(property),
+                    '")',
+                );
+            }
+
+            this.emitLine("value: str,");
+        });
+    }
+
+    private emitInlinedUnion(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        const [, nonNulls] = removeNullFromUnion(u);
+
+        this.emitDescription(this.descriptionForType(u));
+        this.emitLine("@derive(std.Json)");
+        this.emitLine('@std.Json(tag: "', stringEscape(property), '")');
+        this.emitBlock(["pub enum ", unionName], () =>
+            this.forEachUnionMember(u, nonNulls, "none", null, (name, t) => {
+                const c = t as ClassType;
+                const value = defined(values.get(c));
+                this.emitDescription(this.descriptionForType(c));
+                if (this.sourcelikeToString(name) !== value) {
+                    this.emitLine(
+                        '@std.Json(rename: "',
+                        stringEscape(value),
+                        '")',
+                    );
+                }
+
+                if (c.getProperties().size === 0) {
+                    this.emitLine(name, ",");
+                    return;
+                }
+
+                this.emitBlock(
+                    name,
+                    () =>
+                        this.forEachClassProperty(
+                            c,
+                            "none",
+                            (propertyName, jsonName, p) =>
+                                this.emitProperty(
+                                    c,
+                                    propertyName,
+                                    jsonName,
+                                    p,
+                                    "",
+                                ),
+                        ),
+                    "},",
+                );
+            }),
+        );
+    }
+
     // `@derive(std.Json)` tags enum variants with their names, so a union has to
     // implement `std.Json` itself, picking the variant by the value's first token.
     private emitUnion(u: UnionType, unionName: Name): void {
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated?.isInlined === true) {
+            this.emitInlinedUnion(u, unionName, discriminated);
+            return;
+        }
+
         const [, nonNulls] = removeNullFromUnion(u);
 
         this.emitDescription(this.descriptionForType(u));
@@ -322,6 +415,12 @@ export class BloodRenderer extends ConvenienceRenderer {
             }),
         );
         this.emitLine();
+
+        const tagName = this._tagNames.get(u);
+        if (discriminated !== undefined && tagName !== undefined) {
+            this.emitTag(tagName, discriminated.property);
+            this.emitLine();
+        }
 
         const read = "std.Json.from_json_at(bytes, mut at, depth)?";
         const integer = u.findMember("integer");
@@ -350,6 +449,44 @@ export class BloodRenderer extends ConvenienceRenderer {
             () => {
                 this.emitLine("let start = std.json.skip_ws(bytes, at)");
                 this.emitLine("let after = start");
+                if (discriminated !== undefined && tagName !== undefined) {
+                    this.emitLine(
+                        "let tag: ",
+                        tagName,
+                        " = std.Json.from_json_at(bytes, mut after, depth)?",
+                    );
+                    this.emitBlock("match tag.value", () => {
+                        this.forEachUnionMember(
+                            u,
+                            nonNulls,
+                            "none",
+                            null,
+                            (name, t) =>
+                                this.emitLine(
+                                    '"',
+                                    stringEscape(
+                                        defined(
+                                            discriminated.values.get(
+                                                t as ClassType,
+                                            ),
+                                        ),
+                                    ),
+                                    '" => .',
+                                    name,
+                                    "(",
+                                    read,
+                                    "),",
+                                ),
+                        );
+                        this.emitLine(
+                            '_ => fail std.json.Bad { at: start, field: .None, expected: "',
+                            unionName,
+                            '", found: .Str },',
+                        );
+                    });
+                    return;
+                }
+
                 this.emitBlock("match std.json.lex(bytes, mut after)", () => {
                     this.forEachUnionMember(
                         u,

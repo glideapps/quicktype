@@ -16,6 +16,7 @@ import {
     objectPropertyNames,
     unionMemberName,
 } from "./attributes/AccessorNames.js";
+import { discriminatorTypeAttributeKind } from "./attributes/Discriminator.js";
 import {
     descriptionTypeAttributeKind,
     propertyDescriptionsTypeAttributeKind,
@@ -67,6 +68,7 @@ import {
     type Type,
     type TypeKind,
     UnionType,
+    discriminatedUnionForType,
 } from "./Type/index.js";
 import { TypeAttributeStoreView } from "./Type/TypeGraph.js";
 import {
@@ -799,12 +801,26 @@ export abstract class ConvenienceRenderer extends Renderer {
         return null;
     }
 
+    /** Whether a type is declared as part of a union, and not by itself. */
+    protected isInlinedInUnion(t: Type): boolean {
+        return (
+            discriminatorTypeAttributeKind.tryGetInAttributes(
+                t.getAttributes(),
+            ) !== undefined
+        );
+    }
+
     protected proposeUnionMemberName(
-        _u: UnionType,
+        u: UnionType,
         _unionName: Name,
         fieldType: Type,
         lookup: (n: Name) => string,
     ): string {
+        if (fieldType instanceof ObjectType) {
+            const value = discriminatedUnionForType(u)?.values.get(fieldType);
+            if (value !== undefined) return value;
+        }
+
         const simpleName = this.proposedUnionMemberNameForTypeKind(
             fieldType.kind,
         );

@@ -13,10 +13,12 @@ import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     type EnumType,
     type Type,
     type TypeKind,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -153,7 +155,7 @@ export class GoRenderer extends ConvenienceRenderer {
 
     private nullableGoType(t: Type, withIssues: boolean): Sourcelike {
         const goType = this.goType(t, withIssues);
-        if (isValueType(t)) {
+        if (isValueType(t) || discriminatedUnionForType(t) !== undefined) {
             return ["*", goType];
         }
 
@@ -377,6 +379,67 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
         this.endFile();
     }
 
+    private emitDiscriminatedUnionFunctions(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitFunc(
+            ["(x *", unionName, ") UnmarshalJSON(data []byte) error"],
+            () => {
+                this.emitLine("*x = ", unionName, "{}");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitBlock(
+                    "if err := json.Unmarshal(data, &object); err != nil",
+                    () => this.emitLine("return err"),
+                );
+                this.emitLine("var discriminator string");
+                this.emitBlock(
+                    [
+                        'if err := json.Unmarshal(object["',
+                        stringEscape(property),
+                        '"], &discriminator); err != nil',
+                    ],
+                    () => this.emitLine("return err"),
+                );
+                this.emitLine("switch discriminator {");
+                values.forEach((value, o) => {
+                    this.emitLine('case "', stringEscape(value), '":');
+                    this.indent(() => {
+                        this.emitLine(
+                            "return json.Unmarshal(data, &x.",
+                            this.nameForUnionMember(u, o),
+                            ")",
+                        );
+                    });
+                });
+                this.emitLine("}");
+                this.emitLine(
+                    'return errors.New("Invalid ',
+                    unionName,
+                    ': " + discriminator)',
+                );
+            },
+        );
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x *", unionName, ") MarshalJSON() ([]byte, error)"],
+            () => {
+                values.forEach((_, o) => {
+                    const fieldName = this.nameForUnionMember(u, o);
+                    this.emitBlock(["if x.", fieldName, " != nil"], () => {
+                        this.emitLine("return json.Marshal(x.", fieldName, ")");
+                    });
+                });
+                this.emitLine(
+                    'return nil, errors.New("',
+                    unionName,
+                    ' must not be null")',
+                );
+            },
+        );
+    }
+
     private emitUnion(u: UnionType, unionName: Name): void {
         this.startFile(unionName);
         this.emitPackageDefinitons(false, this.collectUnionImports(u));
@@ -445,6 +508,13 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
             return;
 
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated !== undefined) {
+            this.emitDiscriminatedUnionFunctions(u, unionName, discriminated);
+            this.endFile();
+            return;
+        }
+
         this.emitFunc(
             ["(x *", unionName, ") UnmarshalJSON(data []byte) error"],
             () => {

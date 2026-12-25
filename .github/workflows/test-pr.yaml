@@ -165,7 +165,7 @@ jobs:
               if: ${{ contains(matrix.fixture, 'dart') }}
               uses: dart-lang/setup-dart@v1.3
               with:
-                  sdk: 2.14.4
+                  sdk: 3.13.0
 
             - name: Install Ruby
               uses: ruby/setup-ruby@v1

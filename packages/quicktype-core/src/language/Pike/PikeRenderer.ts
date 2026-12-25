@@ -25,6 +25,7 @@ import {
     PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -38,6 +39,13 @@ import {
     namedTypeNamingFunction,
     namingFunction,
 } from "./utils.js";
+
+function nullableDiscriminatedUnion(t: Type): Type | null {
+    if (!(t instanceof UnionType)) return null;
+    const nullable = nullableFromUnion(t);
+    if (nullable === null) return null;
+    return discriminatedUnionForType(nullable) === undefined ? null : nullable;
+}
 
 export class PikeRenderer extends ConvenienceRenderer {
     protected emitSourceStructure(): void {
@@ -210,7 +218,26 @@ export class PikeRenderer extends ConvenienceRenderer {
         this.emitBlock(
             [unionName, " ", unionName, "_from_JSON(mixed json)"],
             () => {
-                this.emitLine(["return json;"]);
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated === undefined) {
+                    this.emitLine(["return json;"]);
+                    return;
+                }
+
+                const { property, values } = discriminated;
+                this.emitBlock(
+                    `switch (json["${stringEscape(property)}"])`,
+                    () => {
+                        values.forEach((value, o) => {
+                            this.emitLine(
+                                `case "${stringEscape(value)}": return `,
+                                this.nameForNamedType(o),
+                                "_from_JSON(json);",
+                            );
+                        });
+                    },
+                );
+                this.emitLine('error("Invalid ', unionName, '");');
             },
         );
     }
@@ -427,6 +454,25 @@ export class PikeRenderer extends ConvenienceRenderer {
                             stringEscape(jsonName),
                             '")) error("Missing required property");',
                         );
+                    }
+
+                    const unionType =
+                        discriminatedUnionForType(p.type) !== undefined
+                            ? p.type
+                            : nullableDiscriminatedUnion(p.type);
+                    if (unionType !== null) {
+                        const isOptional = p.isOptional || p.type.isNullable;
+                        this.emitLine(
+                            "retval.",
+                            name,
+                            " = ",
+                            isOptional
+                                ? `!${jsonValue} || ${jsonValue} == Standards.JSON.null ? ${jsonValue} : `
+                                : "",
+                            this.nameForNamedType(unionType),
+                            `_from_JSON(${jsonValue});`,
+                        );
+                        return;
                     }
 
                     const enumType =

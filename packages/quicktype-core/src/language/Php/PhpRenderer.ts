@@ -34,6 +34,7 @@ import {
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     directlyReachableSingleNamedType,
@@ -357,6 +358,7 @@ export class PhpRenderer extends ConvenienceRenderer {
     // Returns null for `any`, which matches everything.  With `jsonSide`
     // the value is a decoded JSON value instead of a PHP-side one.
     private unionMemberTypeCheck(
+        u: UnionType,
         t: Type,
         expr: Sourcelike[],
         jsonSide: boolean,
@@ -402,10 +404,30 @@ export class PhpRenderer extends ConvenienceRenderer {
                 check.push("], true)");
                 return check;
             }
-            case "class":
-                return jsonSide
-                    ? ["is_object(", ...expr, ")"]
-                    : [...expr, " instanceof ", this.nameForNamedType(t)];
+            case "class": {
+                if (!jsonSide) {
+                    return [...expr, " instanceof ", this.nameForNamedType(t)];
+                }
+
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated === undefined) {
+                    return ["is_object(", ...expr, ")"];
+                }
+
+                const value = discriminated.values.get(t as ClassType);
+                return [
+                    "is_object(",
+                    ...expr,
+                    ") && (",
+                    ...expr,
+                    "->{'",
+                    stringEscape(discriminated.property),
+                    "'} ?? null) === '",
+                    stringEscape(defined(value)),
+                    "'",
+                ];
+            }
+
             case "map":
                 return jsonSide
                     ? ["is_object(", ...expr, ")"]
@@ -435,7 +457,7 @@ export class PhpRenderer extends ConvenienceRenderer {
         let first = true;
         let haveCatchAll = false;
         for (const member of all) {
-            const check = this.unionMemberTypeCheck(member, expr, jsonSide);
+            const check = this.unionMemberTypeCheck(u, member, expr, jsonSide);
             if (check === null) {
                 if (first) {
                     emitMember(member);
@@ -490,7 +512,10 @@ export class PhpRenderer extends ConvenienceRenderer {
                 const nullable = nullableFromUnion(unionType);
                 if (nullable !== null)
                     return this.phpType(true, nullable, true, prefix, suffix);
-                return this.phpUnionType(unionType, false);
+                return [
+                    this.phpUnionType(unionType, false),
+                    isOptional ? "|null" : "",
+                ];
             },
             (transformedStringType) => {
                 if (transformedStringType.kind === "time") {

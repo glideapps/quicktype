@@ -1,7 +1,14 @@
 import type { Name } from "../../Naming.js";
 import type { Sourcelike } from "../../Source.js";
 import { removeNullFromUnion } from "../../Type/TypeUtils.js";
-import type { ClassType, EnumType, Type, UnionType } from "../../Type/index.js";
+import {
+    type ClassType,
+    type DiscriminatedUnion,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
+} from "../../Type/index.js";
 import { stringEscape, utf16StringEscape } from "../../support/Strings.js";
 
 import { Scala3Renderer } from "./Scala3Renderer.js";
@@ -124,6 +131,78 @@ given OptionPickler.Reader[Long] = JsonExt.strictLong
         this.ensureBlankLine();
     }
 
+    private emitUnionReader(
+        unionName: Name,
+        sourceLikeTypes: Array<[Sourcelike, Type]>,
+    ): void {
+        this.emitLine([
+            "given unionReader",
+            unionName,
+            ": OptionPickler.Reader[",
+            unionName,
+            "] = JsonExt.badMerge[",
+            unionName,
+            "](",
+        ]);
+        this.indent(() => {
+            sourceLikeTypes.forEach(([srcType, t]) => {
+                // Use the strict readers for primitive members --
+                // upickle's built-in ones accept too much (see the
+                // comment in the emitted JsonExt).
+                const strictReaders: Partial<Record<string, string>> = {
+                    Boolean: "JsonExt.strictBoolean",
+                    Double: "JsonExt.strictDouble",
+                    Long: "JsonExt.strictLong",
+                    String: "JsonExt.strictString",
+                };
+                const strict = t.isPrimitive()
+                    ? strictReaders[this.sourcelikeToString(srcType)]
+                    : undefined;
+                if (strict === undefined) {
+                    this.emitLine([
+                        "summon[OptionPickler.Reader[",
+                        srcType,
+                        "]],",
+                    ]);
+                } else {
+                    this.emitLine([strict, ","]);
+                }
+            });
+            this.emitLine(")");
+        });
+    }
+
+    private emitDiscriminatedUnionReader(
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            "given unionReader",
+            unionName,
+            ": OptionPickler.Reader[",
+            unionName,
+            "] = JsonExt.valueReader.map { json =>",
+        );
+        this.indent(() => {
+            this.emitLine(`json.obj.get("${stringEscape(property)}") match`);
+            this.indent(() => {
+                values.forEach((value, o) => {
+                    this.emitLine(
+                        `case Some(ujson.Str("${stringEscape(value)}")) => OptionPickler.read[`,
+                        this.scalaType(o),
+                        "](json)",
+                    );
+                });
+                this.emitLine(
+                    'case other => throw new upickle.core.Abort("invalid ',
+                    unionName,
+                    ': " + other)',
+                );
+            });
+        });
+        this.emitLine("}");
+    }
+
     protected override emitUnionDefinition(
         u: UnionType,
         unionName: Name,
@@ -168,41 +247,13 @@ given OptionPickler.Reader[Long] = JsonExt.strictLong
             }
 
             this.ensureBlankLine();
-            this.emitLine([
-                "given unionReader",
-                unionName,
-                ": OptionPickler.Reader[",
-                unionName,
-                "] = JsonExt.badMerge[",
-                unionName,
-                "](",
-            ]);
-            this.indent(() => {
-                sourceLikeTypes.forEach(([srcType, t]) => {
-                    // Use the strict readers for primitive members --
-                    // upickle's built-in ones accept too much (see the
-                    // comment in the emitted JsonExt).
-                    const strictReaders: Partial<Record<string, string>> = {
-                        Boolean: "JsonExt.strictBoolean",
-                        Double: "JsonExt.strictDouble",
-                        Long: "JsonExt.strictLong",
-                        String: "JsonExt.strictString",
-                    };
-                    const strict = t.isPrimitive()
-                        ? strictReaders[this.sourcelikeToString(srcType)]
-                        : undefined;
-                    if (strict === undefined) {
-                        this.emitLine([
-                            "summon[OptionPickler.Reader[",
-                            srcType,
-                            "]],",
-                        ]);
-                    } else {
-                        this.emitLine([strict, ","]);
-                    }
-                });
-                this.emitLine(")");
-            });
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated !== undefined) {
+                this.emitDiscriminatedUnionReader(unionName, discriminated);
+            } else {
+                this.emitUnionReader(unionName, sourceLikeTypes);
+            }
+
             this.ensureBlankLine();
             this.emitLine([
                 "given unionWriter",

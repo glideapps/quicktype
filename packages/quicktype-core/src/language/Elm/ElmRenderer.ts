@@ -25,12 +25,14 @@ import {
 import { decapitalize } from "../../support/Strings.js";
 import { defined } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
-import type {
-    ClassProperty,
-    ClassType,
-    EnumType,
-    Type,
-    UnionType,
+import {
+    type ClassProperty,
+    type ClassType,
+    type DiscriminatedUnion,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -610,6 +612,42 @@ export class ElmRenderer extends ConvenienceRenderer {
         });
     }
 
+    private emitDiscriminatedUnionDecoder(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            'Jdec.field "',
+            elmStringEscape(property),
+            '" Jdec.string',
+        );
+        this.indent(() => {
+            this.emitLine("|> Jdec.andThen (\\str ->");
+            this.indent(() => {
+                this.emitLine("case str of");
+                this.indent(() => {
+                    values.forEach((value, o) => {
+                        this.emitLine(
+                            '"',
+                            elmStringEscape(value),
+                            '" -> Jdec.map ',
+                            this.nameForUnionMember(u, o),
+                            " ",
+                            parenIfNeeded(this.decoderNameForType(o)),
+                        );
+                    });
+                    this.emitLine(
+                        'somethingElse -> Jdec.fail <| "Invalid ',
+                        unionName,
+                        ': " ++ somethingElse',
+                    );
+                });
+            });
+            this.emitLine(")");
+        });
+    }
+
     private emitUnionFunctions(u: UnionType, unionName: Name): void {
         // We need arrays first, then strings, and integers before doubles.
         function sortOrder(_: Name, t: Type): string {
@@ -630,6 +668,12 @@ export class ElmRenderer extends ConvenienceRenderer {
         this.emitLine(decoderName, " : Jdec.Decoder ", unionName);
         this.emitLine(decoderName, " =");
         this.indent(() => {
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated !== undefined) {
+                this.emitDiscriminatedUnionDecoder(u, unionName, discriminated);
+                return;
+            }
+
             this.emitLine("Jdec.oneOf");
             this.indent(() => {
                 let onFirst = true;
