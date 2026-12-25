@@ -655,6 +655,7 @@ class JSONSchemaJSONFixture extends JSONToXToYFixture {
     constructor(language: languages.Language) {
         const skipJSON = [
             "blns-object.json", // AJV refuses to even "compile" the schema we generate
+            "proto-property.json", // AJV ignores schemas for properties named `__proto__`
         ];
         super("schema-json", "schema", "schema.json", {}, skipJSON, language);
     }
