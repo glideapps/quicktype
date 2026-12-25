@@ -137,7 +137,7 @@ describe("generateFiles", () => {
 	])("generates several languages from the sample %s", async (name) => {
 		const sample = lookupSample(name);
 		expect(sample?.sourceType).toBe(SourceType.TypeScript);
-		for (const lang of ["blood", "csharp", "swift", "python", "typescript"] as const) {
+		for (const lang of ["blood", "csharp", "fs", "swift", "python", "typescript"] as const) {
 			const { result, error } = await generateFiles({
 				receipt: 1,
 				sourceType: SourceType.TypeScript,

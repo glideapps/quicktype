@@ -64,6 +64,17 @@ pub enum Payment {
         expect(output.match(/pub (?:enum|struct)/g)).toHaveLength(2);
     });
 
+    test("F# has a union of records without the discriminator", async () => {
+        const output = await generate("fsharp", inlineMembers);
+        expect(output).toContain(`type Payment =
+    | Card of CardPayment
+    | Cash
+`);
+        expect(output).toContain("Refund: Payment option");
+        expect(output).not.toContain("Method:");
+        expect(output).not.toContain("CashPayment");
+    });
+
     test("TypeScript has a union of interfaces", async () => {
         const output = await generate("typescript", inlineMembers);
         expect(output).toContain(

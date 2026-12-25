@@ -5,6 +5,7 @@ import csharp from "highlight.js/lib/languages/csharp";
 import dart from "highlight.js/lib/languages/dart";
 import elixir from "highlight.js/lib/languages/elixir";
 import elm from "highlight.js/lib/languages/elm";
+import fsharp from "highlight.js/lib/languages/fsharp";
 import go from "highlight.js/lib/languages/go";
 import groovy from "highlight.js/lib/languages/groovy";
 import haskell from "highlight.js/lib/languages/haskell";
@@ -32,6 +33,7 @@ hljs.registerLanguage("csharp", csharp);
 hljs.registerLanguage("dart", dart);
 hljs.registerLanguage("elixir", elixir);
 hljs.registerLanguage("elm", elm);
+hljs.registerLanguage("fsharp", fsharp);
 hljs.registerLanguage("go", go);
 hljs.registerLanguage("groovy", groovy);
 hljs.registerLanguage("haskell", haskell);
@@ -66,6 +68,9 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	elixir: "elixir",
 	elm: "elm",
 	flow: "typescript",
+	"f#": "fsharp",
+	fs: "fsharp",
+	fsharp: "fsharp",
 	go: "go",
 	golang: "go",
 	haskell: "haskell",
