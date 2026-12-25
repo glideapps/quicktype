@@ -35,6 +35,7 @@ import type { goOptions } from "./language.js";
 import {
     canOmitEmpty,
     compoundTypeKinds,
+    isValidJSONTagName,
     isValueType,
     namingFunction,
     primitiveValueTypeKinds,
@@ -81,6 +82,10 @@ export class GoRenderer extends ConvenienceRenderer {
             // Go doesn't allow a field and a method with the same name.
             if (iterableSome(this.topLevels.values(), (t) => t === c)) {
                 names.push("Marshal");
+            }
+
+            if (this.propertiesWithoutTag(c).length > 0) {
+                names.push("MarshalJSON", "UnmarshalJSON");
             }
         }
 
@@ -307,6 +312,131 @@ export class GoRenderer extends ConvenienceRenderer {
         this.endFile();
     }
 
+    private get fieldTags(): string[] {
+        return this._options.fieldTags.split(",");
+    }
+
+    // The properties that `encoding/json` can't read and write by itself,
+    // because their names aren't allowed in a struct tag.
+    private propertiesWithoutTag(c: ClassType): string[] {
+        if (
+            this._options.justTypes ||
+            this._options.justTypesAndPackage ||
+            !this.fieldTags.includes("json")
+        ) {
+            return [];
+        }
+
+        return Array.from(c.getProperties().keys()).filter(
+            (jsonName) => !isValidJSONTagName(jsonName),
+        );
+    }
+
+    private fieldTag(tag: string, jsonName: string, p: ClassProperty): string {
+        const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
+            ? ",omitempty"
+            : "";
+        let name = stringEscape(jsonName).replace(/`/g, "\\x60");
+        if (tag === "json") {
+            if (
+                !isValidJSONTagName(jsonName) &&
+                !this._options.justTypes &&
+                !this._options.justTypesAndPackage
+            ) {
+                // `emitClassFunctions` takes care of this property.
+                return 'json:"-"';
+            }
+
+            if (jsonName === "-" && omitEmpty === "") {
+                // Without the comma this would leave out the field.
+                name = "-,";
+            }
+        }
+
+        return `${tag}:"${name}${omitEmpty}"`;
+    }
+
+    // Struct tags can't express some names, such as ones with commas or
+    // quotes, so classes with such properties need custom functions.
+    private emitClassFunctions(
+        c: ClassType,
+        className: Name,
+        jsonNames: string[],
+    ): void {
+        const forEachProperty = (
+            f: (name: Name, key: string, p: ClassProperty) => void,
+        ): void =>
+            this.forEachClassProperty(c, "none", (name, jsonName, p) => {
+                if (!jsonNames.includes(jsonName)) return;
+                f(name, `"${stringEscape(jsonName)}"`, p);
+            });
+        const returnIfError = (result: Sourcelike): void =>
+            this.emitBlock("if err != nil", () =>
+                this.emitLine("return ", result),
+            );
+
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x *", className, ") UnmarshalJSON(data []byte) error"],
+            () => {
+                // This type doesn't have the functions we're defining.
+                this.emitLine("type plain ", className);
+                this.emitLine("err := json.Unmarshal(data, (*plain)(x))");
+                returnIfError("err");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitLine("err = json.Unmarshal(data, &object)");
+                returnIfError("err");
+                forEachProperty((name, key) => {
+                    this.emitBlock(
+                        ["if value, ok := object[", key, "]; ok"],
+                        () => {
+                            this.emitLine(
+                                "err = json.Unmarshal(value, &x.",
+                                name,
+                                ")",
+                            );
+                            returnIfError("err");
+                        },
+                    );
+                });
+                this.emitLine("return nil");
+            },
+        );
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x ", className, ") MarshalJSON() ([]byte, error)"],
+            () => {
+                this.emitLine("type plain ", className);
+                this.emitLine("data, err := json.Marshal(plain(x))");
+                returnIfError("nil, err");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitLine("err = json.Unmarshal(data, &object)");
+                returnIfError("nil, err");
+                forEachProperty((name, key, p) => {
+                    const emitProperty = (): void => {
+                        this.emitLine(
+                            "object[",
+                            key,
+                            "], err = json.Marshal(x.",
+                            name,
+                            ")",
+                        );
+                        returnIfError("nil, err");
+                    };
+                    if (canOmitEmpty(p, this._options.omitEmpty)) {
+                        this.emitBlock(
+                            ["if x.", name, " != nil"],
+                            emitProperty,
+                        );
+                    } else {
+                        emitProperty();
+                    }
+                });
+                this.emitLine("return json.Marshal(object)");
+            },
+        );
+    }
+
     private emitClass(c: ClassType, className: Name): void {
         this.startFile(className);
         const columns: Sourcelike[][] = [];
@@ -321,12 +451,8 @@ export class GoRenderer extends ConvenienceRenderer {
             docStrings.forEach((doc) => {
                 columns.push([doc]);
             });
-            const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
-                ? ",omitempty"
-                : [];
-            const tags = this._options.fieldTags
-                .split(",")
-                .map((tag) => `${tag}:"${stringEscape(jsonName)}${omitEmpty}"`)
+            const tags = this.fieldTags
+                .map((tag) => this.fieldTag(tag, jsonName, p))
                 .join(" ");
             columns.push([
                 [name, " "],
@@ -335,9 +461,17 @@ export class GoRenderer extends ConvenienceRenderer {
             ]);
         });
 
-        this.emitPackageDefinitons(false, this.collectClassImports(c));
+        const propertiesWithoutTag = this.propertiesWithoutTag(c);
+        this.emitPackageDefinitons(
+            propertiesWithoutTag.length > 0,
+            this.collectClassImports(c),
+        );
         this.emitDescription(this.descriptionForType(c));
         this.emitStruct(className, columns);
+        if (propertiesWithoutTag.length > 0) {
+            this.emitClassFunctions(c, className, propertiesWithoutTag);
+        }
+
         this.endFile();
     }
 

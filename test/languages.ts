@@ -668,12 +668,7 @@ export const GoLanguage: Language = {
     features: ["enum", "union", "integer"],
     output: "quicktype.go",
     topLevel: "TopLevel",
-    skipJSON: [
-        "identifiers.json",
-        "simple-identifiers.json",
-        "blns-object.json",
-        "nst-test-suite.json",
-    ],
+    skipJSON: [],
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     quickTestRendererOptions: [
