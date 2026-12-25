@@ -118,8 +118,12 @@ export const phpForbiddenClassNames: readonly string[] = [
     "Insteadof",
     "Int",
     "Interface",
+    // Deprecated since PHP 8.6.
+    "Is",
     "Isset",
     "Iterable",
+    // Deprecated since PHP 8.6.
+    "Let",
     "List",
     // Declared by the intl extension.
     "Locale",
@@ -142,6 +146,8 @@ export const phpForbiddenClassNames: readonly string[] = [
     "Return",
     "Self",
     "Serializable",
+    // Declared by PHP 8.6.
+    "SortDirection",
     "Static",
     "StdClass",
     "String",

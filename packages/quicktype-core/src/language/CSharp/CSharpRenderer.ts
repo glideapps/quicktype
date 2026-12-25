@@ -11,7 +11,8 @@ import {
 import type { Name, Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
+import { camelCase } from "../../support/Strings.js";
 import { assert } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import { followTargetType } from "../../Transformers.js";
@@ -70,9 +71,12 @@ export class CSharpRenderer extends ConvenienceRenderer {
             "DateTimeStyles",
             "Guid",
             "Uri",
-            ...(this._csOptions.useRecords
+            ...(this.hasRecords
                 ? ["Clone", "EqualityContract", "PrintMembers", "ToString"]
                 : []),
+            // Every `union` has a `Value` property, which can't have the
+            // same name as the type.
+            ...(this.hasUnionTypes ? ["Value"] : []),
         ];
     }
 
@@ -84,7 +88,7 @@ export class CSharpRenderer extends ConvenienceRenderer {
             names: [
                 classNamed,
                 ...objectMemberNames,
-                ...(this._csOptions.useRecords
+                ...(this.hasRecords
                     ? ["Clone", "EqualityContract", "PrintMembers"]
                     : []),
             ],
@@ -225,12 +229,87 @@ export class CSharpRenderer extends ConvenienceRenderer {
         return undefined;
     }
 
-    /**
-     * Keyword for named object types.  Records need C# 9+; the option is
-     * independent of `--csharp-version`, which only gates older syntax.
-     */
+    /** Records need C# 9, and can't inherit from a class. */
+    private get hasRecords(): boolean {
+        return (
+            this._csOptions.useRecords &&
+            this._csOptions.version >= 9 &&
+            this._csOptions.baseclass === undefined
+        );
+    }
+
+    /** Keyword for named object types. */
     protected get objectTypeKind(): string {
-        return this._csOptions.useRecords ? "record" : "class";
+        return this.hasRecords ? "record" : "class";
+    }
+
+    /** C# 15 has `union` types.  Before that, unions are structs. */
+    protected get hasUnionTypes(): boolean {
+        return this._csOptions.version >= 15;
+    }
+
+    protected get unionTypeKind(): string {
+        return this.hasUnionTypes ? "union" : "struct";
+    }
+
+    /** `required` properties need C# 11. */
+    protected get hasRequiredProperties(): boolean {
+        return this._csOptions.version >= 11;
+    }
+
+    /** An expression that makes a union from the value of one of its members. */
+    protected unionInstance(
+        u: UnionType,
+        member: Type,
+        value: Sourcelike,
+    ): Sourcelike {
+        const unionName = this.nameForNamedType(u);
+        if (member.kind === "null") {
+            return this.hasUnionTypes
+                ? ["default(", unionName, ")"]
+                : ["new ", unionName, " { }"];
+        }
+
+        if (this.hasUnionTypes) {
+            return ["new ", unionName, "(", value, ")"];
+        }
+
+        const memberName = this.nameForUnionMember(u, member);
+        return ["new ", unionName, " { ", memberName, " = ", value, " }"];
+    }
+
+    /**
+     * An expression that tests which member a union holds, and one for the
+     * member's value if the test succeeds.
+     */
+    protected unionMemberMatch(
+        u: UnionType,
+        member: Type,
+        variable: Sourcelike,
+    ): { test: Sourcelike; value: Sourcelike } {
+        if (member.kind === "null") {
+            return {
+                test: this.hasUnionTypes
+                    ? [variable, " is null"]
+                    : [variable, ".IsNull"],
+                value: "null",
+            };
+        }
+
+        const memberName = this.nameForUnionMember(u, member);
+        if (this.hasUnionTypes) {
+            const value = [modifySource(camelCase, memberName), "Value"];
+            return {
+                test: [variable, " is ", this.csType(member), " ", value],
+                value,
+            };
+        }
+
+        const field = [variable, ".", memberName];
+        return {
+            test: [field, " != null"],
+            value: isValueType(member) ? [field, ".Value"] : field,
+        };
     }
 
     protected emitType(
@@ -284,9 +363,16 @@ export class CSharpRenderer extends ConvenienceRenderer {
 
         const propertyArray = ["public "];
 
+        if (this.hasRequiredProperties && !property.isOptional) {
+            propertyArray.push("required ");
+        }
+
         if (this._csOptions.virtual) propertyArray.push("virtual ");
 
-        return [...propertyArray, csType, " ", name, " { get; set; }"];
+        // Classes stay mutable.
+        const setter = this.hasRecords ? "init" : "set";
+
+        return [...propertyArray, csType, " ", name, ` { get; ${setter}; }`];
     }
 
     protected emitDescriptionBlock(lines: Sourcelike[]): void {
@@ -393,6 +479,22 @@ export class CSharpRenderer extends ConvenienceRenderer {
 
     private emitUnionDefinition(u: UnionType, unionName: Name): void {
         const nonNulls = removeNullFromUnion(u, true)[1];
+        if (this.hasUnionTypes) {
+            const caseTypes: Sourcelike[] = [];
+            this.forEachUnionMember(u, nonNulls, "none", null, (_name, t) => {
+                caseTypes.push(this.csType(t));
+            });
+            this.emitDescription(this.descriptionForType(u));
+            this.emitLine(
+                "public partial union ",
+                unionName,
+                "(",
+                arrayIntercalate(", ", caseTypes),
+                ");",
+            );
+            return;
+        }
+
         this.emitType(
             this.descriptionForType(u),
             AccessModifier.Public,
@@ -550,7 +652,12 @@ export class CSharpRenderer extends ConvenienceRenderer {
         }
 
         this.ensureBlankLine();
-        if (this.needNamespace()) {
+        if (this.needNamespace() && this._csOptions.version >= 10) {
+            this.emitLine("namespace ", this._csOptions.namespace, ";");
+            this.ensureBlankLine();
+            this.emitUsings();
+            this.emitTypesAndSupport();
+        } else if (this.needNamespace()) {
             this.emitLine("namespace ", this._csOptions.namespace);
             this.emitBlock(() => {
                 this.emitUsings();
