@@ -380,10 +380,12 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
 
         // now emit ordered source
         order.forEach((i) => {
-            this.emitGatheredSource(
-                this.gatherSource(() => {
-                    this.emitObject(mapKey[i], mapValue[i]);
-                }),
+            this.emitTypeBlock(mapValue[i], () =>
+                this.emitGatheredSource(
+                    this.gatherSource(() => {
+                        this.emitObject(mapKey[i], mapValue[i]);
+                    }),
+                ),
             );
         });
 
