@@ -9,6 +9,7 @@ import temperaturesJson from "./us-temperatures.json";
 import musicJson from "./music.json";
 import coordinateJson from "./coordinate.json";
 import pokedexSchemaJson from "./pokedex-schema.json";
+import ordersTypeScript from "./orders.ts?raw";
 import postmanEchoJson from "./Postman Echo.postman_collection.json";
 
 import _wordwrap from "wordwrap";
@@ -90,10 +91,17 @@ function makeSources(
 			return sourcesFromMultiJSONData(name, data);
 		default:
 			const topLevelName = _.upperFirst(_.camelCase(removeExtension(name)));
-			const jsonSource = JSON.stringify(data, null, 2);
+			const jsonSource =
+				sourceType === SourceType.TypeScript
+					? data
+					: JSON.stringify(data, null, 2);
 			const source = { topLevelName, samples: [{ name, source: jsonSource }] };
 			return { name: topLevelName, sources: [source], sourceType };
 	}
+}
+
+export function isTypeScriptFile(name: string): boolean {
+	return /\.[cm]?tsx?$/i.test(name);
 }
 
 async function readFile(file: File): Promise<string> {
@@ -120,6 +128,16 @@ async function sourceFromFile(file: File): Promise<Source> {
 export async function fromFiles(files: File[]): Promise<SourceData> {
 	// TODO how do we make this not block so hard for large files?
 	const sources = await Promise.all(files.map(sourceFromFile));
+	if (files.every((file) => isTypeScriptFile(file.name))) {
+		// One source, so that the types in the files can refer to each other.
+		const source = sources.map((s) => s.samples[0].source).join("\n");
+		const [{ topLevelName }] = sources;
+		return {
+			name: "TopLevel",
+			sources: [{ topLevelName, samples: [{ name: files[0].name, source }] }],
+			sourceType: SourceType.TypeScript,
+		};
+	}
 	if (files.length === 1) {
 		const file = files[0];
 		if (file.name.includes("postman_collection")) {
@@ -157,6 +175,7 @@ const sampleSources: Record<string, any> = {
 	"music.json": musicJson,
 	"coordinate.json": coordinateJson,
 	"pokedex-schema.json": pokedexSchemaJson,
+	"orders.ts": ordersTypeScript,
 	"postman-echo.json": postmanEchoJson,
 };
 
@@ -164,6 +183,7 @@ export const samples: [SourceType, string[]][] = [
 	[SourceType.JSON, ["welcome.json", "pokedex.json", "temperatures.json"]],
 	[SourceType.Multiple, ["music.json"]],
 	[SourceType.Schema, ["coordinate.json", "pokedex-schema.json"]],
+	[SourceType.TypeScript, ["orders.ts"]],
 	[SourceType.Postman, ["postman-echo.json"]],
 ];
 

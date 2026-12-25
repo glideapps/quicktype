@@ -121,6 +121,10 @@ quicktype pokedex.json -o pokedex.ts --just-types
 quicktype pokedex.ts -o src/ios/models.swift
 ```
 
+`quicktype` converts the interfaces, type aliases, classes, and enums in the file, and follows imports to find the types they use. It understands generics, `extends`, intersections, mapped types, `keyof`, `typeof`, and utility types such as `Partial`, `Pick`, `Omit`, and `Record`. It doesn't check your code for type errors, and it reports an error if a type needs a feature that it doesn't support, such as conditional types.
+
+To convert only some of the types, put `#TopLevel` in their documentation comments.
+
 ### Calling `quicktype` from JavaScript
 
 You can use `quicktype` as a JavaScript function within `node` or browsers. First add the `quicktype-core` package:

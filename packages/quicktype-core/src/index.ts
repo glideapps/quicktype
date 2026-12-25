@@ -106,6 +106,11 @@ export { readableFromFileOrURL, readFromFileOrURL } from "./input/io/NodeIO.js";
 export { FetchingJSONSchemaStore } from "./input/FetchingJSONSchemaStore.js";
 export { JSONSchemaStore, type JSONSchema } from "./input/JSONSchemaStore.js";
 export { sourcesFromPostmanCollection } from "./input/PostmanCollection.js";
+export {
+    schemaForTypeScript,
+    type TypeScriptImportResolver,
+    type TypeScriptSource,
+} from "./input/typescript/index.js";
 export { TypeBuilder } from "./Type/TypeBuilder.js";
 export type { StringTypeMapping } from "./Type/TypeBuilderUtils.js";
 export { type TypeRef, derefTypeRef } from "./Type/TypeRef.js";

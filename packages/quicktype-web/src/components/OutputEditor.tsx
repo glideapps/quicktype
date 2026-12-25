@@ -80,7 +80,7 @@ class OutputEditor extends React.Component<OutputEditorProps> {
 								? this.props.error
 								: this.props.rendering
 									? "Generating types…"
-									: "Couldn't generate types. Change the JSON or language and try again."}
+									: "Couldn't generate types. Change the input or language and try again."}
 						</div>
 					)}
 				</div>

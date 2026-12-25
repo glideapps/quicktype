@@ -261,7 +261,10 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 	render() {
 		const { sourceType } = this.props.store.getState().sourcePad;
-		const isSchema = _.includes([SourceType.Schema], sourceType);
+		const isSchema = _.includes(
+			[SourceType.Schema, SourceType.TypeScript],
+			sourceType,
+		);
 
 		const options = _.chain(this.targetLanguage.optionDefinitions)
 			.sortBy((o) => o.optionType === "boolean")

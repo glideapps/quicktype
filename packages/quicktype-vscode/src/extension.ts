@@ -13,8 +13,8 @@ import {
     jsonInputForTargetLanguage,
     languageNamed,
     quicktype,
+    schemaForTypeScript,
 } from "quicktype-core";
-import { schemaForTypeScriptSources } from "quicktype-typescript-input";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the vscode module is provided by the VS Code host at runtime
 import * as vscode from "vscode";
 
@@ -132,7 +132,7 @@ async function runQuicktype(
         case "typescript":
             await inputData.addSource(
                 "schema",
-                schemaForTypeScriptSources([`${topLevelName}.ts`]),
+                schemaForTypeScript([{ source: content }]),
                 () => new JSONSchemaInput(undefined),
             );
             break;

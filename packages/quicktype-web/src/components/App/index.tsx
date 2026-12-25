@@ -612,7 +612,10 @@ class App extends React.Component<AppProps, AppState> {
 		});
 
 		if (result !== undefined) {
-			this.asyncRenderErrorToastKey = undefined;
+			if (this.asyncRenderErrorToastKey !== undefined) {
+				Toaster.dismiss(this.asyncRenderErrorToastKey);
+				this.asyncRenderErrorToastKey = undefined;
+			}
 			if (this.switchToOutputWhenRendered) {
 				this.switchToOutputWhenRendered = false;
 				this.setMobilePane("output");
@@ -631,7 +634,7 @@ class App extends React.Component<AppProps, AppState> {
 			if (this.asyncRenderErrorToastKey !== undefined) {
 				Toaster.show(props, this.asyncRenderErrorToastKey);
 			} else {
-				Toaster.show(props);
+				this.asyncRenderErrorToastKey = Toaster.show(props);
 			}
 		}
 	}
@@ -657,7 +660,7 @@ class App extends React.Component<AppProps, AppState> {
 		const files = getValidFiles(ev);
 		if (files.length === 0) {
 			Toaster.show({
-				message: "Please drop JSON files",
+				message: "Please drop JSON or TypeScript files",
 				icon: "info-sign",
 			});
 			return;
