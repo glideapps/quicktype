@@ -742,6 +742,38 @@ class JSONTypeScriptFixture extends JSONToXToYFixture {
     }
 }
 
+// OpenAPI is an input, too, so this also generates a document from the generated
+// document, and tests that it describes the same JSON.
+class OpenAPIJSONFixture extends JSONFixture {
+    async test(
+        filename: string,
+        additionalRendererOptions: RendererOptions,
+        additionalFiles: string[],
+    ): Promise<number> {
+        await super.test(filename, additionalRendererOptions, additionalFiles);
+
+        const source = "source.yaml";
+        shell.mv(this.language.output, source);
+        await quicktypeForLanguage(
+            this.language,
+            source,
+            "openapi",
+            true,
+            additionalRendererOptions,
+        );
+        compareJsonFileToJson(
+            comparisonArgs(
+                this.language,
+                filename,
+                filename,
+                additionalRendererOptions,
+            ),
+        );
+
+        return 1;
+    }
+}
+
 // This fixture tests generating code from JSON Schema.
 class JSONSchemaFixture extends LanguageFixture {
     constructor(
@@ -1608,9 +1640,12 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.RustLanguage),
     new JSONFixture(languages.BloodLanguage),
     new JSONFixture(languages.ProtobufLanguage),
+    new OpenAPIJSONFixture(languages.OpenAPILanguage),
+    new OpenAPIJSONFixture(languages.OpenAPI30Language, "openapi-3.0"),
     new JSONFixture(languages.RubyLanguage),
     new JSONFixture(languages.SorbetLanguage),
     new JSONFixture(languages.LuaLanguage),
+    new JSONFixture(languages.ZigLanguage),
     new JSONFixture(languages.PythonLanguage),
     new JSONFixture(languages.ElmLanguage),
     new JSONFixture(languages.SwiftLanguage),
@@ -1672,10 +1707,13 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.RustLanguage),
     new JSONSchemaFixture(languages.BloodLanguage),
     new JSONSchemaFixture(languages.ProtobufLanguage),
+    new JSONSchemaFixture(languages.OpenAPILanguage),
+    new JSONSchemaFixture(languages.OpenAPI30Language, "schema-openapi-3.0"),
     new JSONSchemaFixture(languages.RubyLanguage),
     new RubySchemaSyntaxFixture(),
     new JSONSchemaFixture(languages.SorbetLanguage),
     new JSONSchemaFixture(languages.LuaLanguage),
+    new JSONSchemaFixture(languages.ZigLanguage),
     new JSONSchemaFixture(languages.PythonLanguage),
     new JSONSchemaFixture(languages.PHPLanguage),
     new JSONSchemaFixture(languages.ElmLanguage),

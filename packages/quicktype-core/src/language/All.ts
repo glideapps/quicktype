@@ -20,6 +20,7 @@ import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { LeanTargetLanguage } from "./Lean/index.js";
 import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
+import { OpenAPITargetLanguage } from "./OpenAPI/index.js";
 import { OCamlTargetLanguage } from "./OCaml/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
@@ -37,6 +38,7 @@ import {
     TypeScriptTargetLanguage,
 } from "./TypeScriptFlow/index.js";
 import { TypeScriptZodTargetLanguage } from "./TypeScriptZod/index.js";
+import { ZigTargetLanguage } from "./Zig/index.js";
 import type {
     LanguageDisplayName,
     LanguageName,
@@ -65,6 +67,7 @@ export const all = [
     new LeanTargetLanguage(),
     new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
+    new OpenAPITargetLanguage(),
     new OCamlTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
@@ -79,6 +82,7 @@ export const all = [
     new TypeScriptTargetLanguage(),
     new TypeScriptEffectSchemaTargetLanguage(),
     new TypeScriptZodTargetLanguage(),
+    new ZigTargetLanguage(),
 ] as const;
 
 // biome-ignore lint/suspicious/noUnusedExpressions: compile-time type check via satisfies

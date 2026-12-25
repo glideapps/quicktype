@@ -39,6 +39,7 @@ export const languageColors: Record<string, IconColor> = {
 	lean: tints.blue,
 	lua: ["#000080", "#8c9eff"],
 	objc: tints.blue,
+	openapi: ["#4d8a27", "#6ba539"],
 	ocaml: ["#d95d0a", "#f58a42"],
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,
@@ -54,6 +55,7 @@ export const languageColors: Record<string, IconColor> = {
 	typescript: ["#3178c6", "#5ca3ee"],
 	"typescript-effect-schema": ["#171717", "#e5e5e5"],
 	"typescript-zod": ["#2f6fe0", "#408aff"],
+	zig: ["#c47f00", "#f7a41d"],
 };
 
 export const defaultLanguageColor: IconColor = tints.pink;
@@ -62,7 +64,7 @@ export const sourceTypeColors: Record<SourceType, IconColor> = {
 	[SourceType.JSON]: tints.amber,
 	[SourceType.Multiple]: tints.pink,
 	[SourceType.Schema]: tints.violet,
-	[SourceType.OpenAPI]: ["#4d8a27", "#6ba539"],
+	[SourceType.OpenAPI]: languageColors.openapi,
 	[SourceType.TypeScript]: languageColors.typescript,
 	[SourceType.Postman]: ["#e8562a", "#ff6c37"],
 };

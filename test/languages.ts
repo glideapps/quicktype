@@ -503,6 +503,38 @@ export const RustLanguage: Language = {
     sourceFiles: ["src/language/Rust/index.ts"],
 };
 
+export const ZigLanguage: Language = {
+    name: "zig",
+    base: "test/fixtures/zig",
+    compileCommand: "zig fmt --check TopLevel.zig && zig build-exe main.zig",
+    runCommand(sample: string) {
+        return `./main "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: false,
+    features: [
+        "enum",
+        "union",
+        "discriminated-union",
+        "no-defaults",
+        "integer",
+        "strict-optional",
+    ],
+    output: "TopLevel.zig",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [
+        // `std.json` also accepts the number of an enum case.
+        "enum.schema",
+        // Optional properties accept `null`.
+        "optional-property.schema",
+    ],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Zig/index.ts"],
+};
+
 export const BloodLanguage: Language = {
     name: "blood",
     base: "test/fixtures/blood",
@@ -540,6 +572,33 @@ export const BloodLanguage: Language = {
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Blood/index.ts"],
+};
+
+export const OpenAPILanguage: Language = {
+    name: "openapi",
+    base: "test/fixtures/openapi",
+    runCommand(sample: string) {
+        return `node main.js "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: false,
+    features: [...JSONSchemaLanguage.features, "discriminated-union"],
+    output: "TopLevel.yaml",
+    topLevel: "TopLevel",
+    skipJSON: [
+        "proto-property.json", // Ajv ignores schemas for properties named `__proto__`
+    ],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ format: "json" }],
+    sourceFiles: ["src/language/OpenAPI/index.ts"],
+};
+
+export const OpenAPI30Language: Language = {
+    ...OpenAPILanguage,
+    rendererOptions: { "openapi-version": "3.0" },
+    quickTestRendererOptions: [],
 };
 
 export const ProtobufLanguage: Language = {

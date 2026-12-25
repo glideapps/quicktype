@@ -127,6 +127,15 @@ end
 `);
     });
 
+    test("Zig: plain structs, no comment", async () => {
+        const output = await linesFor("zig", { "just-types": true });
+        expect(output).toBe(`pub const Person = struct {
+    name: []const u8,
+    age: i64,
+};
+`);
+    });
+
     test("Lean: plain structures, no conversions or proofs", async () => {
         const output = await linesFor("lean", { "just-types": true });
         expect(output).toBe(`import Lean.Data.Json

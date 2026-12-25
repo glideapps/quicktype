@@ -18,6 +18,7 @@ export * from "./Kotlin/index.js";
 export * from "./Lean/index.js";
 export * from "./Lua/index.js";
 export * from "./Objective-C/index.js";
+export * from "./OpenAPI/index.js";
 export * from "./OCaml/index.js";
 export * from "./Php/index.js";
 export * from "./Pike/index.js";
@@ -32,6 +33,7 @@ export * from "./Swift/index.js";
 export * from "./TypeScriptFlow/index.js";
 export * from "./TypeScriptEffectSchema/index.js";
 export * from "./TypeScriptZod/index.js";
+export * from "./Zig/index.js";
 
 export {
     all as defaultTargetLanguages,
