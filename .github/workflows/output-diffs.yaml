@@ -49,9 +49,24 @@ jobs:
                   path: .output-diffs/base
                   key: ${{ env.OUTPUT_SNAPSHOT_CACHE_PREFIX }}-${{ runner.os }}-${{ github.sha }}
 
+    # `paths-ignore` cannot tell whose dependencies changed in `package-lock.json`
+    changes:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-22.04
+        outputs:
+            library: ${{ steps.diff.outputs.library }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
+            - id: diff
+              shell: bash
+              run: node script/library-changed.mjs HEAD^1 HEAD | tee -a "$GITHUB_OUTPUT"
+
     compare-pull-request:
         name: Compare generated output
-        if: github.event_name == 'pull_request'
+        needs: changes
+        if: ${{ needs.changes.outputs.library == 'true' }}
         runs-on: ubuntu-22.04
         steps:
             - name: Check out tested PR merge
