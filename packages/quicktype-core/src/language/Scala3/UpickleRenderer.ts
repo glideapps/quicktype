@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import type { Name } from "../../Naming.js";
 import type { Sourcelike } from "../../Source.js";
 import { removeNullFromUnion } from "../../Type/TypeUtils.js";
@@ -9,7 +10,11 @@ import {
     type UnionType,
     discriminatedUnionForType,
 } from "../../Type/index.js";
-import { stringEscape, utf16StringEscape } from "../../support/Strings.js";
+import {
+    camelCase,
+    stringEscape,
+    utf16StringEscape,
+} from "../../support/Strings.js";
 
 import { Scala3Renderer } from "./Scala3Renderer.js";
 import {
@@ -38,6 +43,25 @@ export class UpickleRenderer extends Scala3Renderer {
 
     protected anySourceType(optional: boolean): Sourcelike {
         return [wrapOption("ujson.Value", optional)];
+    }
+
+    protected emitUsageHeader(): void {
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        "val ",
+                        variable,
+                        " = OptionPickler.read[",
+                        name,
+                        "](json)",
+                    ],
+                    ["val json = OptionPickler.write(", variable, ")"],
+                ];
+            }),
+            ["upickle"],
+        );
     }
 
     protected emitHeader(): void {

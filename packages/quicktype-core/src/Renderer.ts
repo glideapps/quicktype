@@ -76,6 +76,9 @@ class EmitContext {
 
     private _preventBlankLine: boolean;
 
+    /** The last line of the file, after everything that's emitted. */
+    public footer?: Sourcelike;
+
     public constructor() {
         this._emitted = [];
         this._currentEmitTarget = this._emitted;
@@ -372,6 +375,16 @@ export abstract class Renderer {
         }
     }
 
+    /** Sets the last line of the current file. */
+    protected setFooter(footer: Sourcelike): void {
+        this._emitContext.footer = footer;
+    }
+
+    /** A line that must come after everything else in a file. */
+    protected get closingLine(): Sourcelike | undefined {
+        return undefined;
+    }
+
     protected finishFile(filename: string): void {
         if (this._finishedFiles.has(filename)) {
             console.log(
@@ -379,7 +392,16 @@ export abstract class Renderer {
             );
         }
 
-        const source = sourcelikeToSource(this._emitContext.source);
+        // The last lines aren't emitted into the context, because the context
+        // can be reused to add more to this file.
+        const { source: emitted, footer } = this._emitContext;
+        const lines = [...emitted];
+        if (footer !== undefined) lines.push(newline(), footer, newline());
+        if (this.closingLine !== undefined) {
+            lines.push(this.closingLine, newline());
+        }
+
+        const source = sourcelikeToSource(lines);
         this._finishedFiles.set(filename, source);
 
         // [Michael Fey (@MrRooni), 2019-5-9] We save the current EmitContext for possible reuse later. We put it into the map with a lowercased version of the key so we can do a case-insensitive lookup later. The reason we lowercase it is because some schema (looking at you keyword-unions.schema) define objects of the same name with different casing. BOOL vs. bool, for example.

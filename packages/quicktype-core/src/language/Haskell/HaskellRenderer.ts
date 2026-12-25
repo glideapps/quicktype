@@ -515,6 +515,16 @@ export class HaskellRenderer extends ConvenienceRenderer {
             if (!mapContains(this.topLevels, t)) exports.push([name, " (..)"]);
         });
 
+        if (this.leadingComments !== undefined) {
+            this.emitComments(this.leadingComments);
+        } else if (!this._options.justTypes) {
+            this.emitUsageGuide(
+                ["decodeTopLevel json", "encode value"],
+                ["aeson"],
+            );
+            this.ensureBlankLine();
+        }
+
         this.emitLanguageExtensions("StrictData");
         this.emitLanguageExtensions("OverloadedStrings");
 

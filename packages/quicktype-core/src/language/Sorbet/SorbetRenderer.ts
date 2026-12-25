@@ -785,34 +785,24 @@ export class SorbetRenderer extends ConvenienceRenderer {
 
         if (this._options.justTypes) return;
 
-        this.emitLine(
-            "# To parse and serialize JSON, add the 'sorbet-runtime' gem, then do:",
-        );
-        this.emitLine("#");
-        this.forEachTopLevel("none", (t, name) => {
-            const variable = modifySource(snakeCase, name);
-            if (t instanceof ClassType) {
-                this.emitLine(
-                    "#   ",
-                    variable,
-                    " = ",
-                    name,
-                    ".from_json!(json)",
-                );
-                this.emitLine("#   json = ", variable, ".to_json");
-                return;
-            }
+        this.emitUsageGuide(
+            this.topLevelExamples((t, name) => {
+                const variable = modifySource(snakeCase, name);
+                if (t instanceof ClassType) {
+                    return [
+                        [variable, " = ", name, ".from_json!(json)"],
+                        ["json = ", variable, ".to_json"],
+                    ];
+                }
 
-            const converter = this.converterName(name);
-            this.emitLine(
-                "#   ",
-                variable,
-                " = ",
-                converter,
-                ".from_json!(json)",
-            );
-            this.emitLine("#   json = ", converter, ".to_json(", variable, ")");
-        });
+                const converter = this.converterName(name);
+                return [
+                    [variable, " = ", converter, ".from_json!(json)"],
+                    ["json = ", converter, ".to_json(", variable, ")"],
+                ];
+            }),
+            ["sorbet-runtime"],
+        );
     }
 
     private emitRequires(): void {

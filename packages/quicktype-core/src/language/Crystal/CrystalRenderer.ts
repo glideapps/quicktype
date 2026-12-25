@@ -7,7 +7,8 @@ import {
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
 import type { Name, Namer } from "../../Naming.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
+import { snakeCase } from "../../support/Strings.js";
 import {
     matchType,
     nullableFromUnion,
@@ -296,7 +297,18 @@ export class CrystalRenderer extends ConvenienceRenderer {
     protected emitLeadingComments(): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
+            return;
         }
+
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(snakeCase, name);
+                return [
+                    [variable, " = ", name, ".from_json(json)"],
+                    ["json = ", variable, ".to_json"],
+                ];
+            }),
+        );
     }
 
     protected emitSourceStructure(): void {

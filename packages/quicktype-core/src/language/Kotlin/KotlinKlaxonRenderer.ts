@@ -7,8 +7,7 @@ import {
     patternForType,
 } from "../../attributes/Constraints.js";
 import type { Name } from "../../Naming.js";
-import { type Sourcelike, modifySource } from "../../Source.js";
-import { camelCase } from "../../support/Strings.js";
+import type { Sourcelike } from "../../Source.js";
 import { mustNotHappen } from "../../support/Support.js";
 import {
     ArrayType,
@@ -157,17 +156,7 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
     }
 
     protected emitUsageHeader(): void {
-        this.emitLine("// To parse the JSON, install Klaxon and do:");
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_, name) => {
-            this.emitLine(
-                "//   val ",
-                modifySource(camelCase, name),
-                " = ",
-                name,
-                ".fromJson(jsonString)",
-            );
-        });
+        this.emitFromJsonUsageGuide("Klaxon");
     }
 
     protected emitHeader(): void {

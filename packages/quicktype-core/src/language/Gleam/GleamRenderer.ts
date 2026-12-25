@@ -1431,15 +1431,18 @@ fn ${requiredFieldName}(
 
         if (this._options.justTypes) return;
 
-        this.emitLine("// To decode and encode JSON:");
-        this.emitLine("//");
-        this.forEachTopLevel("none", (t, topLevelName) => {
-            const { decoder, encoder } =
-                this._topLevelFunctions.get(topLevelName) ??
-                this.functionsForType(t);
-            this.emitLine("//     json.parse(text, ", decoder, "())");
-            this.emitLine("//     json.to_string(", encoder, "(value))");
-        });
+        this.emitUsageGuide(
+            this.topLevelExamples((t, topLevelName) => {
+                const { decoder, encoder } =
+                    this._topLevelFunctions.get(topLevelName) ??
+                    this.functionsForType(t);
+                return [
+                    ["json.parse(text, ", decoder, "())"],
+                    ["json.to_string(", encoder, "(value))"],
+                ];
+            }),
+            ["gleam_json"],
+        );
     }
 
     private emitImports(): void {

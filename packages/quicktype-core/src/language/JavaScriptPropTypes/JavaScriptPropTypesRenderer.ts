@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import { arrayIntercalate } from "collection-utils";
 
 import {
@@ -13,6 +14,7 @@ import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import { acronymStyle } from "../../support/Acronyms.js";
 import {
+    camelCase,
     allLowerWordStyle,
     capitalize,
     combineWords,
@@ -247,23 +249,24 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         return ["const ", lhs, " = require(", moduleName, ");"];
     }
 
-    protected emitUsageComments(): void {
-        // FIXME: Use the correct type name
-        this.emitCommentLines(
-            [
-                "Example usage:",
-                "",
-                this.importStatement("{ MyShape }", "./myShape.js"),
-                "",
-                "class MyComponent extends React.Component {",
-                "  //",
-                "}",
-                "",
-                "MyComponent.propTypes = {",
-                "  input: MyShape",
-                "};",
-            ],
-            { lineStart: "// " },
+    protected emitUsageComments(givenOutputFilename: string): void {
+        const moduleName =
+            givenOutputFilename === "stdout"
+                ? "file.js"
+                : givenOutputFilename.replace(/^.*[/\\]/, "");
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => [
+                this.importStatement(["{ ", name, " }"], `"./${moduleName}"`),
+                [
+                    "MyComponent.propTypes = { ",
+                    modifySource(camelCase, name),
+                    ": ",
+                    name,
+                    " };",
+                ],
+            ]),
+            ["prop-types"],
+            "To check the props of a component",
         );
     }
 
@@ -415,11 +418,11 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         this.emitLine("});");
     }
 
-    protected emitSourceStructure(): void {
+    protected emitSourceStructure(givenOutputFilename: string): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else {
-            this.emitUsageComments();
+            this.emitUsageComments(givenOutputFilename);
         }
 
         this.emitImports();

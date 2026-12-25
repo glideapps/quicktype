@@ -182,7 +182,13 @@ export class Smithy4sRenderer extends ConvenienceRenderer {
     }
 
     protected emitUsageHeader(): void {
-        // To be overridden
+        if (this._scalaOptions.justTypes) return;
+
+        this.emitUsageGuide(
+            ["smithy4s generate file.smithy"],
+            [],
+            "To generate Scala code",
+        );
     }
 
     protected emitHeader(): void {

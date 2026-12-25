@@ -9,6 +9,7 @@ import {
 import { topLevelNameOrder } from "../../ConvenienceRenderer.js";
 import { DependencyName, type Name, funPrefixNamer } from "../../Naming.js";
 import {
+    modifySource,
     type MultiWord,
     type Sourcelike,
     multiWord,
@@ -28,6 +29,7 @@ import {
     UnionMemberMatchTransformer,
     transformationForType,
 } from "../../Transformers.js";
+import { snakeCase } from "../../support/Strings.js";
 import {
     type ClassType,
     type Type,
@@ -1286,36 +1288,20 @@ export class JSONPythonRenderer extends PythonRenderer {
         return [fromDict, toDict];
     }
 
-    protected emitDefaultLeadingComments(): void {
-        this.ensureBlankLine();
-        if (this._haveDateutil) {
-            this.emitCommentLines([
-                "This code parses date/times, so please",
-                "",
-                "    pip install python-dateutil",
-                "",
-            ]);
-        }
-
-        this.emitCommentLines([
-            "To use this code, make sure you",
-            "",
-            "    import json",
-            "",
-            "and then, to convert JSON from a string, do",
-            "",
-        ]);
-        this.forEachTopLevel("none", (_, name) => {
-            const { fromDict } = defined(
-                this._topLevelConverterNames.get(name),
-            );
-            this.emitLine(
-                this.commentLineStart,
-                "    result = ",
-                fromDict,
-                "(json.loads(json_string))",
-            );
-        });
+    protected emitUsageComments(): void {
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const { fromDict, toDict } = defined(
+                    this._topLevelConverterNames.get(name),
+                );
+                const variable = modifySource(snakeCase, name);
+                return [
+                    [variable, " = ", fromDict, "(json.loads(text))"],
+                    ["text = json.dumps(", toDict, "(", variable, "))"],
+                ];
+            }),
+            this._haveDateutil ? ["python-dateutil"] : [],
+        );
     }
 
     protected emitClosingCode(): void {
