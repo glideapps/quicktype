@@ -53,6 +53,7 @@ export const languageColors: Record<string, IconColor> = {
 	typescript: ["#3178c6", "#5ca3ee"],
 	"typescript-effect-schema": ["#171717", "#e5e5e5"],
 	"typescript-zod": ["#2f6fe0", "#408aff"],
+	zig: ["#c47f00", "#f7a41d"],
 };
 
 export const defaultLanguageColor: IconColor = tints.pink;

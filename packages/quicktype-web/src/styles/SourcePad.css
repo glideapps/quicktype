@@ -15,19 +15,15 @@
 	display: flex;
 	flex: 0 0 auto;
 	flex-direction: row;
-	align-items: flex-end;
+	align-items: center;
 	gap: 8px;
 	padding: 12px 16px;
-}
-
-.sidebar .qt-label {
-	margin: 0;
-	color: var(--sidebar-muted);
 }
 
 .sidebar .controls .top-level {
 	flex: 1 1 auto;
 	min-width: 0;
+	margin-top: 0;
 }
 
 .json-error-marker {

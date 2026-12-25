@@ -40,6 +40,7 @@ import {
 	siScala,
 	siSwift,
 	siTypescript,
+	siZig,
 	siZod,
 } from "simple-icons";
 
@@ -122,6 +123,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	typescript: logo(siTypescript),
 	"typescript-effect-schema": logo(siEffect),
 	"typescript-zod": logo(siZod),
+	zig: logo(siZig),
 };
 
 const sourceTypeIcons: Record<SourceType, ReactNode> = {
