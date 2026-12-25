@@ -656,6 +656,44 @@ export const SorbetLanguage: Language = {
     sourceFiles: ["src/language/Sorbet/index.ts"],
 };
 
+export const LuaLanguage: Language = {
+    name: "lua",
+    base: "test/fixtures/lua",
+    // Checks the annotations, and that `main.lua` uses the code correctly.
+    compileCommand: 'lua-language-server --check="$PWD" --checklevel=Hint',
+    runCommand(sample: string) {
+        return `lua5.4 main.lua "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "keywords.json",
+        "combinations2.json",
+        "nst-test-suite.json",
+        "recursive.json",
+        "combinations3.json",
+        "bug427.json",
+        "bug863.json",
+        "kitchen-sink.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "TopLevel.lua",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Lua/index.ts"],
+};
+
 export const GoLanguage: Language = {
     name: "golang",
     base: "test/fixtures/golang",
@@ -958,6 +996,55 @@ export const ElmLanguage: Language = {
     // `list` is the default now; keep the `Array` code path covered.
     quickTestRendererOptions: [{ "array-type": "array" }],
     sourceFiles: ["src/language/Elm/index.ts"],
+};
+
+export const GleamLanguage: Language = {
+    name: "gleam",
+    base: "test/fixtures/gleam",
+    setupCommand: "gleam build",
+    // `gleam format` only has one style, which generated code must follow.
+    compileCommand: "gleam build && gleam format --check src/",
+    runCommand(sample: string) {
+        return `gleam run -- "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These inputs name types/fields/enum cases differently on the JSON and
+    // JSON-Schema paths (e.g. `link_type` vs `link_link_type`, enum case
+    // `Leaddatum` vs `Purple`); the generated Gleam is correct either way but
+    // not byte-identical. Every diffViaSchema language skips this class.
+    skipDiffViaSchema: [
+        "bug427.json",
+        "keywords.json",
+        "nbl-stats.json",
+        "recursive.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "src/quicktype.gleam",
+    topLevel: "TopLevel",
+    skipJSON: [
+        // A 277-character JSON key becomes a Gleam identifier of similar length,
+        // which the Erlang backend emits as an Erlang variable of the same
+        // length. Erlang's scanner interns variable names as atoms, capped at
+        // 255 characters, so erlc rejects it with "illegal var". `gleam check`
+        // passes; only `gleam build` fails. Reproduces with any key over ~255
+        // characters, independent of its contents.
+        "blns-object.json",
+    ],
+    skipSchema: [
+        // ~17k-line generated module; the gleam compiler segfaults checking it.
+        "keyword-unions.schema",
+    ],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Gleam/index.ts"],
 };
 
 export const SwiftLanguage: Language = {
