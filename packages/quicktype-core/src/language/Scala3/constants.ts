@@ -105,6 +105,7 @@ export const forbiddenTypeNames = [
     "Null",
     "Option",
     "Seq",
+    "Vector",
     "Json",
     "Encoder",
     "Decoder",
