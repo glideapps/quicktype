@@ -356,7 +356,7 @@ export class TypeInference {
         forwardingRef?: TypeRef,
     ): TypeRef {
         const propertyNames: string[] = [];
-        const propertyValues: { [name: string]: Value[] } = {};
+        const propertyValues: { [name: string]: Value[] } = Object.create(null);
 
         forEachArrayInNestedValueArray(objects, (arr) => {
             for (let i = 0; i < arr.length; i += 2) {
