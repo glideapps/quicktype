@@ -21,7 +21,6 @@ import { AceEditor } from "./style";
 
 import "ace-builds/src-noconflict/mode-json5";
 import "ace-builds/src-noconflict/mode-typescript";
-import "ace-builds/src-noconflict/mode-yaml";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/theme-github_dark";
 
@@ -29,6 +28,7 @@ import "../../styles/SourcePad.css";
 
 import * as analytics from "../../analytics";
 import { type Source, type Sample, SourceType } from "../../quicktype";
+import { openAPIModes } from "../../openAPIMode";
 import { sourceTypeForEdit } from "../../sourceTypeForEdit";
 import SampleMenu from "../SampleMenu";
 import Toaster from "../Toaster";
@@ -93,13 +93,20 @@ function prettify(source: Source) {
 	return source;
 }
 
-function editorMode(sourceType: SourceType, source: string): string {
-	if (sourceType === SourceType.TypeScript) {
-		return "typescript";
+function editorMode(
+	sourceType: SourceType,
+	source: string,
+): string | Ace.SyntaxMode {
+	switch (sourceType) {
+		case SourceType.TypeScript:
+			return "typescript";
+		case SourceType.OpenAPI:
+			return source.trimStart().startsWith("{")
+				? openAPIModes.json
+				: openAPIModes.yaml;
+		default:
+			return "json5";
 	}
-	const isYAML =
-		sourceType === SourceType.OpenAPI && !source.trimStart().startsWith("{");
-	return isYAML ? "yaml" : "json5";
 }
 
 class SourcePad extends React.Component<Props, State> {
