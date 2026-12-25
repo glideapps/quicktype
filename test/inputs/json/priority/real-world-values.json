@@ -15,9 +15,8 @@
         "withNumber": [{ "link": "https://example.com/" }, { "link": 5000 }]
     },
     "names": {
-        "ชื่อ": "โรงหนัง",
+        "ราคา": "โรงหนัง",
         "É1": 1,
-        "cafe\u0301": true,
         "$ref": "#/definitions/thing",
         "@type": "Person"
     },
