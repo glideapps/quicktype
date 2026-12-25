@@ -438,7 +438,6 @@ export const ProtobufLanguage: Language = {
         "date-time.schema",
         "optional-property.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Protobuf/index.ts"],
