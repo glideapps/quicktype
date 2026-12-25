@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Property delimiters:\n*/\n/*\n{-\n-}\n/-\n-/\n\"\"\"\n</summary> & <br>\n}\r}\u0085}\u2028}\u2029}"
     },
+    "unicodeEscapes": {
+      "type": "string",
+      "description": "Unicode escapes: \\u002a\\u002f \\uu002a/ C:\\users \\\\u002a\\\\u002f"
+    },
     "trailingBackslash": {
       "type": "string",
       "description": "Ends with a backslash \\"

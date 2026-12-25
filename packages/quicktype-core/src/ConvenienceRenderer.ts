@@ -503,14 +503,16 @@ export abstract class ConvenienceRenderer extends Renderer {
             }
         }
 
+        // Different types can forbid different names.
+        const namespaceKey = [namespaceName, ...forbiddenStrings].join();
         let namespace = defined(this._otherForbiddenNamespaces).get(
-            namespaceName,
+            namespaceKey,
         );
         if (forbiddenStrings.length > 0 && namespace === undefined) {
             namespace = keywordNamespace(namespaceName, forbiddenStrings);
             this._otherForbiddenNamespaces = defined(
                 this._otherForbiddenNamespaces,
-            ).set(namespaceName, namespace);
+            ).set(namespaceKey, namespace);
         }
 
         let forbiddenNamespaces = new Set<Namespace>();

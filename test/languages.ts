@@ -426,6 +426,7 @@ export const PythonLanguage: Language = {
         { "python-version": "3.6" },
         { "python-version": "3.7" },
         { "python-version": "3.9" },
+        { "pydantic-base-model": "true" },
     ],
     sourceFiles: ["src/language/Python/index.ts"],
 };
@@ -604,10 +605,7 @@ export const RubyLanguage: Language = {
     ],
     output: "TopLevel.rb",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Fails to read a date in a union.
-        "date-or-object.json",
-    ],
+    skipJSON: [],
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
@@ -708,15 +706,7 @@ export const GoLanguage: Language = {
     features: ["enum", "union", "integer"],
     output: "quicktype.go",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Fails to read a date in a union.
-        "date-or-object.json",
-
-        "identifiers.json",
-        "simple-identifiers.json",
-        "blns-object.json",
-        "nst-test-suite.json",
-    ],
+    skipJSON: [],
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -1518,7 +1508,8 @@ export const KotlinLanguage: Language = {
         "unions.json",
         "php-mixed-union.json",
         "nst-test-suite.json",
-        // Klaxon can't parse arrays nested more than two deep.
+        // Klaxon can't parse arrays nested more than two deep, or nested
+        // arrays of date-times.
         "nested-arrays.json",
     ],
     skipSchema: [
