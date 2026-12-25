@@ -1246,6 +1246,9 @@ export abstract class ConvenienceRenderer extends Renderer {
         if (containsDelimiter("{-") || containsDelimiter("-}")) {
             replacements.push(["{-", "{ -"], ["-}", "- }"]);
         }
+        if (containsDelimiter("/-") || containsDelimiter("-/")) {
+            replacements.push(["/-", "/ -"], ["-/", "- /"]);
+        }
         if (containsDelimiter('"""')) {
             // Triple-quoted comments (Python docstrings, Elixir
             // moduledocs) are string literals, so backslashes are escape
