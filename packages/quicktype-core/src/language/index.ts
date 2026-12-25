@@ -18,6 +18,7 @@ export * from "./Kotlin/index.js";
 export * from "./Lean/index.js";
 export * from "./Lua/index.js";
 export * from "./Objective-C/index.js";
+export * from "./OpenAPI/index.js";
 export * from "./Php/index.js";
 export * from "./Pike/index.js";
 export * from "./Protobuf/index.js";

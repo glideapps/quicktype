@@ -62,6 +62,7 @@
     },
     "devDependencies": {
         "@biomejs/biome": "2.5.3",
+        "@seriousme/openapi-schema-validator": "^2.12.0",
         "@tsconfig/node20": "^20.1.11",
         "@types/command-line-args": "^5.2.3",
         "@types/command-line-usage": "^5.0.4",
@@ -94,7 +95,8 @@
         "typescript": "~7.1.2",
         "vitest": "^4.1.12",
         "watch": "^1.0.2",
-        "web-tree-sitter": "^0.26.13"
+        "web-tree-sitter": "^0.26.13",
+        "yaml": "^2.9.1"
     },
     "files": [
         "dist"

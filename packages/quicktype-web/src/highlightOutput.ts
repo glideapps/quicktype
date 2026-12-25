@@ -30,6 +30,7 @@ import { findNames } from "./highlightNames";
 import gleam from "./gleamLanguage";
 import lean from "./leanLanguage";
 import lua from "./luaLanguage";
+import { openAPITokenizer } from "./openAPIHighlighter";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
 import zig from "./zigLanguage";
@@ -118,6 +119,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	objc: "objectivec",
 	"objective-c": "objectivec",
 	objectivec: "objectivec",
+	openapi: "openapi",
 	php: "php",
 	pike: "pike",
 	pikelang: "pike",
@@ -266,6 +268,37 @@ function addNames(
 	return result;
 }
 
+/** The scopes that look like the tokens do in the input editor */
+const openAPIScopes: Record<string, string> = {
+	comment: "comment",
+	"constant.language": "keyword",
+	"constant.numeric": "built_in",
+	"openapi.method": "keyword",
+	"openapi.parameter": "built_in",
+	"openapi.path": "title",
+	"openapi.property": "name",
+	"openapi.schema": "title.class",
+	"openapi.status": "built_in",
+	"openapi.type": "keyword",
+	string: "string",
+	variable: "attr",
+};
+
+function highlightOpenAPI(source: string): string {
+	let state: unknown;
+	const lines = source.split("\n").map((line) => {
+		const result = openAPITokenizer.getLineTokens(line, state);
+		state = result.state;
+		return renderTokens(
+			result.tokens.map(({ type, value }) => ({
+				text: value,
+				scope: openAPIScopes[type] ?? "",
+			})),
+		);
+	});
+	return lines.join("\n");
+}
+
 /// Like `highlightOutput`, but each line of the result is complete by itself.
 export function highlightLines(source: string, language: string): string[] {
 	// `renderTokens` doesn't nest elements, so only the innermost is open
@@ -287,6 +320,7 @@ export function escapeText(text: string): string {
 
 export function highlightOutput(source: string, language: string): string {
 	const grammar = highlightLanguage(language);
+	if (grammar === "openapi") return highlightOpenAPI(source);
 	try {
 		const { value } = hljs.highlight(source, {
 			language: grammar,
