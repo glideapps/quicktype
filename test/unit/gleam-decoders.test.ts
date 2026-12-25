@@ -240,3 +240,87 @@ test("a zero-argument call past column 80 stays on one line", async () => {
     );
     expect(output).not.toMatch(/_decoder\(\n\s*\)/);
 });
+
+// `decode.field` runs the decoder of the field even if the field is missing. In
+// a recursive type that would start over, until there is no memory left.
+test("a missing field of a recursive type doesn't run its decoder", async () => {
+    const output = await gleamFromJSON("Node", [
+        JSON.stringify({ name: "a", next: { name: "b", next: null } }),
+    ]);
+
+    expect(output).toContain('decode.field("name", decode.string)');
+    expect(output).toContain(`  use next <- required_field(
+    "next",
+    option.None,
+    decode.optional(node_decoder()),
+  )`);
+});
+
+test("the placeholder for a recursive type is finite", async () => {
+    const output = await gleamFromSchema(
+        JSON.stringify({
+            $ref: "#/definitions/Tree",
+            definitions: {
+                Tree: {
+                    oneOf: [
+                        {
+                            type: "object",
+                            properties: {
+                                left: { $ref: "#/definitions/Tree" },
+                            },
+                            required: ["left"],
+                        },
+                        { type: "string" },
+                    ],
+                },
+            },
+        }),
+    );
+
+    expect(output).toMatch(/required_field\(\s*"left",\s*\w+String\(""\),/);
+});
+
+test("a type that can only be infinite still has code", async () => {
+    const output = await gleamFromSchema(
+        JSON.stringify({
+            $ref: "#/definitions/Endless",
+            definitions: {
+                Endless: {
+                    type: "object",
+                    properties: { next: { $ref: "#/definitions/Endless" } },
+                    required: ["next"],
+                },
+            },
+        }),
+    );
+
+    expect(output).toContain("TopLevel(next: TopLevel)");
+});
+
+test("a required property that is null stays in the JSON", async () => {
+    const output = await gleamFromJSON("Pet", [
+        JSON.stringify([{ owner: null }, { owner: "Ada" }]),
+    ]);
+
+    expect(output).toContain(
+        'json.object([#("owner", json.nullable(value.owner, json.string))])',
+    );
+});
+
+test("a property doesn't hide the decoder of another one", async () => {
+    const output = await gleamFromJSON("Bar", [
+        JSON.stringify({ foo_decoder: 1, foo: { a: 1 } }),
+    ]);
+
+    expect(output).toContain("use foo_decoder_ <- decode.field(");
+    expect(output).toContain("Bar(foo_decoder: foo_decoder_, foo:)");
+});
+
+test("type names have no underscores, which are invalid", async () => {
+    const output = await gleamFromJSON("Bar", [
+        JSON.stringify({ abcé: { a: 1 } }),
+    ]);
+
+    expect(output).toMatch(/pub type Abc\w* \{/);
+    expect(output).not.toMatch(/pub type \w*_/);
+});

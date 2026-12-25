@@ -35,7 +35,12 @@ function isAsciiLetter(codePoint: number): boolean {
     return isLetterOrUnderscore(codePoint) && codePoint !== 0x5f;
 }
 
-const legalizeName = legalizeCharacters(isAsciiLetterOrUnderscoreOrDigit);
+const legalizeSnakeCase = legalizeCharacters(isAsciiLetterOrUnderscoreOrDigit);
+
+// The names of types and constructors can't have underscores.
+function legalizePascalCase(s: string): string {
+    return legalizeSnakeCase(s).replace(/_/g, "");
+}
 
 function gleamStyle(original: string, isSnakeCase: boolean): string {
     const words = splitIntoWords(original);
@@ -44,7 +49,7 @@ function gleamStyle(original: string, isSnakeCase: boolean): string {
 
     return combineWords(
         words,
-        legalizeName,
+        isSnakeCase ? legalizeSnakeCase : legalizePascalCase,
         wordStyle,
         wordStyle,
         wordStyle,

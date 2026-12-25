@@ -3,6 +3,11 @@ import {
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
 import { DependencyName, type Name, type Namer } from "../../Naming.js";
+import type { RenderContext } from "../../Renderer.js";
+import type { OptionValues } from "../../RendererOptions/index.js";
+import type { Sourcelike } from "../../Source.js";
+import type { TargetLanguage } from "../../TargetLanguage.js";
+import { defined, panic } from "../../support/Support.js";
 import {
     matchType,
     nullableFromUnion,
@@ -10,11 +15,14 @@ import {
 } from "../../Type/TypeUtils.js";
 import {
     ArrayType,
+    type ClassProperty,
     ClassType,
-    type EnumType,
+    type DiscriminatedUnion,
+    EnumType,
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 
 import {
@@ -22,7 +30,9 @@ import {
     jsonValueNames,
     keywords,
     preludeNames,
+    requiredFieldName,
 } from "./constants.js";
+import type { gleamOptions } from "./language.js";
 import {
     type Doc,
     MAX_WIDTH,
@@ -37,6 +47,7 @@ import {
     text,
     trailingSlack,
     tuple,
+    width,
 } from "./pretty.js";
 import {
     gleamStringEscape,
@@ -47,6 +58,39 @@ import {
 interface NamedTypeFunctions {
     decoder: DependencyName;
     encoder: DependencyName;
+}
+
+function stringDoc(s: string): Doc {
+    return text(`"${gleamStringEscape(s)}"`);
+}
+
+/**
+ * The types whose decoders run even if there is no value for `t`, because
+ * `decode.field` gets the value it returns from the decoder of the field.
+ */
+function typesDecodedWithoutValue(t: Type): readonly Type[] {
+    if (t instanceof ClassType) {
+        return Array.from(t.getProperties().values()).flatMap((p) =>
+            p.isOptional ? [] : [p.type],
+        );
+    }
+
+    return t instanceof UnionType ? Array.from(t.members) : [];
+}
+
+/** Whether the decoder of `t` would run itself if `p` is missing. */
+function isDecodedForever(t: ClassType, p: ClassProperty): boolean {
+    if (p.isOptional) return false;
+    const seen = new Set<Type>();
+    const queue: Type[] = [p.type];
+    for (;;) {
+        const next = queue.pop();
+        if (next === undefined) return false;
+        if (next === t) return true;
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push(...typesDecodedWithoutValue(next));
+    }
 }
 
 export class GleamRenderer extends ConvenienceRenderer {
@@ -61,6 +105,19 @@ export class GleamRenderer extends ConvenienceRenderer {
     private _needsDict = false;
 
     private _needsInt = false;
+
+    private _needsRequiredField = false;
+
+    /** How many values it takes to make the smallest value of a type. */
+    private readonly _placeholderSizes = new Map<Type, number>();
+
+    public constructor(
+        targetLanguage: TargetLanguage,
+        renderContext: RenderContext,
+        private readonly _options: OptionValues<typeof gleamOptions>,
+    ) {
+        super(targetLanguage, renderContext);
+    }
 
     protected makeNamedTypeNamer(): Namer {
         return pascalNamingFunction;
@@ -94,6 +151,7 @@ export class GleamRenderer extends ConvenienceRenderer {
             ...forbiddenModuleNames,
             ...jsonValueNames,
             ...preludeNames,
+            requiredFieldName,
         ];
     }
 
@@ -128,7 +186,10 @@ export class GleamRenderer extends ConvenienceRenderer {
     // `decode.recursive` guard; picking any other type (e.g. an array or map)
     // would leave a cycle with nowhere to put the guard.
     protected canBreakCycles(t: Type): boolean {
-        return t instanceof ClassType || t instanceof UnionType;
+        return (
+            t instanceof UnionType ||
+            (t instanceof ClassType && !this.isInlinedInUnion(t))
+        );
     }
 
     // Prefix union constructors with the union name so they read well and stay
@@ -190,6 +251,10 @@ export class GleamRenderer extends ConvenienceRenderer {
         return "// ";
     }
 
+    protected emitDescriptionBlock(lines: Sourcelike[]): void {
+        this.emitCommentLines(lines, { lineStart: "/// " });
+    }
+
     private nameToString(name: Name): string {
         return this.sourcelikeToString(name);
     }
@@ -224,12 +289,15 @@ export class GleamRenderer extends ConvenienceRenderer {
         this.emitLine(" ".repeat(indent), content);
     }
 
-    private emitDoc(indent: number, doc: Doc): void {
-        const rendered = render(doc, indent, indent);
-        const full = `${" ".repeat(indent)}${rendered.text}`;
-        for (const physicalLine of full.split("\n")) {
+    private emitText(content: string): void {
+        for (const physicalLine of content.split("\n")) {
             this.emitLine(physicalLine);
         }
+    }
+
+    private emitDoc(indent: number, doc: Doc): void {
+        const rendered = render(doc, indent, indent);
+        this.emitText(`${" ".repeat(indent)}${rendered.text}`);
     }
 
     // Emit `lhs <op> rhs`, reproducing how `gleam format` lays out `let` and
@@ -246,18 +314,14 @@ export class GleamRenderer extends ConvenienceRenderer {
         // lambda's `}`, so no trailing slack applies to the fit decision.
         const prefix = `${lhs} ${op} `;
         const flatLine = `${prefix}${flat(rhs)}`;
-        if (indent + flatLine.length <= MAX_WIDTH) {
+        if (indent + width(flatLine) <= MAX_WIDTH) {
             this.line(indent, flatLine);
             return;
         }
 
         if (isCollection(rhs)) {
-            const rendered = render(rhs, indent, indent + prefix.length);
-            const full = `${" ".repeat(indent)}${prefix}${rendered.text}`;
-            for (const physicalLine of full.split("\n")) {
-                this.emitLine(physicalLine);
-            }
-
+            const rendered = render(rhs, indent, indent + width(prefix));
+            this.emitText(`${" ".repeat(indent)}${prefix}${rendered.text}`);
             return;
         }
 
@@ -505,45 +569,77 @@ export class GleamRenderer extends ConvenienceRenderer {
     // Emit a `use <binding> <- <call>` line, breaking the call in place when
     // it overflows (its arguments break; the `use ... <-` prefix stays put).
     private emitUse(indent: number, binding: string, callDoc: Doc): void {
-        const prefix = binding === "" ? "use <- " : `use ${binding} <- `;
+        // A name that is too long moves to its own line.
+        const start = `use ${binding}`;
+        if (indent + start.length >= MAX_WIDTH) {
+            this.line(indent, "use");
+            this.line(indent + 2, binding);
+            const rendered = render(callDoc, indent, indent + "<- ".length);
+            this.emitText(`${" ".repeat(indent)}<- ${rendered.text}`);
+            return;
+        }
+
+        const prefix = `${start} <- `;
         const flatLine = `${prefix}${flat(callDoc)}`;
-        if (indent + flatLine.length <= MAX_WIDTH + trailingSlack(callDoc)) {
+        if (indent + width(flatLine) <= MAX_WIDTH + trailingSlack(callDoc)) {
             this.line(indent, flatLine);
             return;
         }
 
-        const rendered = render(callDoc, indent, indent + prefix.length);
-        const full = `${" ".repeat(indent)}${prefix}${rendered.text}`;
-        for (const physicalLine of full.split("\n")) {
-            this.emitLine(physicalLine);
+        const rendered = render(callDoc, indent, indent + width(prefix));
+        this.emitText(`${" ".repeat(indent)}${prefix}${rendered.text}`);
+    }
+
+    /** Emit the constructor of a record, with its fields. */
+    private emitConstructor(c: ClassType, name: string): void {
+        const fields: Array<{
+            description: string[] | undefined;
+            name: string;
+            type: Doc;
+        }> = [];
+        this.forEachClassProperty(c, "none", (fieldName, jsonName, p) => {
+            fields.push({
+                description: this.descriptionForClassProperty(c, jsonName),
+                name: this.nameToString(fieldName),
+                type: this.isGleamOptional(p.type, p.isOptional)
+                    ? call("option.Option", [this.innerTypeDoc(p.type)])
+                    : this.typeDoc(p.type),
+            });
+        });
+
+        if (fields.length === 0) {
+            this.line(2, name);
+            return;
         }
+
+        if (fields.every((f) => f.description === undefined)) {
+            const docs = fields.map((f) => seq(text(`${f.name}: `), f.type));
+            this.emitText(`  ${renderType(call(name, docs), 2, 2)}`);
+            return;
+        }
+
+        this.line(2, `${name}(`);
+        for (const f of fields) {
+            this.indent(() =>
+                this.indent(() => this.emitDescription(f.description)),
+            );
+            const prefix = `${f.name}: `;
+            const type = renderType(f.type, 4, 4 + prefix.length);
+            this.emitText(`    ${prefix}${type},`);
+        }
+        this.line(2, ")");
     }
 
     private emitClassType(c: ClassType, className: Name): void {
         const name = this.nameToString(className);
-        if (c.getProperties().size === 0) {
-            this.line(0, `pub type ${name} {`);
-            this.line(2, name);
-            this.line(0, "}");
-            return;
-        }
-
-        const fields: Doc[] = [];
-        this.forEachClassProperty(c, "none", (fieldName, _jsonName, p) => {
-            const fieldType = this.isGleamOptional(p.type, p.isOptional)
-                ? call("option.Option", [this.innerTypeDoc(p.type)])
-                : this.typeDoc(p.type);
-            fields.push(
-                seq(text(`${this.nameToString(fieldName)}: `), fieldType),
-            );
-        });
-
+        this.emitDescription(this.descriptionForType(c));
         this.line(0, `pub type ${name} {`);
-        this.emitDoc(2, call(name, fields));
+        this.emitConstructor(c, name);
         this.line(0, "}");
     }
 
     private emitEnumType(e: EnumType, enumName: Name): void {
+        this.emitDescription(this.descriptionForType(e));
         this.line(0, `pub type ${this.nameToString(enumName)} {`);
         this.forEachEnumCase(e, "none", (caseName) => {
             this.line(2, this.nameToString(caseName));
@@ -552,15 +648,141 @@ export class GleamRenderer extends ConvenienceRenderer {
     }
 
     private emitUnionType(u: UnionType, unionName: Name): void {
-        const [, nonNulls] = removeNullFromUnion(u);
+        this.emitDescription(this.descriptionForType(u));
         this.line(0, `pub type ${this.nameToString(unionName)} {`);
+        for (const [memberName, t] of this.membersOfUnion(u)) {
+            if (t instanceof ClassType && this.isInlinedInUnion(t)) {
+                this.indent(() =>
+                    this.emitDescription(this.descriptionForType(t)),
+                );
+                this.emitConstructor(t, memberName);
+            } else {
+                const variant = call(memberName, [this.typeDoc(t)]);
+                this.emitText(`  ${renderType(variant, 2, 2)}`);
+            }
+        }
+        this.line(0, "}");
+    }
+
+    private membersOfUnion(u: UnionType): Array<[string, Type]> {
+        const [, nonNulls] = removeNullFromUnion(u);
+        const members: Array<[string, Type]> = [];
         this.forEachUnionMember(u, nonNulls, "none", null, (memberName, t) => {
-            this.emitDoc(
-                2,
-                call(this.nameToString(memberName), [this.typeDoc(t)]),
+            members.push([this.nameToString(memberName), t]);
+        });
+        return members;
+    }
+
+    private placeholderSize(t: Type): number {
+        const size = this._placeholderSizes.get(t);
+        if (size !== undefined) return size;
+        return t instanceof ClassType || t instanceof UnionType
+            ? Number.POSITIVE_INFINITY
+            : 1;
+    }
+
+    /** No JSON is valid for a type that always contains itself. */
+    private hasPlaceholder(t: Type): boolean {
+        return Number.isFinite(this.placeholderSize(t));
+    }
+
+    private computePlaceholderSizes(): void {
+        const sizeOf = (t: Type): number => {
+            if (t instanceof ClassType) {
+                let size = 1;
+                for (const p of t.getProperties().values()) {
+                    size += p.isOptional ? 1 : this.placeholderSize(p.type);
+                }
+                return size;
+            }
+
+            if (t instanceof UnionType && !this.isNullableType(t)) {
+                const sizes = Array.from(t.members, (m) =>
+                    this.placeholderSize(m),
+                );
+                return 1 + Math.min(...sizes);
+            }
+
+            return 1;
+        };
+
+        // The size of a recursive type depends on itself.
+        const types = Array.from(this.typeGraph.allTypesUnordered());
+        let changed = true;
+        while (changed) {
+            changed = false;
+            for (const t of types) {
+                const size = sizeOf(t);
+                if (size < this.placeholderSize(t)) {
+                    this._placeholderSizes.set(t, size);
+                    changed = true;
+                }
+            }
+        }
+    }
+
+    /**
+     * A decoder that fails must still return a value, which nothing uses. This
+     * is the smallest one, which is finite even if the type is recursive.
+     */
+    private placeholderDoc(t: Type): Doc {
+        if (!this.hasPlaceholder(t)) return text("panic");
+        if (this.isNullableType(t)) return text("option.None");
+        if (t instanceof ClassType) {
+            return this.placeholderForConstructor(
+                t,
+                this.nameToString(this.nameForNamedType(t)),
+            );
+        }
+
+        if (t instanceof EnumType) {
+            let first: string | undefined;
+            this.forEachEnumCase(t, "none", (name) => {
+                first ??= this.nameToString(name);
+            });
+            return text(defined(first));
+        }
+
+        if (t instanceof UnionType) return this.placeholderForUnion(t);
+
+        return matchType<Doc>(
+            t,
+            (_anyType) => text("JsonNull"),
+            (_nullType) => text("Nil"),
+            (_boolType) => text("False"),
+            (_integerType) => text("0"),
+            (_doubleType) => text("0.0"),
+            (_stringType) => text('""'),
+            (_arrayType) => list([]),
+            (_classType) => panic("Already handled"),
+            (_mapType) => call("dict.new", []),
+            (_enumType) => panic("Already handled"),
+            (_unionType) => panic("Already handled"),
+        );
+    }
+
+    private placeholderForUnion(u: UnionType): Doc {
+        const [name, member] = this.membersOfUnion(u).reduce((a, b) =>
+            this.placeholderSize(b[1]) < this.placeholderSize(a[1]) ? b : a,
+        );
+        return member instanceof ClassType && this.isInlinedInUnion(member)
+            ? this.placeholderForConstructor(member, name)
+            : call(name, [this.placeholderDoc(member)]);
+    }
+
+    private placeholderForConstructor(c: ClassType, name: string): Doc {
+        const fields: Doc[] = [];
+        this.forEachClassProperty(c, "none", (fieldName, _jsonName, p) => {
+            fields.push(
+                seq(
+                    text(`${this.nameToString(fieldName)}: `),
+                    p.isOptional
+                        ? text("option.None")
+                        : this.placeholderDoc(p.type),
+                ),
             );
         });
-        this.line(0, "}");
+        return fields.length === 0 ? text(name) : call(name, fields);
     }
 
     // Emit a `pub fn name(value: Type) -> Return {` header, breaking the
@@ -589,18 +811,20 @@ export class GleamRenderer extends ConvenienceRenderer {
     }
 
     private entryDoc(jsonName: string, value: Doc): Doc {
-        return tuple([text(`"${gleamStringEscape(jsonName)}"`), value]);
+        return tuple([stringDoc(jsonName), value]);
     }
 
-    private emitClassEncoder(c: ClassType, className: Name): void {
-        const typeName = this.nameToString(className);
-        const encoder = this.encoderName(c);
-
-        const required: Doc[] = [];
+    /**
+     * Emit the body of a function, or of a branch of a `case` if there is a
+     * `pattern`, that encodes the record in the variable `value`.
+     */
+    private emitObjectEncoder(c: ClassType, pattern?: string, tag?: Doc): void {
+        const required: Doc[] = tag === undefined ? [] : [tag];
         const optional: Array<{ jsonName: string; name: Name; type: Type }> =
             [];
         this.forEachClassProperty(c, "none", (name, jsonName, p) => {
-            if (this.isGleamOptional(p.type, p.isOptional)) {
+            // A nullable property that is required stays in the JSON as `null`.
+            if (p.isOptional) {
                 optional.push({ jsonName, name, type: p.type });
             } else {
                 required.push(
@@ -615,40 +839,65 @@ export class GleamRenderer extends ConvenienceRenderer {
             }
         });
 
-        // A property-less record's encoder ignores its argument.
-        const paramName =
-            required.length === 0 && optional.length === 0 ? "_value" : "value";
-        this.emitFnHeader(encoder, text(typeName), "json.Json", paramName);
         if (optional.length === 0) {
-            this.emitDoc(2, call("json.object", [list(required)]));
-        } else {
-            this.emitBinding(2, "let fields", "=", list(required));
-            for (const { jsonName, name, type } of optional) {
-                this.line(
-                    2,
-                    `let fields = case value.${this.nameToString(name)} {`,
-                );
-                this.emitBinding(
-                    4,
-                    "option.Some(inner)",
-                    "->",
-                    list(
-                        [
-                            this.entryDoc(
-                                jsonName,
-                                this.encodeInner(type, text("inner")),
-                            ),
-                        ],
-                        text("fields"),
-                    ),
-                );
-                this.line(4, "option.None -> fields");
-                this.line(2, "}");
+            const object = call("json.object", [list(required)]);
+            if (pattern === undefined) {
+                this.emitDoc(2, object);
+            } else {
+                this.emitBinding(4, pattern, "->", object);
             }
 
-            this.emitDoc(2, call("json.object", [text("fields")]));
+            return;
         }
 
+        const indent = pattern === undefined ? 2 : 6;
+        if (pattern !== undefined) this.line(4, `${pattern} -> {`);
+        this.emitBinding(indent, "let fields", "=", list(required));
+        for (const { jsonName, name, type } of optional) {
+            const field = `value.${this.nameToString(name)}`;
+            const header = `let fields = case ${field} {`;
+            if (indent + header.length <= MAX_WIDTH) {
+                this.line(indent, header);
+            } else {
+                this.line(indent, "let fields = case");
+                this.line(indent + 2, field);
+                this.line(indent, "{");
+            }
+
+            const inner = type.kind === "null" ? "_" : "inner";
+            this.emitBinding(
+                indent + 2,
+                `option.Some(${inner})`,
+                "->",
+                list(
+                    [
+                        this.entryDoc(
+                            jsonName,
+                            this.encodeInner(type, text("inner")),
+                        ),
+                    ],
+                    text("fields"),
+                ),
+            );
+            this.line(indent + 2, "option.None -> fields");
+            this.line(indent, "}");
+        }
+
+        this.emitDoc(indent, call("json.object", [text("fields")]));
+        if (pattern !== undefined) this.line(4, "}");
+    }
+
+    private emitClassEncoder(c: ClassType, className: Name): void {
+        const usesValue = Array.from(c.getProperties().values()).some(
+            (p) => p.isOptional || p.type.kind !== "null",
+        );
+        this.emitFnHeader(
+            this.encoderName(c),
+            text(this.nameToString(className)),
+            "json.Json",
+            usesValue ? "value" : "_value",
+        );
+        this.emitObjectEncoder(c);
         this.line(0, "}");
     }
 
@@ -662,7 +911,7 @@ export class GleamRenderer extends ConvenienceRenderer {
                 4,
                 this.nameToString(caseName),
                 "->",
-                call("json.string", [text(`"${gleamStringEscape(jsonName)}"`)]),
+                call("json.string", [stringDoc(jsonName)]),
             );
         });
         this.line(2, "}");
@@ -671,18 +920,44 @@ export class GleamRenderer extends ConvenienceRenderer {
 
     private emitUnionEncoder(u: UnionType, unionName: Name): void {
         const typeName = this.nameToString(unionName);
-        const encoder = this.encoderName(u);
-        const [, nonNulls] = removeNullFromUnion(u);
-        this.emitFnHeader(encoder, text(typeName), "json.Json");
+        const discriminated = discriminatedUnionForType(u);
+        this.emitFnHeader(this.encoderName(u), text(typeName), "json.Json");
         this.line(2, "case value {");
-        this.forEachUnionMember(u, nonNulls, "none", null, (memberName, t) => {
-            this.emitBinding(
-                4,
-                `${this.nameToString(memberName)}(inner)`,
-                "->",
-                this.encodeDoc(t, text("inner")),
-            );
-        });
+        for (const [memberName, t] of this.membersOfUnion(u)) {
+            if (
+                discriminated !== undefined &&
+                t instanceof ClassType &&
+                this.isInlinedInUnion(t)
+            ) {
+                const { property, values } = discriminated;
+                this.emitObjectEncoder(
+                    t,
+                    t.getProperties().size === 0
+                        ? memberName
+                        : `${memberName}(..)`,
+                    this.entryDoc(
+                        property,
+                        call("json.string", [
+                            stringDoc(defined(values.get(t))),
+                        ]),
+                    ),
+                );
+            } else {
+                let pattern = `${memberName}(inner)`;
+                if (4 + width(pattern) > MAX_WIDTH) {
+                    this.line(4, `${memberName}(`);
+                    this.line(6, "inner,");
+                    pattern = ")";
+                }
+
+                this.emitBinding(
+                    4,
+                    pattern,
+                    "->",
+                    this.encodeDoc(t, text("inner")),
+                );
+            }
+        }
         this.line(2, "}");
         this.line(0, "}");
     }
@@ -698,7 +973,12 @@ export class GleamRenderer extends ConvenienceRenderer {
         }
 
         const encoder = this.nameToString(functions.encoder);
-        this.emitFnHeader(encoder, this.typeDoc(t), "json.Json");
+        this.emitFnHeader(
+            encoder,
+            this.typeDoc(t),
+            "json.Json",
+            t.kind === "null" ? "_value" : "value",
+        );
         this.emitDoc(2, this.encodeDoc(t, text("value")));
         this.line(0, "}");
     }
@@ -770,50 +1050,7 @@ export class GleamRenderer extends ConvenienceRenderer {
             this.line(2, "use <- decode.recursive");
         }
 
-        const fields: Doc[] = [];
-        this.forEachClassProperty(c, "none", (name, jsonName, p) => {
-            const binding = this.nameToString(name);
-            const key = text(`"${gleamStringEscape(jsonName)}"`);
-            const nullable = this.isNullableType(p.type);
-            // Absence and null are handled by separate combinators, so a field
-            // that admits only one of them must reject the other:
-            //   - `optional_field` accepts a missing key (default `None`).
-            //   - `optional` accepts a null value (mapping it to `None`).
-            //   - `map(_, Some)` demands a present, non-null value.
-            let decoder: Doc;
-            if (!p.isOptional && !nullable) {
-                decoder = call("decode.field", [key, this.decoderDoc(p.type)]);
-            } else if (!p.isOptional && nullable) {
-                // Required key, nullable value.
-                decoder = call("decode.field", [
-                    key,
-                    call("decode.optional", [this.decoderInner(p.type)]),
-                ]);
-            } else if (p.isOptional && !nullable) {
-                // Optional key, non-null value — reject an explicit null.
-                decoder = call("decode.optional_field", [
-                    key,
-                    text("option.None"),
-                    call("decode.map", [
-                        this.decoderInner(p.type),
-                        text("option.Some"),
-                    ]),
-                ]);
-            } else {
-                // Optional key, nullable value — accept a missing key and a
-                // null.
-                decoder = call("decode.optional_field", [
-                    key,
-                    text("option.None"),
-                    call("decode.optional", [this.decoderInner(p.type)]),
-                ]);
-            }
-
-            this.emitUse(2, binding, decoder);
-            fields.push(text(`${binding}: ${binding}`));
-        });
-
-        if (fields.length === 0) {
+        if (c.getProperties().size === 0) {
             // A property-less record still models a JSON object, so require one
             // (rather than `decode.success`, which would accept any value).
             this.emitDoc(
@@ -827,10 +1064,87 @@ export class GleamRenderer extends ConvenienceRenderer {
                 ]),
             );
         } else {
-            this.emitDoc(2, call("decode.success", [call(typeName, fields)]));
+            this.emitObjectDecoder(2, c, typeName);
         }
 
         this.line(0, "}");
+    }
+
+    /** Emit the statements that decode the fields and make the record. */
+    private emitObjectDecoder(
+        indent: number,
+        c: ClassType,
+        constructorName: string,
+    ): void {
+        const fields: Doc[] = [];
+        this.forEachClassProperty(c, "none", (name, jsonName, p) => {
+            const label = this.nameToString(name);
+            // It must not hide the decoder of a type.
+            const isLikeDecoder = label.endsWith("_decoder");
+            const binding = isLikeDecoder ? `${label}_` : label;
+            const key = stringDoc(jsonName);
+            const nullable = this.isNullableType(p.type);
+            // Absence and null are handled by separate combinators, so a field
+            // that admits only one of them must reject the other:
+            //   - `optional_field` accepts a missing key (default `None`).
+            //   - `optional` accepts a null value (mapping it to `None`).
+            //   - `map(_, Some)` demands a present, non-null value.
+            let decoder: Doc;
+            if (p.isOptional) {
+                decoder = call("decode.optional_field", [
+                    key,
+                    text("option.None"),
+                    nullable
+                        ? call("decode.optional", [this.decoderInner(p.type)])
+                        : call("decode.map", [
+                              this.decoderInner(p.type),
+                              text("option.Some"),
+                          ]),
+                ]);
+            } else if (isDecodedForever(c, p) && this.hasPlaceholder(p.type)) {
+                decoder = call(requiredFieldName, [
+                    key,
+                    this.placeholderDoc(p.type),
+                    this.decoderDoc(p.type),
+                ]);
+            } else {
+                decoder = call("decode.field", [key, this.decoderDoc(p.type)]);
+            }
+
+            this.emitUse(indent, binding, decoder);
+            fields.push(
+                text(isLikeDecoder ? `${label}: ${binding}` : `${label}:`),
+            );
+        });
+
+        this.emitDoc(
+            indent,
+            call("decode.success", [call(constructorName, fields)]),
+        );
+    }
+
+    // Decodes a field like `decode.field`, and fails with the same error.
+    private emitRequiredField(): void {
+        this.emitMultiline(`// Unlike \`decode.field\`, this doesn't run the decoder if the field is missing,
+// because the decoder of a recursive type would then never finish.
+fn ${requiredFieldName}(
+    name: String,
+    placeholder: t,
+    decoder: decode.Decoder(t),
+    next: fn(t) -> decode.Decoder(final),
+) -> decode.Decoder(final) {
+    use field <- decode.optional_field(
+        name,
+        option.None,
+        decode.map(decoder, option.Some),
+    )
+    case field {
+        option.Some(value) -> next(value)
+        option.None ->
+            decode.at([name], decode.failure(placeholder, "Field"))
+            |> decode.then(next)
+    }
+}`);
     }
 
     private emitEnumDecoder(e: EnumType, enumName: Name): void {
@@ -851,7 +1165,7 @@ export class GleamRenderer extends ConvenienceRenderer {
         for (const { jsonName, name } of cases) {
             this.emitBinding(
                 4,
-                `"${gleamStringEscape(jsonName)}"`,
+                flat(stringDoc(jsonName)),
                 "->",
                 call("decode.success", [text(this.nameToString(name))]),
             );
@@ -868,10 +1182,68 @@ export class GleamRenderer extends ConvenienceRenderer {
         this.line(0, "}");
     }
 
+    private emitDiscriminatedUnionDecoder(
+        u: UnionType,
+        typeName: string,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitUse(
+            2,
+            "tag",
+            call("decode.field", [stringDoc(property), text("decode.string")]),
+        );
+        this.line(2, "case tag {");
+        for (const [memberName, t] of this.membersOfUnion(u)) {
+            if (!(t instanceof ClassType)) {
+                return panic("Discriminated unions only have classes");
+            }
+
+            const pattern = flat(stringDoc(defined(values.get(t))));
+            if (!this.isInlinedInUnion(t)) {
+                this.emitBinding(
+                    4,
+                    pattern,
+                    "->",
+                    call("decode.map", [this.decoderDoc(t), text(memberName)]),
+                );
+            } else if (t.getProperties().size === 0) {
+                this.emitBinding(
+                    4,
+                    pattern,
+                    "->",
+                    call("decode.success", [text(memberName)]),
+                );
+            } else {
+                this.line(4, `${pattern} -> {`);
+                this.emitObjectDecoder(6, t, memberName);
+                this.line(4, "}");
+            }
+        }
+        this.emitBinding(
+            4,
+            "_",
+            "->",
+            call("decode.failure", [
+                this.placeholderDoc(u),
+                stringDoc(typeName),
+            ]),
+        );
+        this.line(2, "}");
+    }
+
     private emitUnionDecoder(u: UnionType, unionName: Name): void {
         const typeName = this.nameToString(unionName);
         const [, nonNulls] = removeNullFromUnion(u);
         this.emitDecoderHeader(this.decoderName(u), text(typeName));
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated !== undefined) {
+            // This needs no `decode.recursive`, because it only gets to the
+            // decoders of the members once it has read the discriminator.
+            this.emitDiscriminatedUnionDecoder(u, typeName, discriminated);
+            this.line(0, "}");
+            return;
+        }
+
         if (this.isCycleBreakerType(u)) {
             this.line(2, "use <- decode.recursive");
         }
@@ -1003,6 +1375,15 @@ export class GleamRenderer extends ConvenienceRenderer {
                     if (this.isGleamOptional(p.type, p.isOptional)) {
                         this._needsOption = true;
                     }
+
+                    if (
+                        !this._options.justTypes &&
+                        isDecodedForever(t, p) &&
+                        this.hasPlaceholder(p.type)
+                    ) {
+                        this._needsRequiredField = true;
+                        this._needsOption = true;
+                    }
                 }
             }
 
@@ -1042,103 +1423,112 @@ export class GleamRenderer extends ConvenienceRenderer {
         }
     }
 
-    protected emitSourceStructure(): void {
-        this.computeNeeds();
-
-        this.line(0, "// Generated by quicktype");
-        this.line(0, "//");
-        this.line(
-            0,
-            "// Optional and nullable properties both map to `option.Option`,",
-        );
-        this.line(
-            0,
-            '// so `{"a": null}` and `{}` are indistinguishable after decoding.',
-        );
-        this.line(0);
-
-        // Imports must be sorted for `gleam format`.
-        if (this._needsDict) {
-            this.line(0, "import gleam/dict");
+    private emitUsage(): void {
+        if (this.leadingComments !== undefined) {
+            this.emitComments(this.leadingComments);
+            return;
         }
 
-        this.line(0, "import gleam/dynamic/decode");
-        if (this._needsInt) {
-            this.line(0, "import gleam/int");
+        if (this._options.justTypes) return;
+
+        this.emitLine("// To decode and encode JSON:");
+        this.emitLine("//");
+        this.forEachTopLevel("none", (t, topLevelName) => {
+            const { decoder, encoder } =
+                this._topLevelFunctions.get(topLevelName) ??
+                this.functionsForType(t);
+            this.emitLine("//     json.parse(text, ", decoder, "())");
+            this.emitLine("//     json.to_string(", encoder, "(value))");
+        });
+    }
+
+    private emitImports(): void {
+        const { justTypes } = this._options;
+        // `gleam format` sorts these.
+        if (this._needsDict) this.emitLine("import gleam/dict");
+        if (!justTypes) {
+            this.emitLine("import gleam/dynamic/decode");
+            if (this._needsInt) this.emitLine("import gleam/int");
+            this.emitLine("import gleam/json");
         }
 
-        this.line(0, "import gleam/json");
-        if (this._needsOption) {
-            this.line(0, "import gleam/option");
-        }
+        if (this._needsOption) this.emitLine("import gleam/option");
+    }
 
+    private emitEncoders(): void {
         if (this._needsJsonValue) {
-            this.line(0);
-            this.emitJsonValueType();
-        }
-
-        this.forEachObject("none", (c: ClassType, name) => {
-            this.line(0);
-            this.emitClassType(c, name);
-        });
-        this.forEachEnum("none", (e, name) => {
-            this.line(0);
-            this.emitEnumType(e, name);
-        });
-        this.forEachUnion("none", (u, name) => {
-            this.line(0);
-            this.emitUnionType(u, name);
-        });
-        if (this._needsJsonValue) {
-            this.line(0);
+            this.ensureBlankLine();
             this.emitJsonValueEncoder();
         }
 
-        this.forEachObject("none", (c: ClassType, name) => {
-            this.line(0);
-            this.emitClassEncoder(c, name);
+        this.forEachObject("leading-and-interposing", (c: ClassType, name) => {
+            if (!this.isInlinedInUnion(c)) this.emitClassEncoder(c, name);
         });
-        this.forEachEnum("none", (e, name) => {
-            this.line(0);
-            this.emitEnumEncoder(e, name);
-        });
-        this.forEachUnion("none", (u, name) => {
-            this.line(0);
-            this.emitUnionEncoder(u, name);
-        });
+        this.forEachEnum("leading-and-interposing", (e, name) =>
+            this.emitEnumEncoder(e, name),
+        );
+        this.forEachUnion("leading-and-interposing", (u, name) =>
+            this.emitUnionEncoder(u, name),
+        );
         this.forEachTopLevel(
-            "none",
-            (t, name) => {
-                this.line(0);
-                this.emitTopLevelEncoder(t, name);
-            },
+            "leading-and-interposing",
+            (t, name) => this.emitTopLevelEncoder(t, name),
             (t) => this.namedTypeToNameForTopLevel(t) === undefined,
         );
+    }
+
+    private emitDecoders(): void {
+        if (this._needsRequiredField) {
+            this.ensureBlankLine();
+            this.emitRequiredField();
+        }
 
         if (this._needsJsonValue) {
-            this.line(0);
+            this.ensureBlankLine();
             this.emitJsonValueDecoder();
         }
 
-        this.forEachObject("none", (c: ClassType, name) => {
-            this.line(0);
-            this.emitClassDecoder(c, name);
+        this.forEachObject("leading-and-interposing", (c: ClassType, name) => {
+            if (!this.isInlinedInUnion(c)) this.emitClassDecoder(c, name);
         });
-        this.forEachEnum("none", (e, name) => {
-            this.line(0);
-            this.emitEnumDecoder(e, name);
-        });
-        this.forEachUnion("none", (u, name) => {
-            this.line(0);
-            this.emitUnionDecoder(u, name);
-        });
+        this.forEachEnum("leading-and-interposing", (e, name) =>
+            this.emitEnumDecoder(e, name),
+        );
+        this.forEachUnion("leading-and-interposing", (u, name) =>
+            this.emitUnionDecoder(u, name),
+        );
         this.forEachTopLevel(
-            "none",
-            (t, name) => {
-                this.line(0);
-                this.emitTopLevelDecoder(t, name);
-            },
+            "leading-and-interposing",
+            (t, name) => this.emitTopLevelDecoder(t, name),
             (t) => this.namedTypeToNameForTopLevel(t) === undefined,
         );
+    }
+
+    protected emitSourceStructure(): void {
+        this.computePlaceholderSizes();
+        this.computeNeeds();
+
+        this.emitUsage();
+        this.ensureBlankLine();
+        this.emitImports();
+
+        if (this._needsJsonValue) {
+            this.ensureBlankLine();
+            this.emitJsonValueType();
+        }
+
+        this.forEachObject("leading-and-interposing", (c: ClassType, name) => {
+            if (!this.isInlinedInUnion(c)) this.emitClassType(c, name);
+        });
+        this.forEachEnum("leading-and-interposing", (e, name) =>
+            this.emitEnumType(e, name),
+        );
+        this.forEachUnion("leading-and-interposing", (u, name) =>
+            this.emitUnionType(u, name),
+        );
+        if (this._options.justTypes) return;
+
+        this.emitEncoders();
+        this.emitDecoders();
     }
 }

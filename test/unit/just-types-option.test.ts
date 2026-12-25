@@ -88,6 +88,14 @@ type Person =
 `);
     });
 
+    test("Gleam: plain types, no functions or imports", async () => {
+        const output = await linesFor("gleam", { "just-types": true });
+        expect(output).toBe(`pub type Person {
+  Person(name: String, age: Int)
+}
+`);
+    });
+
     test("Sorbet: plain structs, no helpers", async () => {
         const output = await linesFor("sorbet", { "just-types": true });
         expect(output).toBe(`# typed: strict

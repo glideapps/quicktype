@@ -300,7 +300,7 @@ jobs:
                   # gleam_json delegates to OTP's built-in json module, which
                   # requires OTP 27 or newer.
                   otp-version: "27.0"
-                  gleam-version: "1.14.0"
+                  gleam-version: "1.19.2"
 
             - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:

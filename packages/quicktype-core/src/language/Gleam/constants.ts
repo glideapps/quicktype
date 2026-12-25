@@ -76,3 +76,6 @@ export const jsonValueNames = [
     "json_value_to_json",
     "json_value_decoder",
 ] as const;
+
+// The private function that decodes the fields of recursive types.
+export const requiredFieldName = "required_field";

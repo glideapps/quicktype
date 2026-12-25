@@ -1,8 +1,14 @@
 import type { RenderContext } from "../../Renderer.js";
+import { BooleanOption, getOptionValues } from "../../RendererOptions/index.js";
 import type { IntegerRange } from "../../support/IntegerRange.js";
 import { TargetLanguage } from "../../TargetLanguage.js";
+import type { LanguageName, RendererOptions } from "../../types.js";
 
 import { GleamRenderer } from "./GleamRenderer.js";
+
+export const gleamOptions = {
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
+};
 
 export const gleamLanguageConfig = {
     displayName: "Gleam",
@@ -34,15 +40,30 @@ export class GleamTargetLanguage extends TargetLanguage<
         return true;
     }
 
-    protected makeRenderer(renderContext: RenderContext): GleamRenderer {
-        return new GleamRenderer(this, renderContext);
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
+    public canInlineDiscriminatedUnion(_isRecursive: boolean): boolean {
+        return true;
+    }
+
+    protected makeRenderer<Lang extends LanguageName = "gleam">(
+        renderContext: RenderContext,
+        untypedOptionValues: RendererOptions<Lang>,
+    ): GleamRenderer {
+        return new GleamRenderer(
+            this,
+            renderContext,
+            getOptionValues(gleamOptions, untypedOptionValues),
+        );
     }
 
     protected get defaultIndentation(): string {
         return "  ";
     }
 
-    public getOptions(): Record<string, never> {
-        return {};
+    public getOptions(): typeof gleamOptions {
+        return gleamOptions;
     }
 }

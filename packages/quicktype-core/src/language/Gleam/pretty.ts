@@ -50,16 +50,38 @@ export function isCollection(doc: Doc): boolean {
     return doc.kind === "list" || doc.kind === "tuple";
 }
 
-// Whether `gleam format` keeps this document attached to the opening line of
-// an enclosing call when that call breaks. Collections and lambdas always hug;
-// a nested call hugs only when it is a constructor application (a capitalized
-// head such as `Big(` or `FooString(`), not a plain function call.
-function isHuggable(doc: Doc): boolean {
-    if (doc.kind === "list" || doc.kind === "tuple" || doc.kind === "lambda") {
-        return true;
-    }
+/**
+ * The number of columns that a string takes. `gleam format` counts what looks
+ * like a single character as one, even if it has several code points.
+ */
+export function width(s: string): number {
+    const characters = s
+        .replace(/\u200d./gu, "")
+        .replace(/[\p{M}\p{Emoji_Modifier}]/gu, "")
+        .replace(/[\u{1f1e6}-\u{1f1ff}]{2}/gu, "x");
+    return Array.from(characters).length;
+}
 
-    return doc.kind === "call" && /^[A-Z]/.test(doc.head);
+type Call = Doc & { kind: "call" };
+
+// The last argument of a call without its label, if `gleam format` considers
+// breaking it instead of the call. It only does that with a nested call if that
+// is the only argument.
+function breakableLastArgument({ args }: Call): Doc | undefined {
+    if (args.length === 0) return undefined;
+    let last = args[args.length - 1];
+    if (last.kind === "seq") last = last.parts[last.parts.length - 1];
+    if (last.kind === "text") return undefined;
+    if (last.kind === "call" && args.length > 1) return undefined;
+    return last;
+}
+
+// Whether the last argument of a call stays attached to the opening line of the
+// call when that breaks. That goes for one level of nested calls at most.
+function hugsLastArgument(doc: Call): boolean {
+    const last = breakableLastArgument(doc);
+    if (last === undefined || !canBreak(last)) return false;
+    return last.kind !== "call" || breakableLastArgument(last) === undefined;
 }
 
 function pad(n: number): string {
@@ -99,11 +121,7 @@ interface Rendered {
 // treats that delimiter as "free", so such a call stays on one line at up to
 // one column past the normal limit before it breaks.
 export function trailingSlack(doc: Doc): number {
-    if (doc.kind === "call" && doc.args.length > 0) {
-        return isHuggable(doc.args[doc.args.length - 1]) ? 1 : 0;
-    }
-
-    return 0;
+    return doc.kind === "call" && hugsLastArgument(doc) ? 1 : 0;
 }
 
 // Whether a document has anything between its delimiters to break on. A call
@@ -127,7 +145,7 @@ function fits(doc: Doc, column: number): boolean {
         return true;
     }
 
-    return column + flat(doc).length <= MAX_WIDTH + trailingSlack(doc);
+    return column + width(flat(doc)) <= MAX_WIDTH + trailingSlack(doc);
 }
 
 // The opening delimiter of a huggable document — what appears on the enclosing
@@ -142,6 +160,12 @@ function openToken(doc: Doc): string {
             return `fn(${doc.param}) {`;
         case "call":
             return `${doc.head}(`;
+        case "seq":
+            return doc.parts
+                .map((part, i) =>
+                    i === doc.parts.length - 1 ? openToken(part) : flat(part),
+                )
+                .join("");
         default:
             return "";
     }
@@ -189,28 +213,28 @@ function renderBroken(doc: Doc, indent: number, column: number): string {
         }
         case "call":
             return renderCallBroken(doc, indent, column);
+        case "seq": {
+            const label = doc.parts.slice(0, -1).map(flat).join("");
+            const last = doc.parts[doc.parts.length - 1];
+            return `${label}${renderBroken(last, indent, column + width(label))}`;
+        }
         default:
             return render(doc, indent, column).text;
     }
 }
 
-function renderCallBroken(
-    doc: Doc & { kind: "call" },
-    indent: number,
-    column: number,
-): string {
-    const lastArg = doc.args[doc.args.length - 1];
-    if (lastArg !== undefined && isHuggable(lastArg)) {
+function renderCallBroken(doc: Call, indent: number, column: number): string {
+    if (hugsLastArgument(doc)) {
+        const lastArg = doc.args[doc.args.length - 1];
         const leading = doc.args.slice(0, -1).map(flat);
         const prefix = `${doc.head}(${leading.length > 0 ? `${leading.join(", ")}, ` : ""}`;
         // Hug only when the leading arguments and the trailing argument's
         // opening delimiter fit on the line; otherwise every argument breaks.
-        // The hug frees the trailing closer, so one column of slack applies.
         if (
-            column + prefix.length + openToken(lastArg).length <=
-            MAX_WIDTH + 1
+            column + width(prefix) + width(openToken(lastArg)) <=
+            MAX_WIDTH + (breakableLastArgument(doc)?.kind === "call" ? 0 : 1)
         ) {
-            return `${prefix}${renderBroken(lastArg, indent, column + prefix.length)})`;
+            return `${prefix}${renderBroken(lastArg, indent, column + width(prefix))})`;
         }
     }
 
@@ -230,11 +254,21 @@ function renderCallBroken(
 // formatter, the trailing comma of a broken argument does not count toward the
 // 80-column limit.
 export function renderType(doc: Doc, indent: number, column: number): string {
+    if (doc.kind === "seq") {
+        // The label of a field, and its type
+        let out = "";
+        for (const part of doc.parts) {
+            out += renderType(part, indent, column + width(out));
+        }
+
+        return out;
+    }
+
     const flatText = flat(doc);
     if (
         doc.kind !== "call" ||
         !canBreak(doc) ||
-        column + flatText.length <= MAX_WIDTH
+        column + width(flatText) <= MAX_WIDTH
     ) {
         return flatText;
     }
@@ -252,7 +286,7 @@ export function renderType(doc: Doc, indent: number, column: number): string {
 export function render(doc: Doc, indent: number, column: number): Rendered {
     switch (doc.kind) {
         case "text":
-            return { text: doc.text, endColumn: column + doc.text.length };
+            return { text: doc.text, endColumn: column + width(doc.text) };
         case "seq": {
             let out = "";
             let col = column;
@@ -267,7 +301,7 @@ export function render(doc: Doc, indent: number, column: number): Rendered {
         case "call": {
             if (fits(doc, column)) {
                 const flatText = flat(doc);
-                return { text: flatText, endColumn: column + flatText.length };
+                return { text: flatText, endColumn: column + width(flatText) };
             }
 
             return {
@@ -280,7 +314,7 @@ export function render(doc: Doc, indent: number, column: number): Rendered {
         case "list": {
             if (fits(doc, column)) {
                 const flatText = flat(doc);
-                return { text: flatText, endColumn: column + flatText.length };
+                return { text: flatText, endColumn: column + width(flatText) };
             }
 
             return {

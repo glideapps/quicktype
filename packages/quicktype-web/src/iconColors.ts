@@ -29,6 +29,7 @@ export const languageColors: Record<string, IconColor> = {
 	elm: ["#1293d8", "#60b5cc"],
 	flow: tints.amber,
 	fs: ["#378bba", "#5fb4e0"],
+	gleam: ["#c0369e", "#ffaff3"],
 	go: ["#0095ba", "#00add8"],
 	haskell: ["#5d4f85", "#a594d6"],
 	java: ["#e76f00", "#f89820"],
