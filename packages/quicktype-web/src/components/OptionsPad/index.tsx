@@ -3,7 +3,6 @@ import type { Store, Unsubscribe } from "redux";
 import * as _ from "lodash";
 import classNames from "classnames";
 import {
-	Button,
 	Checkbox,
 	Select,
 	Tab,
@@ -31,7 +30,6 @@ import type { RootState, OptionsPadState, LanguageOptions } from "../../types";
 import {
 	setLanguageOptions,
 	setInferenceFlags,
-	setLayout,
 } from "../../actions";
 
 import "./styles.css";
@@ -305,18 +303,6 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 		return (
 			<div className={classNames("instruments", this.props.className)}>
-				{/* Only shown on narrow screens, where the panel is a bottom sheet */}
-				<div className="instruments-header">
-					<span className="instruments-title">Options</span>
-					<Button
-						minimal={true}
-						icon="close"
-						aria-label="Close options"
-						onClick={() =>
-							this.props.store.dispatch(setLayout({ displayOptions: false }))
-						}
-					/>
-				</div>
 				<Tabs defaultValue="language">
 					<TabList>
 						<Tab value="language">Language</Tab>

@@ -32,7 +32,7 @@ import OutputEditor from "../OutputEditor";
 import SourcePad from "../SourcePad";
 import Toaster, { type ToastProps } from "../Toaster";
 import SplitHandle from "../SplitHandle";
-import PaneSwitch from "../PaneSwitch";
+import PaneSwitch, { type Pane } from "../PaneSwitch";
 import { Intent, ProgressBar } from "../../ui";
 import {
 	isNarrowScreen,
@@ -57,10 +57,8 @@ interface AppState {
 	optionsWidth: number;
 	resizing: boolean;
 	/// Which pane is shown in the single-pane (narrow screen) layout.
-	mobilePane: MobilePane;
+	mobilePane: Pane;
 }
-
-type MobilePane = "input" | "output";
 
 interface AppProps {
 	store: Store<RootState>;
@@ -272,7 +270,7 @@ class App extends React.Component<AppProps, AppState> {
 		};
 	}
 
-	private setMobilePane = (mobilePane: MobilePane) => {
+	private setMobilePane = (mobilePane: Pane) => {
 		if (mobilePane !== this.state.mobilePane) {
 			sendEvent("mobile pane", mobilePane);
 			this.setState({ mobilePane });
@@ -464,14 +462,6 @@ class App extends React.Component<AppProps, AppState> {
 							defaultValue={OPTIONS_PANE.defaultWidth}
 							onChange={this.setOptionsWidth}
 							onDraggingChange={this.setOptionsResizing}
-						/>
-					) : null}
-					{showOptions ? (
-						// Only visible on narrow screens, where the options panel
-						// is a bottom sheet; tapping outside dismisses it.
-						<div
-							className="options-backdrop"
-							onClick={() => this.hideOptions()}
 						/>
 					) : null}
 					<OptionsPad

@@ -2,11 +2,12 @@ import classNames from "classnames";
 
 import "../styles/PaneSwitch.css";
 
-type Pane = "input" | "output";
+export type Pane = "input" | "output" | "options";
 
 const PANES: { value: Pane; label: string }[] = [
 	{ value: "input", label: "Input" },
 	{ value: "output", label: "Output" },
+	{ value: "options", label: "Options" },
 ];
 
 /// Segmented control that picks which pane is visible in the single-pane
@@ -18,10 +19,14 @@ export default function PaneSwitch({
 	value: Pane;
 	onChange(pane: Pane): void;
 }) {
+	// Embedded pages don't offer the options
+	const panes = embedded
+		? PANES.filter((pane) => pane.value !== "options")
+		: PANES;
 	return (
 		<div className="pane-switch" role="tablist" aria-label="Pane">
 			<div className="pane-switch-control">
-				{PANES.map((pane) => (
+				{panes.map((pane) => (
 					<button
 						key={pane.value}
 						type="button"
