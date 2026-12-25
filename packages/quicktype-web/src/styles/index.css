@@ -93,6 +93,30 @@ body {
 	color: var(--hljs-keyword);
 }
 
+#source.ace_editor .ace_comment {
+	color: var(--hljs-comment);
+}
+
+/* The tokens in openAPIHighlighter.ts */
+#source.ace_editor .ace_openapi.ace_method,
+#source.ace_editor .ace_openapi.ace_type {
+	color: var(--hljs-keyword);
+}
+
+#source.ace_editor .ace_openapi.ace_path,
+#source.ace_editor .ace_openapi.ace_schema {
+	color: var(--hljs-title);
+}
+
+#source.ace_editor .ace_openapi.ace_parameter,
+#source.ace_editor .ace_openapi.ace_status {
+	color: var(--hljs-built-in);
+}
+
+#source.ace_editor .ace_openapi.ace_property {
+	color: var(--hljs-name);
+}
+
 #source.ace_editor .ace_paren,
 #source.ace_editor .ace_punctuation {
 	color: var(--editor-fg);
