@@ -1,0 +1,37 @@
+{
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "type": "object",
+    "properties": {
+        "values": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/Value" }
+        },
+        "either": {
+            "oneOf": [{ "$ref": "#/definitions/Quoted" }, { "type": "boolean" }]
+        }
+    },
+    "required": ["values", "either"],
+    "definitions": {
+        "Value": {
+            "type": "string",
+            "enum": [
+                "plain",
+                "single ' quote",
+                "double \" quote",
+                "back \\ slash",
+                "ends with backslash\\",
+                "php'.missing_function().'",
+                "hash #{missing_function()}",
+                "dollar ${missingFunction()} $missing",
+                "paren \\(missingFunction())"
+            ]
+        },
+        "Quoted": {
+            "type": "object",
+            "properties": {
+                "key #{missing_function()}": { "type": "string" }
+            },
+            "required": ["key #{missing_function()}"]
+        }
+    }
+}

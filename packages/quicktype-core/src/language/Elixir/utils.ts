@@ -29,14 +29,6 @@ export const stringEscape = utf32ConcatMap(
     ),
 );
 
-export function escapeDoubleQuotes(str: string): string {
-    return str.replace(/"/g, '\\"');
-}
-
-export function escapeNewLines(str: string): string {
-    return str.replace(/\n/g, "\\n");
-}
-
 const isStartCharacter = isLetterOrUnderscore;
 
 function isPartCharacter(utf16Unit: number): boolean {

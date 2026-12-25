@@ -317,9 +317,9 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
                 enumType,
                 "none",
                 (_name: Name, jsonName, _position) => {
-                    options.push("'");
+                    options.push('"');
                     options.push(utf16StringEscape(jsonName));
-                    options.push("'");
+                    options.push('"');
                     options.push(", ");
                 },
             );

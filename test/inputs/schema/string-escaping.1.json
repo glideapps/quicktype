@@ -1,0 +1,14 @@
+{
+    "values": [
+        "plain",
+        "single ' quote",
+        "double \" quote",
+        "back \\ slash",
+        "ends with backslash\\",
+        "php'.missing_function().'",
+        "hash #{missing_function()}",
+        "dollar ${missingFunction()} $missing",
+        "paren \\(missingFunction())"
+    ],
+    "either": { "key #{missing_function()}": "value" }
+}
