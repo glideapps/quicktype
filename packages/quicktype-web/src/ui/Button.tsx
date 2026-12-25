@@ -1,10 +1,12 @@
 import classNames from "classnames";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
+import type { IconColor } from "../iconColors";
 import { Icon, type IconName } from "./icons";
 
 type ButtonProps = {
 	icon?: IconName;
+	iconColor?: IconColor;
 	text?: ReactNode;
 	minimal?: boolean;
 	fill?: boolean;
@@ -13,6 +15,7 @@ type ButtonProps = {
 
 export function Button({
 	icon,
+	iconColor,
 	text,
 	minimal,
 	fill,
@@ -32,7 +35,7 @@ export function Button({
 			)}
 			{...props}
 		>
-			<Icon icon={icon} />
+			<Icon icon={icon} color={iconColor} />
 			{text || children ? (
 				<span className="qt-btn-label">
 					{text}

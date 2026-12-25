@@ -79,6 +79,33 @@
 	background: var(--color-primary-hover);
 }
 
+.colored-icon {
+	display: flex;
+}
+
+/* A little hop when pointing at a button or picker with a colored icon */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.nav .qt-btn:hover > svg,
+	.sample-button .qt-btn:hover > svg,
+	.qt-select-ghost:hover .colored-icon,
+	.qt-select-item[data-highlighted] .colored-icon {
+		animation: qt-icon-hop 360ms ease-out;
+	}
+}
+
+@keyframes qt-icon-hop {
+	0%,
+	100% {
+		transform: none;
+	}
+	35% {
+		transform: translateY(-2px) rotate(-10deg) scale(1.15);
+	}
+	70% {
+		transform: rotate(6deg);
+	}
+}
+
 /* Labels & inputs */
 
 .qt-label {

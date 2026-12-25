@@ -24,6 +24,8 @@ import {
 	X,
 } from "lucide-react";
 
+import { cssColor, type IconColor } from "../iconColors";
+
 const ICONS: Record<string, LucideIcon> = {
 	cloud: Cloud,
 	close: X,
@@ -75,10 +77,13 @@ export function Icon({
 	icon,
 	size = 16,
 	className,
+	color,
 }: {
 	icon?: IconName;
 	size?: number;
 	className?: string;
+	/// Defaults to the color of the surrounding text.
+	color?: IconColor;
 }) {
 	if (!icon) {
 		return null;
@@ -92,6 +97,7 @@ export function Icon({
 			size={size}
 			strokeWidth={1.5}
 			className={className}
+			style={color && { color: cssColor(color) }}
 			aria-hidden="true"
 		/>
 	);

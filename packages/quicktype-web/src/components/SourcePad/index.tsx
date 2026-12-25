@@ -35,6 +35,7 @@ import { type Source, type Sample, SourceType } from "../../quicktype";
 import { sourceTypeForEdit } from "../../sourceTypeForEdit";
 import SampleMenu from "../SampleMenu";
 import Toaster from "../Toaster";
+import { sourceTypeColors, tints } from "../../iconColors";
 import { lookupSample } from "../../samples";
 import type { RootState, SourcePadState } from "../../types";
 import { getPreferredTheme, subscribeTheme, type ColorScheme } from "../../theme";
@@ -514,6 +515,7 @@ class SourcePad extends React.Component<Props, State> {
 				id,
 				label: name || "sample.json",
 				icon: "document",
+				iconColor: sourceTypeColors[this.sourceState.sourceType],
 				isSelected: id === this.sourceState.selectedNode,
 			};
 		};
@@ -728,6 +730,7 @@ class SourcePad extends React.Component<Props, State> {
 					>
 						<Button
 							icon="folder-open"
+							iconColor={tints.amber}
 							aria-label="Load a sample"
 							title="Load a sample"
 							text={browser.mobile ? this.sourceState.sample : undefined}
@@ -736,14 +739,19 @@ class SourcePad extends React.Component<Props, State> {
 				</div>
 				<div className="tree-container">
 					<div className="tree-controls">
-						<Button icon="plus" text="Type" onClick={this.addSource} />
+						<Button icon="plus" iconColor={tints.green} text="Type" onClick={this.addSource} />
 						<Button
 							icon="plus"
+							iconColor={tints.green}
 							text="Sample"
 							className="disabled"
 							onClick={this.addSample}
 						/>
-						<Button icon="trash" onClick={this.trashSelected} />
+						<Button
+							icon="trash"
+							iconColor={tints.red}
+							onClick={this.trashSelected}
+						/>
 					</div>
 					<Tree
 						contents={this.tree}
