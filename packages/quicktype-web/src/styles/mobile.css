@@ -26,7 +26,10 @@
 
 	.app.mobile-output .sidebar,
 	.app.mobile-output .split-handle,
-	.app.mobile-input .output {
+	.app.mobile-input .output,
+	.app.mobile-options .sidebar,
+	.app.mobile-options .split-handle,
+	.app.mobile-options .output {
 		display: none;
 	}
 

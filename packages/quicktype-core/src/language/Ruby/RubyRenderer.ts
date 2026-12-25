@@ -21,6 +21,7 @@ import {
     type Type,
     type UnionType,
     discriminatedUnionForType,
+    isPrimitiveStringTypeKind,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -28,7 +29,7 @@ import {
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
 
-import { globals } from "./constants.js";
+import { dryStructConstants, globals } from "./constants.js";
 import type { rubyOptions } from "./language.js";
 import {
     Strictness,
@@ -70,6 +71,9 @@ export class RubyRenderer extends ConvenienceRenderer {
             "Dry",
             "Constructor",
             "Self",
+            // Without a namespace, these names refer to the constants that the
+            // generated classes inherit from `Dry::Struct`.
+            ...(this._options.namespace === "" ? dryStructConstants : []),
         ] as const;
     }
 
@@ -729,8 +733,8 @@ export class RubyRenderer extends ConvenienceRenderer {
                             has.hash || t.kind === "map" || t.kind === "class",
                         string:
                             has.string ||
-                            t.kind === "string" ||
-                            t.kind === "enum",
+                            t.kind === "enum" ||
+                            isPrimitiveStringTypeKind(t.kind),
                         double: has.double || t.kind === "double",
                     };
                 });
@@ -853,7 +857,7 @@ export class RubyRenderer extends ConvenienceRenderer {
                         // it for arrays.
                         const needsToJsonDefined =
                             topLevel instanceof ArrayType &&
-                            !topLevel.items.isPrimitive();
+                            !this.marshalsImplicitlyToDynamic(topLevel);
 
                         const classDeclaration = (): void => {
                             this.emitBlock(["class ", name], () => {

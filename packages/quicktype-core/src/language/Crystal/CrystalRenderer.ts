@@ -23,7 +23,7 @@ import {
     discriminatedUnionForType,
 } from "../../Type/index.js";
 
-import { keywords } from "./constants.js";
+import { keywords, standardLibraryNames } from "./constants.js";
 import {
     camelNamingFunction,
     crystalStringEscape,
@@ -48,28 +48,28 @@ export class CrystalRenderer extends ConvenienceRenderer {
     }
 
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
-        return keywords;
+        return [...keywords, ...standardLibraryNames];
     }
 
     protected forbiddenForObjectProperties(
         _c: ClassType,
         _className: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected forbiddenForUnionMembers(
         _u: UnionType,
         _unionName: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected forbiddenForEnumCases(
         _e: EnumType,
         _enumName: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected get commentLineStart(): string {

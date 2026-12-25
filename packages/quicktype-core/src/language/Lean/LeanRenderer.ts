@@ -374,7 +374,9 @@ export class LeanRenderer extends ConvenienceRenderer {
             this.emitMutual(types.length > 1, () => {
                 for (const type of types) {
                     this.ensureBlankLine();
-                    this.emitTypeDeclaration(type, recursive.size > 0);
+                    this.emitTypeBlock(type.type, () =>
+                        this.emitTypeDeclaration(type, recursive.size > 0),
+                    );
                 }
             });
         }

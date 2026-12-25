@@ -93,6 +93,9 @@ export default function optionsPad(
 				},
 			};
 
+		case ActionType.SetShowThreads:
+			return { ...state, showThreads: action.payload };
+
 		default:
 			// TODO how to we handle initialization specifically?
 			// We modified OptionsPadState to include `options`

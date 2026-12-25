@@ -93,7 +93,10 @@ export class PhpRenderer extends ConvenienceRenderer {
     }
 
     protected namerForObjectProperty(): Namer {
-        return this.getNameStyling("propertyNamingFunction");
+        // The names of the getters and other methods for the properties differ
+        // only in case if the properties' names do, which PHP doesn't allow.
+        const namer = this.getNameStyling("propertyNamingFunction");
+        return new Namer(namer.name, namer.nameStyle, namer.prefixes, true);
     }
 
     protected makeUnionMemberNamer(): Namer {

@@ -93,9 +93,9 @@
 		padding: 0 2px 0 6px;
 	}
 
+	/* The options are a tab next to the input and output */
 	.nav-conversion .nav-options {
-		margin-left: 2px;
-		padding: 0 8px;
+		display: none;
 	}
 
 	/* The overlay button in the output pane covers copying on small screens */
@@ -130,8 +130,7 @@
 	}
 }
 
-/* On phones the picker and the options need the width that the wordmark would
-   take. */
+/* On phones the picker needs the width that the wordmark would take. */
 @media (max-width: 480px) {
 	.nav {
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -140,20 +139,6 @@
 	}
 
 	.nav-left {
-		display: none;
-	}
-
-	.nav-conversion {
-		gap: 0;
-	}
-
-	.nav-conversion .nav-options {
-		margin-left: 0;
-	}
-}
-
-@media (max-width: 380px) {
-	.nav-conversion .nav-options > svg {
 		display: none;
 	}
 }

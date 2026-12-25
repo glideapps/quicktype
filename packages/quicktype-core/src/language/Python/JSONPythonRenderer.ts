@@ -31,6 +31,7 @@ import {
 } from "../../Transformers.js";
 import { snakeCase } from "../../support/Strings.js";
 import {
+    type ClassProperty,
     type ClassType,
     type Type,
     type UnionType,
@@ -202,6 +203,8 @@ export class JSONPythonRenderer extends PythonRenderer {
     private _haveEnumTypeVar = false;
 
     private _haveDateutil = false;
+
+    private _typeNames: ReadonlySet<string> | undefined;
 
     protected forbiddenForObjectProperties(c: ClassType, className: Name) {
         const result = super.forbiddenForObjectProperties(c, className);
@@ -1126,6 +1129,60 @@ export class JSONPythonRenderer extends PythonRenderer {
         );
     }
 
+    // The names of all classes and enums in the generated code.
+    private typeNames(): ReadonlySet<string> {
+        if (this._typeNames === undefined) {
+            const names = new Set<string>();
+            const add = (_: Type, name: Name): void => {
+                names.add(this.sourcelikeToString(name));
+            };
+            this.forEachNamedType("none", add, add, () => {});
+            this._typeNames = names;
+        }
+
+        return this._typeNames;
+    }
+
+    // `from_dict` assigns each property to a local variable of the same name.
+    // That must not hide anything that `from_dict` uses, such as its parameter
+    // or a converter function, so properties with such a name get a variable
+    // with a different name.
+    private localVariablesForProperties(t: ClassType): Map<Name, string> {
+        const usedNames = new Set([
+            "obj",
+            "isinstance",
+            "len",
+            "re",
+            "cast",
+            "UUID",
+            ...this.typeNames(),
+        ]);
+        for (const cf of this._deserializerFunctions) {
+            usedNames.add(this.sourcelikeToString(this.conv(cf)));
+        }
+
+        const propertyNames = new Map<Name, string>();
+        this.forEachClassProperty(t, "none", (name) => {
+            propertyNames.set(name, this.sourcelikeToString(name));
+        });
+        const takenNames = new Set([...usedNames, ...propertyNames.values()]);
+
+        const locals = new Map<Name, string>();
+        for (const [name, propertyName] of propertyNames) {
+            let local = propertyName;
+            if (usedNames.has(local)) {
+                do {
+                    local = `${local}_value`;
+                } while (takenNames.has(local));
+                takenNames.add(local);
+            }
+
+            locals.set(name, local);
+        }
+
+        return locals;
+    }
+
     protected emitClassMembers(t: ClassType): void {
         super.emitClassMembers(t);
         this.ensureBlankLine();
@@ -1144,37 +1201,53 @@ export class JSONPythonRenderer extends PythonRenderer {
             () => {
                 const args: Sourcelike[] = [];
                 this.emitLine("assert isinstance(obj, dict)");
+                const propertyValue = (
+                    jsonName: string,
+                    cp: ClassProperty,
+                ): Sourcelike =>
+                    cp.isOptional
+                        ? ["obj.get(", this.string(jsonName), ")"]
+                        : ["obj[", this.string(jsonName), "]"];
+                // This also registers the converter functions that `from_dict`
+                // uses, which `localVariablesForProperties` needs.
+                const values = new Map<Name, Sourcelike>();
                 this.forEachClassProperty(t, "none", (name, jsonName, cp) => {
-                    const property = {
-                        value: cp.isOptional
-                            ? ["obj.get(", this.string(jsonName), ")"]
-                            : ["obj[", this.string(jsonName), "]"],
-                    };
-                    this.emitLine(
+                    const value = propertyValue(jsonName, cp);
+                    values.set(
                         name,
-                        " = ",
-                        makeValue(this.deserializer(property, cp.type)),
+                        makeValue(this.deserializer({ value }, cp.type)),
                     );
-                    args.push(name);
+                });
+                const locals = this.localVariablesForProperties(t);
+                this.forEachClassProperty(t, "none", (name, jsonName, cp) => {
+                    const property = { value: propertyValue(jsonName, cp) };
+                    const local = defined(locals.get(name));
+                    this.emitLine(local, " = ", defined(values.get(name)));
+                    // Pydantic models only take keyword arguments.
+                    args.push(
+                        this.pyOptions.pydanticBaseModel
+                            ? [name, "=", local]
+                            : local,
+                    );
                     {
                         const [min, max] = minMaxItemsForType(cp.type) ?? [];
                         const check = (condition: Sourcelike): void =>
                             this.emitLine(
                                 "assert ",
-                                name,
+                                local,
                                 " is None or ",
                                 condition,
                             );
                         if (min !== undefined)
-                            check([min.toString(), " <= len(", name, ")"]);
+                            check([min.toString(), " <= len(", local, ")"]);
                         if (max !== undefined)
-                            check(["len(", name, ") <= ", max.toString()]);
+                            check(["len(", local, ") <= ", max.toString()]);
                         const [minValue, maxValue] =
                             minMaxValueForType(cp.type) ?? [];
                         if (minValue !== undefined)
-                            check([minValue.toString(), " <= ", name]);
+                            check([minValue.toString(), " <= ", local]);
                         if (maxValue !== undefined)
-                            check([name, " <= ", maxValue.toString()]);
+                            check([local, " <= ", maxValue.toString()]);
                         const [lo, hi] = minMaxLengthForType(cp.type) ?? [];
                         if (lo !== undefined || hi !== undefined) {
                             const raw = this.cast("str", property.value);
