@@ -25,7 +25,14 @@ runs:
               registry-url: "https://registry.npmjs.org"
 
         - name: Install Dependencies
-          run: npm ci
+          # Leaves out packages/quicktype-web, so that the site's dependencies
+          # are not installed in library jobs, including the npm publish job.
+          run: >-
+              npm ci --include-workspace-root
+              --workspace packages/quicktype-core
+              --workspace packages/quicktype-graphql-input
+              --workspace packages/quicktype-typescript-input
+              --workspace packages/quicktype-vscode
           shell: bash
 
         - name: Build Packages

@@ -14,7 +14,7 @@ Build everything with:
 npm run build
 ```
 
-This runs `npm run clean`, builds all workspaces that have a `build` script, and then runs the root `tsc`.
+This runs `npm run clean`, builds the library and VS Code extension workspaces, and then runs the root `tsc`.
 
 After building, the CLI entry point is `dist/index.js`:
 
@@ -28,6 +28,14 @@ For live rebuild/re-run while developing renderer output, use:
 ```bash
 npm start -- "<quicktype args>"
 ```
+
+## Web app
+
+`packages/quicktype-web` is app.quicktype.io, a React + Vite app that uses the local `quicktype-core`. See its README for commands and deployment.
+
+- Merging to `master` deploys the site, including unreleased `quicktype-core` changes.
+- The root `npm run build` does not build it; use `npm run build:web`.
+- It is excluded from Biome, npm releases, and the library CI jobs' install. Pull requests that only touch it skip the fixture tests.
 
 ## Testing
 

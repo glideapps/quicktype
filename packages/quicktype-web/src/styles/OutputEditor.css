@@ -1,0 +1,117 @@
+.output {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0%;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--output-bg);
+	color: var(--output-fg);
+	transition: opacity 150ms ease-in-out;
+}
+
+.output.blank {
+	opacity: 0.6;
+}
+
+.output-scroll {
+	flex: 1 1 0%;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+}
+
+.output-code,
+#output {
+	display: block;
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 100%;
+	max-width: none;
+	margin: 0;
+	padding: 12px 16px 56px;
+	overflow: visible;
+	background: var(--output-bg);
+	color: var(--output-fg);
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.5;
+	white-space: pre;
+	tab-size: 4;
+	-webkit-font-smoothing: antialiased;
+}
+
+.output-code.hljs {
+	background: var(--output-bg);
+	color: var(--output-fg);
+	padding: 12px 16px 56px;
+}
+
+.output-code.hljs .hljs-keyword,
+.output-code.hljs .hljs-doctag,
+.output-code.hljs .hljs-type,
+.output-code.hljs .hljs-variable.language_ {
+	color: var(--hljs-keyword);
+}
+
+.output-code.hljs .hljs-title,
+.output-code.hljs .hljs-title.class_,
+.output-code.hljs .hljs-title.function_ {
+	color: var(--hljs-title);
+}
+
+.output-code.hljs .hljs-attr,
+.output-code.hljs .hljs-literal,
+.output-code.hljs .hljs-number,
+.output-code.hljs .hljs-meta {
+	color: var(--hljs-attr);
+}
+
+.output-code.hljs .hljs-string {
+	color: var(--hljs-string);
+}
+
+.output-code.hljs .hljs-built_in {
+	color: var(--hljs-built-in);
+}
+
+.output-code.hljs .hljs-comment {
+	color: var(--hljs-comment);
+}
+
+.output-code.hljs .hljs-name,
+.output-code.hljs .hljs-selector-tag {
+	color: var(--hljs-name);
+}
+
+.output-overlay {
+	position: absolute;
+	left: 12px;
+	bottom: 12px;
+	z-index: 3;
+}
+
+.output-overlay .qt-btn {
+	box-shadow: 0 2px 8px var(--color-shadow);
+}
+
+.output-placeholder {
+	width: auto;
+	min-width: 0;
+	max-width: 520px;
+	color: var(--output-placeholder);
+	font-family: var(--font-sans);
+	white-space: normal;
+}
+
+.output-error {
+	color: var(--color-danger);
+	white-space: pre-wrap;
+}
+
+@media (max-width: 1100px) {
+	.output-code,
+	#output {
+		font-size: 12px;
+	}
+}

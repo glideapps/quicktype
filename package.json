@@ -12,7 +12,8 @@
         "pub": "script/publish-npm.sh && script/publish-vscode.sh",
         "pub:npm": "script/publish-npm.sh",
         "pub:vscode": "script/publish-vscode.sh",
-        "build": "npm run clean && npm run build --workspaces --if-present && node node_modules/typescript/bin/tsc",
+        "build": "npm run clean && npm run build --workspace quicktype-core --workspace quicktype-graphql-input --workspace quicktype-typescript-input --workspace packages/quicktype-vscode && node node_modules/typescript/bin/tsc",
+        "build:web": "npm run build --workspace quicktype-core --workspace quicktype-web",
         "test": "npm run test:unit && npm run test:fixtures",
         "test:unit": "vitest run",
         "test:unit:watch": "vitest",
@@ -36,7 +37,8 @@
         "./packages/quicktype-core",
         "./packages/quicktype-graphql-input",
         "./packages/quicktype-typescript-input",
-        "./packages/quicktype-vscode"
+        "./packages/quicktype-vscode",
+        "./packages/quicktype-web"
     ],
     "dependencies": {
         "@glideapps/ts-necessities": "^2.2.3",

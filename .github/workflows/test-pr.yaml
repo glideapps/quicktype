@@ -5,7 +5,46 @@ on:
             - master
     pull_request:
 jobs:
+    # Pull requests that only touch the web app skip the library jobs. This is
+    # a job rather than a `paths-ignore` filter because `test-complete` is a
+    # required check, which would never report if the workflow did not run.
+    changes:
+        runs-on: ubuntu-22.04
+        outputs:
+            library: ${{ steps.diff.outputs.library }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
+            - id: diff
+              shell: bash
+              run: |
+                  library=true
+                  if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+                      files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+                      if [[ -n "$files" ]] && ! grep -qv '^packages/quicktype-web/' <<< "$files"; then
+                          library=false
+                      fi
+                  fi
+                  echo "library=$library" >> "$GITHUB_OUTPUT"
+
+    web:
+        name: Web app
+        runs-on: ubuntu-22.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            # The same install and build that Vercel runs
+            - run: npm ci --workspace quicktype-core --workspace quicktype-web
+            - run: npm run build:web
+            - run: npm test --workspace quicktype-web
+
     build:
+        needs: changes
+        if: ${{ needs.changes.outputs.library == 'true' }}
         name: Build and unit tests (Node ${{ matrix.node-version }})
         runs-on: ubuntu-22.04
         strategy:
@@ -228,7 +267,7 @@ jobs:
 
     test-complete:
         if: ${{ cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure') }}
-        needs: test
+        needs: [changes, web, build, test]
         runs-on: ubuntu-22.04
         steps:
             - run: |
