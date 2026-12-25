@@ -621,6 +621,32 @@ export class PhpRenderer extends ConvenienceRenderer {
         );
     }
 
+    // Emits statements that convert each value of a map.  They end in a
+    // `return`, so a map nested in another map needs its own function.
+    private emitMapConvert(
+        lhs: Sourcelike[],
+        args: Sourcelike[],
+        convertValue: () => void,
+    ): void {
+        const emitConversion = (map: Sourcelike[]): void => {
+            this.emitLine("$out = new stdClass();");
+            this.emitBlock(
+                ["foreach (", ...map, " as $k => $v)"],
+                convertValue,
+            );
+            this.emitLine("return $out;");
+        };
+
+        if (lhs[0] === "return ") {
+            emitConversion(args);
+            return;
+        }
+
+        this.emitLine(...lhs, "(function ($map) {");
+        this.indent(() => emitConversion(["$map"]));
+        this.emitLine("})(", ...args, ");");
+    }
+
     protected phpToObjConvert(
         className: Name,
         t: Type,
@@ -650,18 +676,15 @@ export class PhpRenderer extends ConvenienceRenderer {
             },
             (_classType) =>
                 this.emitLine(...lhs, ...args, "->to(); ", "/*class*/"),
-            (mapType) => {
-                this.emitLine("$out = new stdClass();");
-                this.emitBlock(["foreach (", ...args, " as $k => $v)"], () => {
+            (mapType) =>
+                this.emitMapConvert(lhs, args, () =>
                     this.phpToObjConvert(
                         className,
                         mapType.values,
                         ["$out->$k = "],
                         ["$v"],
-                    );
-                });
-                this.emitLine("return $out;");
-            },
+                    ),
+                ),
             (enumType) =>
                 this.emitLine(
                     ...lhs,
@@ -773,18 +796,15 @@ export class PhpRenderer extends ConvenienceRenderer {
                     "); ",
                     "/*class*/",
                 ),
-            (mapType) => {
-                this.emitLine("$out = new stdClass();");
-                this.emitBlock(["foreach (", ...args, " as $k => $v)"], () => {
+            (mapType) =>
+                this.emitMapConvert(lhs, args, () =>
                     this.phpFromObjConvert(
                         className,
                         mapType.values,
                         ["$out->$k = "],
                         ["$v"],
-                    );
-                });
-                this.emitLine("return $out;");
-            },
+                    ),
+                ),
             (enumType) =>
                 this.emitLine(
                     ...lhs,
