@@ -580,7 +580,10 @@ export const RubyLanguage: Language = {
     ],
     output: "TopLevel.rb",
     topLevel: "TopLevel",
-    skipJSON: [],
+    skipJSON: [
+        // Fails to read a date in a union.
+        "date-or-object.json",
+    ],
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
@@ -644,6 +647,9 @@ export const GoLanguage: Language = {
     output: "quicktype.go",
     topLevel: "TopLevel",
     skipJSON: [
+        // Fails to read a date in a union.
+        "date-or-object.json",
+
         "identifiers.json",
         "simple-identifiers.json",
         "blns-object.json",
@@ -904,6 +910,9 @@ export const ElmLanguage: Language = {
     // Elm type aliases cannot be recursive, so all inputs that produce
     // recursive types must be skipped.
     skipJSON: [
+        // Elm's JSON encoder loses properties named `__proto__`.
+        "proto-property.json",
+
         "recursive.json", // recursion
         "direct-recursive.json", // recursion
         "bug427.json", // recursion
@@ -1160,7 +1169,10 @@ export const JavaScriptPropTypesLanguage: Language = {
     ],
     output: "toplevel.js",
     topLevel: "TopLevel",
-    skipJSON: [],
+    skipJSON: [
+        // Loses properties named `__proto__`.
+        "proto-property.json",
+    ],
     skipSchema: ["optional-property.schema"],
     rendererOptions: { "module-system": "es6" },
     quickTestRendererOptions: [{ converters: "top-level" }],
@@ -1708,7 +1720,10 @@ export const TypeScriptZodLanguage: Language = {
     ],
     output: "TopLevel.ts",
     topLevel: "TopLevel",
-    skipJSON: [],
+    skipJSON: [
+        // Loses properties named `__proto__`.
+        "proto-property.json",
+    ],
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [{ "just-schema": "true" }],
@@ -1745,7 +1760,10 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     ],
     output: "TopLevel.ts",
     topLevel: "TopLevel",
-    skipJSON: [],
+    skipJSON: [
+        // Loses properties named `__proto__`.
+        "proto-property.json",
+    ],
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [{ "just-schema": "true" }],

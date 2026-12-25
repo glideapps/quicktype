@@ -395,7 +395,7 @@ function prettyTypeName(typ${anyAnnotation})${stringAnnotation} {
 
 function jsonToJSProps(typ${anyAnnotation})${anyAnnotation} {
     if (typ.jsonToJS === undefined) {
-        const map${anyAnnotation} = {};
+        const map${anyAnnotation} = Object.create(null);
         typ.props.forEach((p${anyAnnotation}) => map[p.json] = { key: p.js, typ: p.typ });
         typ.jsonToJS = map;
     }
@@ -404,7 +404,7 @@ function jsonToJSProps(typ${anyAnnotation})${anyAnnotation} {
 
 function jsToJSONProps(typ${anyAnnotation})${anyAnnotation} {
     if (typ.jsToJSON === undefined) {
-        const map${anyAnnotation} = {};
+        const map${anyAnnotation} = Object.create(null);
         typ.props.forEach((p${anyAnnotation}) => map[p.js] = { key: p.json, typ: p.typ });
         typ.jsToJSON = map;
     }
@@ -452,23 +452,32 @@ ${hasArrayConstraints ? '        if ((typ.min !== undefined && val.length < typ.
         return d;
     }
 
+    function setProperty(obj${anyAnnotation}, key${stringAnnotation}, value${anyAnnotation}) {
+        if (key === "__proto__") {
+            // Assigning to __proto__ would set the prototype instead
+            Object.defineProperty(obj, key, { value, configurable: true, enumerable: true, writable: true });
+        } else {
+            obj[key] = value;
+        }
+    }
+
     function transformObject(props${anyMapAnnotation}, additional${anyAnnotation}, val${anyAnnotation})${anyAnnotation} {
-        if (val === null || typeof val !== "object" || Array.isArray(val)) {
+        if (val === null || typeof val !== "object" || Array.isArray(val) || val instanceof Date) {
             return invalidValue(l(ref || "object"), val, key, parent);
         }
         const result${anyAnnotation} = {};
         Object.getOwnPropertyNames(props).forEach(key => {
             const prop = props[key];
             const v = Object.prototype.hasOwnProperty.call(val, key) ? val[key] : undefined;
-            result[prop.key] = transform(v, prop.typ, getProps, key, ref);
+            setProperty(result, prop.key, transform(v, prop.typ, getProps, key, ref));
         });
         Object.getOwnPropertyNames(val).forEach(key => {
             if (!Object.prototype.hasOwnProperty.call(props, key)) {
-                result[key] = ${
+                setProperty(result, key, ${
                     this._jsOptions.runtimeTypecheckIgnoreUnknownProperties
                         ? "val[key]"
                         : "transform(val[key], additional, getProps, key, ref)"
-                };
+                });
             }
         });
         return result;

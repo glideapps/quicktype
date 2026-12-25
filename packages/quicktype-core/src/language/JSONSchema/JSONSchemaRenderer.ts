@@ -124,7 +124,8 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
             properties = undefined;
             required = undefined;
         } else {
-            const props: Schema = {};
+            // No prototype, so that a property can be named `__proto__`.
+            const props: Schema = Object.create(null);
             const req: string[] = [];
             for (const [name, p] of o.getProperties()) {
                 const prop = this.schemaForType(p.type);
