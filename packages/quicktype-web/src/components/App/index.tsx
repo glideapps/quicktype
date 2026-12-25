@@ -43,7 +43,7 @@ import "./App.css";
 import "ace-builds/src-noconflict/ext-searchbox";
 
 // If the state store starts changing faster than this, we debounce rendering
-// This keeps rendering instantaneous for atomic state changes (changing a toggle)
+// This keeps rendering instantaneous for atomic state changes (changing a checkbox)
 // but throttles rendering if state is updating continuously (e.g. user is typing)
 const minimumStoreUpdateInterval = 600;
 
@@ -393,6 +393,7 @@ class App extends React.Component<AppProps, AppState> {
 					dragging: this.state.dragging,
 					resizing: this.state.resizing,
 					framed: !embedded,
+					"options-open": showOptions,
 				})}
 				onDrop={this.drop}
 				onDragEnter={(e) => this.dragEnter(e)}
@@ -423,7 +424,9 @@ class App extends React.Component<AppProps, AppState> {
 					<SourcePad store={this.props.store} />
 					<SplitHandle
 						aria-label="Resize input pane"
-						value={this.state.sidebarWidth}
+						// The open options panel can limit the pane to less than its
+						// saved width
+						value={Math.min(this.state.sidebarWidth, this.sidebarMaxWidth)}
 						min={SIDEBAR_PANE.minWidth}
 						max={this.sidebarMaxWidth}
 						defaultValue={SIDEBAR_PANE.defaultWidth}

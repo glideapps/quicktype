@@ -70,22 +70,14 @@
 		padding: 10px 12px;
 	}
 
-	.qt-switch {
-		margin: 12px 0;
+	.qt-checkbox {
+		margin-bottom: 16px;
 	}
 
-	.qt-switch-root {
-		width: 40px;
-		height: 24px;
-	}
-
-	.qt-switch-thumb {
+	.qt-checkbox-box {
 		width: 20px;
 		height: 20px;
-	}
-
-	.qt-switch-root[data-state="checked"] .qt-switch-thumb {
-		transform: translateX(18px);
+		margin-top: 0;
 	}
 
 	.qt-tab {

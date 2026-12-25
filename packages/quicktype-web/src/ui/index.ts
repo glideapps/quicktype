@@ -1,4 +1,5 @@
 export { Button } from "./Button";
+export { Checkbox } from "./Checkbox";
 export { Dialog } from "./Dialog";
 export { Icon, type IconName } from "./icons";
 export { Intent } from "./intent";
@@ -6,7 +7,6 @@ export { Menu, MenuItem } from "./Menu";
 export { Popover } from "./Popover";
 export { ProgressBar } from "./ProgressBar";
 export { Select, type SelectOption } from "./Select";
-export { Switch } from "./Switch";
 export { Tab, TabList, TabPanel, Tabs } from "./Tabs";
 export { Toaster, type ToastProps } from "./Toaster";
 export { Tooltip, TooltipProvider } from "./Tooltip";
