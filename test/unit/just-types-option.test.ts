@@ -76,6 +76,18 @@ describe("just-types generates plain types in every language", () => {
         expect(output).not.toContain("FromJson");
     });
 
+    test("F#: no attributes, no helpers, but a namespace", async () => {
+        const output = await linesFor("fsharp", { "just-types": true });
+        expect(output).toBe(`namespace QuickType
+
+type Person =
+    {
+        Name: string
+        Age: int64
+    }
+`);
+    });
+
     test("Kotlin: plain data classes, no Klaxon", async () => {
         const output = await linesFor("kotlin", { "just-types": true });
         expect(output).toContain("data class Person");

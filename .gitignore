@@ -34,3 +34,4 @@ test/fixtures/objective-c/quicktype
 /.bsp
 .metals
 .scala-build
+test/fixtures/fsharp/obj/

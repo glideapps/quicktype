@@ -3,6 +3,7 @@ import * as _ from "lodash";
 
 import { affectedFixtures, divideParallelJobs } from "./buildkite";
 import { type Fixture, allFixtures } from "./fixtures";
+import { serveInputsLocally } from "./lib/localInputs";
 import { inParallel } from "./lib/multicore";
 import { type Sample, execAsync } from "./utils";
 
@@ -16,6 +17,8 @@ const CPUs = Number.parseInt(process.env.CPUs || "0", 10) || os.cpus().length;
 export type WorkItem = { sample: Sample; fixtureName: string };
 
 async function main(sources: string[]) {
+    serveInputsLocally();
+
     let fixtures =
         process.env.ALL_FIXTURES === undefined
             ? affectedFixtures()

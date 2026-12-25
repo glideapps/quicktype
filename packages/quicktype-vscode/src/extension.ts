@@ -11,6 +11,7 @@ import {
     inferenceFlagNames,
     isLanguageName,
     jsonInputForTargetLanguage,
+    parseJSONSamples,
     languageNamed,
     quicktype,
     schemaForTypeScript,
@@ -34,7 +35,7 @@ enum Command {
 
 function jsonIsValid(json: string): boolean {
     try {
-        JSON.parse(json);
+        parseJSONSamples(json);
     } catch {
         return false;
     }

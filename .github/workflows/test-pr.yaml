@@ -111,6 +111,7 @@ jobs:
                     - haskell,schema-haskell
                     - csharp,schema-csharp,csharp-records,schema-csharp-records,schema-json-csharp,graphql-csharp,csharp-SystemTextJson,schema-csharp-SystemTextJson
                     - json-ts-csharp
+                    - fsharp,schema-fsharp
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
@@ -185,7 +186,7 @@ jobs:
                   ruby-version: "3.2.0"
 
             - name: Setup .NET Core SDK
-              if: ${{ contains(matrix.fixture, 'csharp') }}
+              if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}
               uses: actions/setup-dotnet@v3
               with:
                   dotnet-version: 8

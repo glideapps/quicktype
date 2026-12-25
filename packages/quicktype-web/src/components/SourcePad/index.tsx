@@ -5,10 +5,7 @@ import type { Store, Unsubscribe } from "redux";
 import _ from "lodash";
 import { includes } from "lodash";
 
-import JSONLint, {
-	type JSONLintResult,
-	type JSONLintErrorResult,
-} from "json-lint";
+import { JSONSyntaxError, parseJSONSamples } from "quicktype-core";
 
 import {
 	Button,
@@ -22,7 +19,7 @@ import {
 import type { Ace } from "ace-builds";
 import { AceEditor } from "./style";
 
-import "ace-builds/src-noconflict/mode-json";
+import "ace-builds/src-noconflict/mode-json5";
 import "ace-builds/src-noconflict/mode-typescript";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/theme-github_dark";
@@ -33,6 +30,7 @@ import * as analytics from "../../analytics";
 import { type Source, type Sample, SourceType } from "../../quicktype";
 import SampleMenu from "../SampleMenu";
 import Toaster from "../Toaster";
+import { sourceTypeColors, tints } from "../../iconColors";
 import { lookupSample } from "../../samples";
 import type { RootState, SourcePadState } from "../../types";
 import { getPreferredTheme, subscribeTheme, type ColorScheme } from "../../theme";
@@ -42,29 +40,6 @@ import * as signal from "../../signals";
 
 // import * as browser from "bowser";
 const browser = { mobile: false };
-
-function isLintError(result: JSONLintResult): result is JSONLintErrorResult {
-	return "error" in result;
-}
-
-const humanizedJSONErrors: Record<string, string> = {
-	"expecting a comma or a closing": "Missing comma or closing brace",
-	"expecting a string for key statement": "Key must be quoted",
-	"EOF Error. Expecting closing ']'": "Missing closing ']'",
-	"EOF Error, expecting closing '}'": "Missing closing '}'",
-	"expecting opening block": "Missing opening brace or square bracket",
-	"expecting a value": "Missing value for key",
-	"Unexpected End Of Array Error": "Array has an extra comma at the end",
-};
-
-function humanizeError(error: string) {
-	for (const key of Object.getOwnPropertyNames(humanizedJSONErrors)) {
-		if (error.includes(key)) {
-			return humanizedJSONErrors[key];
-		}
-	}
-	return error;
-}
 
 function nojson(s: string) {
 	return s.replace(".json", "");
@@ -227,14 +202,18 @@ class SourcePad extends React.Component<Props, State> {
 		return source.length < 1024 * 500;
 	}
 
-	lint(source: string): JSONLintErrorResult | undefined {
+	lint(source: string): JSONSyntaxError | undefined {
 		// quicktype reports errors in TypeScript when it generates the output.
 		const isJSON = this.sourceState.sourceType !== SourceType.TypeScript;
 		if (isJSON && this.shouldLint(source)) {
-			const lintResult = JSONLint(source);
-			if (isLintError(lintResult)) {
-				this.displayJSONError(lintResult.line, lintResult.error);
-				return lintResult;
+			try {
+				parseJSONSamples(source);
+			} catch (error) {
+				// Anything else is for quicktype to report.
+				if (error instanceof JSONSyntaxError) {
+					this.displayJSONError(error.line, error.message);
+					return error;
+				}
 			}
 		}
 
@@ -248,7 +227,7 @@ class SourcePad extends React.Component<Props, State> {
 		this.sendEvent("lint error");
 
 		const props: ToastProps = {
-			message: humanizeError(message),
+			message,
 			timeout: 30000,
 			intent: Intent.DANGER,
 			icon: "error",
@@ -290,6 +269,9 @@ class SourcePad extends React.Component<Props, State> {
 				},
 			},
 			() => {
+				// Replacing the text is two changes, whose callbacks can both
+				// run after both calls above cleared the timer.
+				window.clearTimeout(this.setSourceStateTimer);
 				this.setSourceStateTimer = window.setTimeout(() => {
 					// We also wait a while before attempting to lint
 					const lintError = this.lint(this.selectedSource);
@@ -489,6 +471,7 @@ class SourcePad extends React.Component<Props, State> {
 				id,
 				label: name || "sample.json",
 				icon: "document",
+				iconColor: sourceTypeColors[this.sourceState.sourceType],
 				isSelected: id === this.sourceState.selectedNode,
 			};
 		};
@@ -703,6 +686,7 @@ class SourcePad extends React.Component<Props, State> {
 					>
 						<Button
 							icon="folder-open"
+							iconColor={tints.amber}
 							aria-label="Load a sample"
 							title="Load a sample"
 							text={browser.mobile ? this.sourceState.sample : undefined}
@@ -711,14 +695,19 @@ class SourcePad extends React.Component<Props, State> {
 				</div>
 				<div className="tree-container">
 					<div className="tree-controls">
-						<Button icon="plus" text="Type" onClick={this.addSource} />
+						<Button icon="plus" iconColor={tints.green} text="Type" onClick={this.addSource} />
 						<Button
 							icon="plus"
+							iconColor={tints.green}
 							text="Sample"
 							className="disabled"
 							onClick={this.addSample}
 						/>
-						<Button icon="trash" onClick={this.trashSelected} />
+						<Button
+							icon="trash"
+							iconColor={tints.red}
+							onClick={this.trashSelected}
+						/>
 					</div>
 					<Tree
 						contents={this.tree}
@@ -743,7 +732,7 @@ class SourcePad extends React.Component<Props, State> {
 					mode={
 						this.sourceState.sourceType === SourceType.TypeScript
 							? "typescript"
-							: "json"
+							: "json5"
 					}
 					theme={
 						this.state.colorScheme === "dark" ? "github_dark" : "github"
@@ -757,8 +746,8 @@ class SourcePad extends React.Component<Props, State> {
 						this.state.error
 							? [
 									{
-										startRow: this.state.error.line - 2,
-										endRow: this.state.error.line - 2,
+										startRow: this.state.error.line - 1,
+										endRow: this.state.error.line - 1,
 										startCol: 0,
 										endCol: 1,
 										className: "json-error-marker",
@@ -774,7 +763,7 @@ class SourcePad extends React.Component<Props, State> {
 					setOptions={{
 						showPrintMargin: false,
 						displayIndentGuides: false,
-						// We lint JSON ourselves (json-lint) and the gutter is
+						// We lint JSON ourselves and the gutter is
 						// hidden, so ace's worker annotations could never show;
 						// its worker-json.js also isn't emitted by the vite build.
 						useWorker: false,

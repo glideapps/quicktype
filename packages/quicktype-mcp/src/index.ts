@@ -61,7 +61,7 @@ const handler = createMcpHandler(
       json: z
         .string()
         .describe(
-          "The JSON data to infer types from. Can be a single JSON object or array."
+          "The JSON data to infer types from. Can be a single JSON object or array, or JSON Lines. Comments, trailing commas, and unquoted keys are fine."
         ),
       language: z
         .enum(targetLanguages)
@@ -91,9 +91,6 @@ const handler = createMcpHandler(
         const started = Date.now();
         const justTypesValue = justTypes ?? false;
         try {
-          // Validate that the input is valid JSON
-          JSON.parse(json);
-
           const jsonInput = jsonInputForTargetLanguage(language);
           await jsonInput.addSource({
             name: typeName,
