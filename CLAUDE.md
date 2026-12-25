@@ -35,13 +35,13 @@ npm start -- "<quicktype args>"
 
 - Merging to `master` deploys the site, including unreleased `quicktype-core` changes.
 - The root `npm run build` does not build it; use `npm run build:web`.
-- It is excluded from Biome, npm releases, and the library CI jobs' install. Pull requests that only touch it skip the fixture tests.
+- It is excluded from Biome, npm releases, and the library CI jobs' install. Changes that only touch it, including its own dependencies in `package-lock.json`, skip the library's build, unit, and fixture tests in CI (see `script/library-changed.mjs`).
 
 ## MCP server
 
 `packages/quicktype-mcp` is mcp.quicktype.io, an MCP server that uses the local `quicktype-core`. See its README for commands and deployment.
 
-- Like the web app, merging to `master` deploys it, and it is excluded from the root build, Biome, npm releases, the library CI jobs' install, and fixture tests for pull requests that only touch it. Use `npm run build:mcp`.
+- Like the web app, merging to `master` deploys it, and it is excluded from the root build, Biome, npm releases, the library CI jobs' install, and the library's CI tests for changes that only touch it. Use `npm run build:mcp`.
 
 ## Testing
 
