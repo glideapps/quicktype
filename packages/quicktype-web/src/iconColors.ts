@@ -37,6 +37,7 @@ export const languageColors: Record<string, IconColor> = {
 	julia: ["#9558b2", "#c08bdb"],
 	kotlin: ["#7f52ff", "#a585ff"],
 	lean: tints.blue,
+	lua: ["#000080", "#8c9eff"],
 	objc: tints.blue,
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,

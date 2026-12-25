@@ -88,6 +88,14 @@ type Person =
 `);
     });
 
+    test("Lua: only annotations", async () => {
+        const output = await linesFor("lua", { "just-types": true });
+        expect(output).toBe(`---@class Person
+---@field name string
+---@field age integer
+`);
+    });
+
     test("Sorbet: plain structs, no helpers", async () => {
         const output = await linesFor("sorbet", { "just-types": true });
         expect(output).toBe(`# typed: strict
