@@ -219,6 +219,22 @@ const languages: Record<string, LanguageNames> = {
 		member: [anyMember],
 		type: [typeName],
 	},
+	gleam: {
+		plain: [
+			String.raw`(?<=^import [\w/]*)\w+`,
+			String.raw`(?:decode|dict|int|json|option)(?=\.)`,
+		],
+		library: [
+			words(
+				"Bool Decoder Dict Dynamic Float Int Json List Nil Option String",
+			),
+		],
+		constant: [String.raw`(?:True|False|None|Some|Ok|Error)(?!\w)`],
+		field: [String.raw`(?<!\bfn \w+\()[a-z]\w*(?=:)`],
+		type: [typeName],
+		function: [call],
+		member: [member],
+	},
 	go: {
 		field: [
 			String.raw`(?<=^\t+)${typeName}(?=[ \t]+[^\n\x60]*\x60json:)`,
@@ -288,6 +304,25 @@ const languages: Record<string, LanguageNames> = {
 		field: [String.raw`(?<=\b(?:val|var) )${name}(?=:| =)`],
 		enumBody: /\benum class \w+\s*(?:\([^)]*\)\s*)?\{([^;}]*)[;}]/g,
 	},
+	lean: {
+		plain: [String.raw`(?<=^(?:import|namespace|open|end)\b.*)\w+`],
+		// `name : String` in a structure
+		field: [String.raw`(?<=^[ \t]+)(?:${name}|«[^»\n]+»)(?= : )`],
+		library: [
+			words(
+				`Array BEq Bool Except Int Json JsonNumber List Nat Option Repr SizeOf String Unit`,
+			),
+		],
+		// The constructors of enums and unions
+		constant: [String.raw`(?<=^[ \t]+\| )(?:${name}|«[^»\n]+»)(?= \(x : |$)`],
+		function: [
+			String.raw`(?<=\b(?:def|theorem|abbrev) (?:(?:\w|[«»])+\.)?)[a-z][\w?']*(?= )`,
+			String.raw`(?<=\b(?:Codec|JsonCodec|NotNull)\.)[a-z][\w?']*`,
+			words("toJson fromJson roundTrip notNull"),
+		],
+		type: [typeName, String.raw`«[A-Z][^»\n]*»`],
+		member: [member],
+	},
 	objectivec: {
 		library: [
 			words("NSObject BOOL"),
@@ -308,6 +343,20 @@ const languages: Record<string, LanguageNames> = {
 			call,
 		],
 		type: [String.raw`(?!NS[A-Z]|UI[A-Z])${typeName}`],
+		member: [member],
+	},
+	lua: {
+		plain: [String.raw`M(?!\w)`, String.raw`(?<=^---@param )${name}`],
+		library: [
+			// In an annotation
+			String.raw`(?<=^---[@|][^\n]*)${words("any boolean integer lightuserdata nil number string table")}`,
+		],
+		field: [
+			String.raw`(?<=^---@field )${name}`,
+			String.raw`(?<=^[ \t]+)${name}(?= = )`,
+		],
+		type: [typeName],
+		function: [call],
 		member: [member],
 	},
 	php: {

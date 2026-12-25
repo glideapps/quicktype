@@ -8,6 +8,7 @@ import Toaster from "./Toaster";
 import OutputActionButton from "./OutputActionButton";
 import * as analytics from "../analytics";
 import { highlightOutput } from "../highlightOutput";
+import { lockElementScroll } from "../scrollLock";
 import * as storage from "../storage";
 import * as signal from "../signals";
 
@@ -29,9 +30,18 @@ interface OutputEditorProps {
 
 class OutputEditor extends React.Component<OutputEditorProps> {
 	lastTweetToast?: string;
+	private scrollRef = React.createRef<HTMLDivElement>();
+	private unlockScroll?: () => void;
 
 	componentDidMount() {
 		signal.subscribe("CopyOutput", () => this.copyOutput());
+		if (this.scrollRef.current) {
+			this.unlockScroll = lockElementScroll(this.scrollRef.current);
+		}
+	}
+
+	componentWillUnmount() {
+		this.unlockScroll?.();
 	}
 
 	get tweetOffered(): boolean {
@@ -53,7 +63,7 @@ class OutputEditor extends React.Component<OutputEditorProps> {
 					empty: !hasSource,
 				})}
 			>
-				<div className="output-scroll">
+				<div className="output-scroll" ref={this.scrollRef}>
 					{hasSource ? (
 						<pre
 							id="output"

@@ -9,6 +9,7 @@ import { DartTargetLanguage } from "./Dart/index.js";
 import { ElixirTargetLanguage } from "./Elixir/index.js";
 import { ElmTargetLanguage } from "./Elm/index.js";
 import { FSharpTargetLanguage } from "./FSharp/index.js";
+import { GleamTargetLanguage } from "./Gleam/index.js";
 import { GoTargetLanguage } from "./Golang/index.js";
 import { HaskellTargetLanguage } from "./Haskell/index.js";
 import { JSONSchemaTargetLanguage } from "./JSONSchema/index.js";
@@ -16,6 +17,8 @@ import { JavaTargetLanguage } from "./Java/index.js";
 import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
+import { LeanTargetLanguage } from "./Lean/index.js";
+import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
@@ -50,6 +53,7 @@ export const all = [
     new ElmTargetLanguage(),
     new FlowTargetLanguage(),
     new FSharpTargetLanguage(),
+    new GleamTargetLanguage(),
     new GoTargetLanguage(),
     new HaskellTargetLanguage(),
     new JavaTargetLanguage(),
@@ -57,6 +61,8 @@ export const all = [
     new JavaScriptPropTypesTargetLanguage(),
     new JSONSchemaTargetLanguage(),
     new KotlinTargetLanguage(),
+    new LeanTargetLanguage(),
+    new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),

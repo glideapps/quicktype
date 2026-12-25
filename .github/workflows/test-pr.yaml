@@ -113,10 +113,13 @@ jobs:
                     - json-ts-csharp
                     - csharp-15,schema-csharp-15,csharp-15-NewtonSoft,schema-csharp-15-NewtonSoft
                     - fsharp,schema-fsharp
+                    - lean
+                    - schema-lean
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
                     - sorbet,schema-sorbet
+                    - lua,schema-lua
                     - php,schema-php
                     - crystal,schema-crystal
                     - scala3,schema-scala3
@@ -124,6 +127,7 @@ jobs:
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
                     - protobuf,schema-protobuf
+                    - gleam,schema-gleam
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -187,11 +191,29 @@ jobs:
               with:
                   ruby-version: "4.0"
 
+            - name: Install Lua
+              if: ${{ contains(matrix.fixture, 'lua') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y lua5.4 liblua5.4-dev luarocks
+                  sudo luarocks --lua-version 5.4 install lua-cjson 2.1.0.10-1
+                  curl -fsSL -o luals.tar.gz https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-x64.tar.gz
+                  mkdir "$HOME/luals"
+                  tar -xzf luals.tar.gz -C "$HOME/luals"
+                  echo "$HOME/luals/bin" >> $GITHUB_PATH
+
             - name: Setup .NET Core SDK
               if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}
               uses: actions/setup-dotnet@v3
               with:
                   dotnet-version: ${{ contains(matrix.fixture, 'csharp-15') && '11.0.x' || '8.0.x' }}
+
+            - name: Install Lean
+              if: ${{ contains(matrix.fixture, 'lean') }}
+              run: |
+                  curl -fsSL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst
+                  tar --zstd -xf lean.tar.zst -C "$RUNNER_TEMP"
+                  echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> $GITHUB_PATH
 
             - name: Install Rust
               if: ${{ contains(matrix.fixture, 'rust') }}
@@ -291,6 +313,15 @@ jobs:
               with:
                   elixir-version: "1.15.7"
                   otp-version: "26.0"
+
+            - name: Install Gleam
+              if: ${{ contains(matrix.fixture, 'gleam') }}
+              uses: erlef/setup-beam@v1
+              with:
+                  # gleam_json delegates to OTP's built-in json module, which
+                  # requires OTP 27 or newer.
+                  otp-version: "27.0"
+                  gleam-version: "1.19.2"
 
             - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:

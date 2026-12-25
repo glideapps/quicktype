@@ -27,6 +27,9 @@ import typescript from "highlight.js/lib/languages/typescript";
 
 import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
+import gleam from "./gleamLanguage";
+import lean from "./leanLanguage";
+import lua from "./luaLanguage";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
 
@@ -55,12 +58,15 @@ hljs.registerLanguage("dart", dart);
 hljs.registerLanguage("elixir", elixir);
 hljs.registerLanguage("elm", elm);
 hljs.registerLanguage("fsharp", fsharp);
+hljs.registerLanguage("gleam", gleam);
 hljs.registerLanguage("go", go);
 hljs.registerLanguage("haskell", haskell);
 hljs.registerLanguage("java", java);
 hljs.registerLanguage("javascript", javascript);
 hljs.registerLanguage("json", json);
 hljs.registerLanguage("kotlin", kotlin);
+hljs.registerLanguage("lean", lean);
+hljs.registerLanguage("lua", lua);
 hljs.registerLanguage("objectivec", objectivec);
 hljs.registerLanguage("php", php);
 hljs.registerLanguage("pike", pike);
@@ -93,6 +99,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"f#": "fsharp",
 	fs: "fsharp",
 	fsharp: "fsharp",
+	gleam: "gleam",
 	go: "go",
 	golang: "go",
 	haskell: "haskell",
@@ -104,6 +111,8 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"json-schema": "json",
 	schema: "json",
 	kotlin: "kotlin",
+	lean: "lean",
+	lua: "lua",
 	objc: "objectivec",
 	"objective-c": "objectivec",
 	objectivec: "objectivec",

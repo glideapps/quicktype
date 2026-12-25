@@ -1586,6 +1586,7 @@ export const allFixtures: Fixture[] = [
         "csharp-15-NewtonSoft",
     ),
     new JSONFixture(languages.FSharpLanguage),
+    new JSONFixture(languages.LeanLanguage),
     new JSONFixture(languages.JavaLanguage),
     new JSONFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1608,6 +1609,7 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.ProtobufLanguage),
     new JSONFixture(languages.RubyLanguage),
     new JSONFixture(languages.SorbetLanguage),
+    new JSONFixture(languages.LuaLanguage),
     new JSONFixture(languages.PythonLanguage),
     new JSONFixture(languages.ElmLanguage),
     new JSONFixture(languages.SwiftLanguage),
@@ -1630,6 +1632,7 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.PikeLanguage),
     new JSONFixture(languages.HaskellLanguage),
     new JSONFixture(languages.ElixirLanguage),
+    new JSONFixture(languages.GleamLanguage),
     new JSONFixture(languages.JavaScriptPropTypesLanguage),
     new JSONSchemaJSONFixture(languages.CSharpLanguage),
     new JSONTypeScriptFixture(languages.CSharpLanguage),
@@ -1650,6 +1653,7 @@ export const allFixtures: Fixture[] = [
         "schema-csharp-15-NewtonSoft",
     ),
     new JSONSchemaFixture(languages.FSharpLanguage),
+    new JSONSchemaFixture(languages.LeanLanguage),
     new JSONSchemaFixture(languages.JavaLanguage),
     new JSONSchemaFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1669,6 +1673,7 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.RubyLanguage),
     new RubySchemaSyntaxFixture(),
     new JSONSchemaFixture(languages.SorbetLanguage),
+    new JSONSchemaFixture(languages.LuaLanguage),
     new JSONSchemaFixture(languages.PythonLanguage),
     new JSONSchemaFixture(languages.PHPLanguage),
     new JSONSchemaFixture(languages.ElmLanguage),
@@ -1695,6 +1700,7 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.PikeLanguage),
     new JSONSchemaFixture(languages.HaskellLanguage),
     new JSONSchemaFixture(languages.ElixirLanguage),
+    new JSONSchemaFixture(languages.GleamLanguage),
     new CommentInjectionSchemaFixture(languages.TypeScriptLanguage),
     new CommentInjectionSchemaFixture(languages.ObjectiveCLanguage),
     new CommentInjectionSchemaFixture(languages.TypeScriptZodLanguage, [

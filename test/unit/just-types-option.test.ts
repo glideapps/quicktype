@@ -88,6 +88,22 @@ type Person =
 `);
     });
 
+    test("Gleam: plain types, no functions or imports", async () => {
+        const output = await linesFor("gleam", { "just-types": true });
+        expect(output).toBe(`pub type Person {
+  Person(name: String, age: Int)
+}
+`);
+    });
+
+    test("Lua: only annotations", async () => {
+        const output = await linesFor("lua", { "just-types": true });
+        expect(output).toBe(`---@class Person
+---@field name string
+---@field age integer
+`);
+    });
+
     test("Sorbet: plain structs, no helpers", async () => {
         const output = await linesFor("sorbet", { "just-types": true });
         expect(output).toBe(`# typed: strict
@@ -99,6 +115,23 @@ class Person < T::Struct
   const :name, String
   const :age, Integer
 end
+`);
+    });
+
+    test("Lean: plain structures, no conversions or proofs", async () => {
+        const output = await linesFor("lean", { "just-types": true });
+        expect(output).toBe(`import Lean.Data.Json
+
+namespace QuickType
+
+open Lean (Json JsonNumber)
+
+structure Person where
+  name : String
+  age : Int
+  deriving BEq, Repr
+
+end QuickType
 `);
     });
 
