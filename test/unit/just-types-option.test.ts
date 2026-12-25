@@ -102,6 +102,15 @@ end
 `);
     });
 
+    test("Zig: plain structs, no comment", async () => {
+        const output = await linesFor("zig", { "just-types": true });
+        expect(output).toBe(`pub const Person = struct {
+    name: []const u8,
+    age: i64,
+};
+`);
+    });
+
     test("Kotlin: plain data classes, no Klaxon", async () => {
         const output = await linesFor("kotlin", { "just-types": true });
         expect(output).toContain("data class Person");

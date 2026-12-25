@@ -28,6 +28,7 @@ export * from "./Swift/index.js";
 export * from "./TypeScriptFlow/index.js";
 export * from "./TypeScriptEffectSchema/index.js";
 export * from "./TypeScriptZod/index.js";
+export * from "./Zig/index.js";
 
 export {
     all as defaultTargetLanguages,

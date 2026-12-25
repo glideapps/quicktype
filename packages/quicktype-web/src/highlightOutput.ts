@@ -29,6 +29,7 @@ import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
+import zig from "./zigLanguage";
 
 /**
  * highlight.js takes any `|` in Ruby and Crystal for the start of the
@@ -73,6 +74,7 @@ hljs.registerLanguage("scala", scala);
 hljs.registerLanguage("smithy", smithy);
 hljs.registerLanguage("swift", swift);
 hljs.registerLanguage("typescript", typescript);
+hljs.registerLanguage("zig", zig);
 
 const LANGUAGE_TO_HLJS: Record<string, string> = {
 	blood: "blood",
@@ -128,6 +130,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	typescript: "typescript",
 	"typescript-effect-schema": "typescript",
 	"typescript-zod": "typescript",
+	zig: "zig",
 };
 
 export function highlightLanguage(language: string): string {

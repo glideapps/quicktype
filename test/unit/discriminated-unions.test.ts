@@ -83,6 +83,15 @@ pub enum Payment {
         expect(output).toContain("const :refund, T.nilable(Payment)");
     });
 
+    test("Zig has a tagged union of structs", async () => {
+        const output = await generate("zig", inlineMembers);
+        expect(output).toContain(`pub const Payment = union(enum) {
+    card: CardPayment,
+    cash: CashPayment,
+`);
+        expect(output).toContain("refund: ?Payment,");
+    });
+
     test("TypeScript has a union of interfaces", async () => {
         const output = await generate("typescript", inlineMembers);
         expect(output).toContain(

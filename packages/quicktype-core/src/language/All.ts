@@ -33,6 +33,7 @@ import {
     TypeScriptTargetLanguage,
 } from "./TypeScriptFlow/index.js";
 import { TypeScriptZodTargetLanguage } from "./TypeScriptZod/index.js";
+import { ZigTargetLanguage } from "./Zig/index.js";
 import type {
     LanguageDisplayName,
     LanguageName,
@@ -71,6 +72,7 @@ export const all = [
     new TypeScriptTargetLanguage(),
     new TypeScriptEffectSchemaTargetLanguage(),
     new TypeScriptZodTargetLanguage(),
+    new ZigTargetLanguage(),
 ] as const;
 
 // biome-ignore lint/suspicious/noUnusedExpressions: compile-time type check via satisfies
