@@ -257,6 +257,25 @@ function addNames(
 	return result;
 }
 
+/// Like `highlightOutput`, but each line of the result is complete by itself.
+export function highlightLines(source: string, language: string): string[] {
+	// `renderTokens` doesn't nest elements, so only the innermost is open
+	let open = "";
+	return highlightOutput(source, language)
+		.split("\n")
+		.map((line) => {
+			const start = open;
+			for (const [tag] of line.matchAll(/<span [^>]*>|<\/span>/g)) {
+				open = tag === "</span>" ? "" : tag;
+			}
+			return `${start}${line}${open === "" ? "" : "</span>"}`;
+		});
+}
+
+export function escapeText(text: string): string {
+	return escapeHTML(text);
+}
+
 export function highlightOutput(source: string, language: string): string {
 	const grammar = highlightLanguage(language);
 	try {

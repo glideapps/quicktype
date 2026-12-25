@@ -123,9 +123,18 @@ type NavBarProps = {
 	language: string;
 	output: string | undefined;
 	numberOfOutputFiles: number;
+	/// Undefined when there is nothing to show threads for
+	showThreads?: boolean;
+	onShowThreadsChange(showThreads: boolean): void;
 };
 
-const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
+const NavBar = ({
+	language,
+	output,
+	numberOfOutputFiles,
+	showThreads,
+	onShowThreadsChange,
+}: NavBarProps) => {
 	const [connectOpen, setConnectOpen] = useState(false);
 	const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -145,6 +154,25 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			<ConnectedConversionPicker numberOfOutputFiles={numberOfOutputFiles} />
 			{embedded ? null : (
 				<div className="nav-right">
+					{showThreads === undefined ? null : (
+						<Button
+							icon="threads"
+							iconColor={tints.pink}
+							minimal={true}
+							className={
+								showThreads ? "nav-threads nav-active" : "nav-threads"
+							}
+							aria-pressed={showThreads}
+							aria-label="Threads"
+							title="Show which part of the JSON became which type"
+							onClick={() => {
+								sendEvent("threads", showThreads ? "off" : "on");
+								onShowThreadsChange(!showThreads);
+							}}
+						>
+							Threads
+						</Button>
+					)}
 					<Button
 						icon="plug"
 						iconColor={tints.violet}

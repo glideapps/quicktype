@@ -1,3 +1,4 @@
+import type { Ace } from "ace-builds";
 import classNames from "classnames";
 import download from "downloadjs";
 import { hashCode } from "hashcode";
@@ -14,11 +15,20 @@ import { generateFiles } from "../../generate";
 import {
 	type AsyncSerializedRenderResult,
 	type Files,
+	type Source,
 	SourceType,
 } from "../../quicktype";
 import * as samples from "../../samples";
 import * as signal from "../../signals";
 import * as storage from "../../storage";
+import {
+	canTrace,
+	makeThreadView,
+	type Region,
+	sampleOfNode,
+	type Thread,
+	type ThreadView,
+} from "../../threads";
 import { sendTips } from "../../tips";
 import type {
 	RootState,
@@ -32,6 +42,7 @@ import OutputEditor from "../OutputEditor";
 import SourcePad from "../SourcePad";
 import Toaster, { type ToastProps } from "../Toaster";
 import SplitHandle from "../SplitHandle";
+import ThreadRibbons, { RIBBONS_WIDTH } from "../ThreadRibbons";
 import PaneSwitch, { type Pane } from "../PaneSwitch";
 import { Intent, ProgressBar } from "../../ui";
 import {
@@ -58,6 +69,25 @@ interface AppState {
 	resizing: boolean;
 	/// Which pane is shown in the single-pane (narrow screen) layout.
 	mobilePane: Pane;
+	/// How the types in the output come from the input
+	threads?: Thread[];
+	/// The input that the threads were made for
+	threadSources?: Source[];
+	showThreads: boolean;
+	/// The name of the type whose thread the user picked
+	pickedThread?: string;
+	editor?: Ace.Editor;
+}
+
+/// Remembers the result for the last arguments
+function memoizeLast<A extends unknown[], R>(f: (...args: A) => R) {
+	let last: { args: A; result: R } | undefined;
+	return (...args: A): R => {
+		if (!last?.args.every((arg, i) => arg === args[i])) {
+			last = { args, result: f(...args) };
+		}
+		return last.result;
+	};
 }
 
 interface AppProps {
@@ -84,6 +114,8 @@ const OPTIONS_PANE: PaneSpec = {
 	defaultWidth: 336,
 	minWidth: 240,
 };
+
+const THREADS_STORAGE_KEY = "show threads";
 
 // Keep at least this much room for the output pane when dragging.
 const OUTPUT_MIN_WIDTH = 360;
@@ -137,6 +169,14 @@ class App extends React.Component<AppProps, AppState> {
 	/// Whether the options panel was open when the window became too narrow.
 	optionsHiddenByResize = false;
 	lastWindowWidth = typeof window === "undefined" ? 0 : window.innerWidth;
+
+	sourcePad = React.createRef<SourcePad>();
+	outputEditor = React.createRef<OutputEditor>();
+	/// Picked in the input while the output is on another tab
+	threadToReveal?: number;
+
+	/// Making a new view each time would draw the ribbons again.
+	threadView = memoizeLast(makeThreadView);
 
 	receipt: number | undefined;
 	lastStoreUpdate = Date.now();
@@ -196,6 +236,8 @@ class App extends React.Component<AppProps, AppState> {
 		const seq = ++this.generateSeq;
 		try {
 			const message = this.getGenerateRequest();
+			// Editing changes the sources in place
+			const threadSources = _.cloneDeep(message.sources);
 			this.receipt = message.receipt;
 			this.setState({ rendering: true, generateError: undefined });
 			this.displayProgressToast("Analyzing sample data...");
@@ -206,7 +248,7 @@ class App extends React.Component<AppProps, AppState> {
 			if (seq !== this.generateSeq) {
 				return;
 			}
-			const { result, error } = await generateFiles(message);
+			const { result, error, threads } = await generateFiles(message);
 			if (seq !== this.generateSeq) {
 				return;
 			}
@@ -214,6 +256,8 @@ class App extends React.Component<AppProps, AppState> {
 				receipt: message.receipt,
 				result,
 				error,
+				threads,
+				threadSources,
 			});
 		} catch (error) {
 			if (seq !== this.generateSeq) {
@@ -267,14 +311,101 @@ class App extends React.Component<AppProps, AppState> {
 			optionsWidth: loadPaneWidth(OPTIONS_PANE),
 			resizing: false,
 			mobilePane: "input",
+			showThreads: storage.load<boolean>(THREADS_STORAGE_KEY, true) ?? true,
 		};
 	}
 
 	private setMobilePane = (mobilePane: Pane) => {
 		if (mobilePane !== this.state.mobilePane) {
 			sendEvent("mobile pane", mobilePane);
-			this.setState({ mobilePane });
+			this.setState({ mobilePane }, () => {
+				if (mobilePane === "output" && this.threadToReveal !== undefined) {
+					this.outputEditor.current?.revealThread(this.threadToReveal);
+					this.threadToReveal = undefined;
+				}
+			});
 		}
+	};
+
+	/// The threads to show, if the input has any and the user wants them.
+	private get visibleThreads(): ThreadView | undefined {
+		const { threads, showThreads, pickedThread } = this.state;
+		if (
+			embedded ||
+			!showThreads ||
+			!threads?.length ||
+			!canTrace(this.source.sourceType)
+		) {
+			return undefined;
+		}
+		return this.threadView(threads, this.state.threadSources ?? [], pickedThread);
+	}
+
+	private get ribbonsWidth(): number {
+		return this.visibleThreads === undefined ? 0 : RIBBONS_WIDTH;
+	}
+
+	private setShowThreads = (showThreads: boolean) => {
+		storage.save(THREADS_STORAGE_KEY, showThreads);
+		this.setState({ showThreads });
+	};
+
+	private pickThread(
+		thread: number,
+		where: "input" | "output" | "label",
+		then: () => void = () => {},
+	) {
+		const name = this.state.threads?.[thread]?.name;
+		// Picking it again in the output puts it back
+		const isSame = where === "output" && this.state.pickedThread === name;
+		sendEvent("pick thread", isSame ? "none" : where);
+		this.setState({ pickedThread: isSame ? undefined : name }, then);
+	}
+
+	private pickThreadInInput = (thread: number) => {
+		this.pickThread(thread, "input", () => {
+			if (isNarrowScreen()) this.threadToReveal = thread;
+			else this.outputEditor.current?.revealThread(thread);
+		});
+	};
+
+	private pickThreadInOutput = (thread: number) => {
+		this.pickThread(thread, "output", () => {
+			const { pickedThread, threads } = this.state;
+			if (pickedThread === undefined || isNarrowScreen()) return;
+			const { sources, selectedNode } = this.source;
+			const { source, sample } = sampleOfNode(sources, selectedNode);
+			const regions = threads?.[thread]?.regions.filter(
+				(region) => region.source === source && region.sample === sample,
+			);
+			const { editor } = this.state;
+			if (!regions?.length || editor === undefined) return;
+			if (!regions.some(({ firstRow }) => editor.isRowVisible(firstRow))) {
+				this.sourcePad.current?.showRow(regions[0].firstRow);
+			}
+		});
+	};
+
+	private revealThread = (thread: number) => {
+		this.pickThread(thread, "label", () =>
+			this.outputEditor.current?.revealThread(thread),
+		);
+	};
+
+	/// Shows a part of the JSON on a narrow screen, where it is on another tab.
+	private showRegion = ({ source, sample, firstRow }: Region) => {
+		const { sources } = this.source;
+		if (sources.length > 1 || sources[0].samples.length > 1) {
+			const node =
+				_.sumBy(sources.slice(0, source), (s) => s.samples.length + 1) +
+				sample +
+				1;
+			this.props.store.dispatch(setSourceState({ selectedNode: node }));
+		}
+		sendEvent("show thread in input");
+		this.setState({ mobilePane: "input" }, () => {
+			this.sourcePad.current?.showRow(firstRow);
+		});
 	};
 
 	private hideOptions() {
@@ -291,14 +422,20 @@ class App extends React.Component<AppProps, AppState> {
 		const optionsWidth = this.showOptions ? this.state.optionsWidth : 0;
 		return Math.max(
 			SIDEBAR_PANE.minWidth,
-			window.innerWidth - optionsWidth - OUTPUT_MIN_WIDTH,
+			window.innerWidth -
+				optionsWidth -
+				this.ribbonsWidth -
+				OUTPUT_MIN_WIDTH,
 		);
 	}
 
 	private get optionsMaxWidth(): number {
 		return Math.max(
 			OPTIONS_PANE.minWidth,
-			window.innerWidth - this.state.sidebarWidth - OUTPUT_MIN_WIDTH,
+			window.innerWidth -
+				this.state.sidebarWidth -
+				this.ribbonsWidth -
+				OUTPUT_MIN_WIDTH,
 		);
 	}
 
@@ -390,6 +527,9 @@ class App extends React.Component<AppProps, AppState> {
 		const numberOfOutputFiles =
 			this.state.output === undefined ? 0 : _.size(this.state.output);
 		const showOptions = this.showOptions;
+		const threads = this.visibleThreads;
+		const { sources, selectedNode, sourceType, sample } = this.source;
+		const { language } = this.storeState.optionsPad;
 
 		return (
 			<div
@@ -411,6 +551,10 @@ class App extends React.Component<AppProps, AppState> {
 					language={this.storeState.optionsPad.language}
 					output={output}
 					numberOfOutputFiles={numberOfOutputFiles}
+					showThreads={
+						canTrace(sourceType) ? this.state.showThreads : undefined
+					}
+					onShowThreadsChange={this.setShowThreads}
 				/>
 				<PaneSwitch
 					value={this.state.mobilePane}
@@ -425,7 +569,13 @@ class App extends React.Component<AppProps, AppState> {
 						} as React.CSSProperties
 					}
 				>
-					<SourcePad store={this.props.store} />
+					<SourcePad
+						ref={this.sourcePad}
+						store={this.props.store}
+						threads={threads}
+						onEditorLoad={(editor) => this.setState({ editor })}
+						onPickThread={this.pickThreadInInput}
+					/>
 					<SplitHandle
 						aria-label="Resize input pane"
 						// The open options panel can limit the pane to less than its
@@ -437,7 +587,20 @@ class App extends React.Component<AppProps, AppState> {
 						onChange={this.setSidebarWidth}
 						onDraggingChange={this.setSidebarResizing}
 					/>
+					{threads === undefined ? null : (
+						<ThreadRibbons
+							editor={this.state.editor}
+							view={threads}
+							{...sampleOfNode(sources, selectedNode)}
+							onReveal={this.revealThread}
+						/>
+					)}
 					<OutputEditor
+						ref={this.outputEditor}
+						threads={threads}
+						documentKey={`${language}/${sourceType}/${sample}`}
+						onPickThread={this.pickThreadInOutput}
+						onShowRegion={this.showRegion}
 						store={this.props.store}
 						rendering={this.state.rendering}
 						source={output}
@@ -450,7 +613,7 @@ class App extends React.Component<AppProps, AppState> {
 								this.storeState.optionsPad.language
 							]
 						}
-						sourceType={this.storeState.sourcePad.sourceType}
+						sourceType={sourceType}
 					/>
 					{showOptions ? (
 						<SplitHandle
@@ -581,6 +744,8 @@ class App extends React.Component<AppProps, AppState> {
 		receipt,
 		result,
 		error,
+		threads,
+		threadSources,
 	}: AsyncSerializedRenderResult) {
 		if (this.receipt !== receipt) {
 			return;
@@ -608,7 +773,7 @@ class App extends React.Component<AppProps, AppState> {
 		this.setState({
 			rendering: false,
 			generateError: error?.message,
-			...(result !== undefined ? { output: result } : {}),
+			...(result !== undefined ? { output: result, threads, threadSources } : {}),
 		});
 
 		if (result !== undefined) {

@@ -17,6 +17,14 @@ npm run build:web                        # core + production build into packages
 npm run preview --workspace quicktype-web
 ```
 
+## Threads
+
+The Threads button shows which parts of the JSON became which types, and why.
+`quicktype-core` reports the lines of each type when it runs with `traceTypes`,
+and `src/threads.ts` follows the JSON with those types to find where they come
+from. Wide screens draw ribbons between the panes, narrow ones show the JSON
+under a type's declaration. Pages that embed the app don't show threads.
+
 ## Deployment
 
 Vercel (project `quicktype/app-quicktype-io`) builds this directory using

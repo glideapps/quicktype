@@ -16,7 +16,7 @@ import {
 	type TreeNodeInfo,
 } from "../../ui";
 
-import type { Ace } from "ace-builds";
+import { type Ace, Range } from "ace-builds";
 import { AceEditor } from "./style";
 
 import "ace-builds/src-noconflict/mode-json5";
@@ -39,6 +39,14 @@ import { getPreferredTheme, subscribeTheme, type ColorScheme } from "../../theme
 import { setSourceNodeExpanded, setSourceState } from "../../actions";
 import { isNarrowScreen } from "../../layout";
 import * as signal from "../../signals";
+import {
+	rowRuns,
+	rowsMatch,
+	sampleOfNode,
+	threadClassName,
+	threadRuns,
+	type ThreadView,
+} from "../../threads";
 
 // import * as browser from "bowser";
 const browser = { mobile: false };
@@ -60,6 +68,10 @@ function traverse(
 
 interface Props {
 	store: Store<RootState>;
+	threads?: ThreadView;
+	onEditorLoad(editor: Ace.Editor): void;
+	/// The user clicked a row that belongs to a thread
+	onPickThread(thread: number): void;
 }
 
 interface State {
@@ -115,6 +127,7 @@ class SourcePad extends React.Component<Props, State> {
 	editor?: Ace.Editor;
 	editorResizeObserver?: ResizeObserver;
 	nameEntry!: HTMLInputElement;
+	threadMarkers: number[] = [];
 	/// Whether the next change replaces everything
 	isReplacing = false;
 
@@ -165,6 +178,73 @@ class SourcePad extends React.Component<Props, State> {
 		});
 	}
 
+	componentDidUpdate(prevProps: Props, prevState: State) {
+		if (
+			prevProps.threads !== this.props.threads ||
+			prevState.state !== this.state.state
+		) {
+			this.syncThreadMarkers();
+		}
+	}
+
+	private get selectedPlace() {
+		const { sources, selectedNode } = this.sourceState;
+		return sampleOfNode(sources, selectedNode || 0);
+	}
+
+	/// Colors the rows that threads lead from.
+	private syncThreadMarkers() {
+		const session = this.editor?.getSession();
+		if (session === undefined) {
+			return;
+		}
+		for (const marker of this.threadMarkers) {
+			session.removeMarker(marker);
+		}
+		this.threadMarkers = [];
+
+		const { threads: view } = this.props;
+		if (
+			view === undefined ||
+			!rowsMatch(view, this.selectedPlace, session.getLength())
+		) {
+			return;
+		}
+		const { threads, focus, oneAtATime } = view;
+		const { source, sample } = this.selectedPlace;
+		const add = (thread: number, firstRow: number, lastRow: number) => {
+			const className = `thread-marker ${threadClassName(view, thread)}`;
+			const range = new Range(firstRow, 0, lastRow, 1);
+			this.threadMarkers.push(
+				session.addMarker(range, className, "fullLine", false),
+			);
+		};
+		const runs = rowRuns(threads, source, sample);
+		if (
+			focus !== undefined &&
+			(oneAtATime || !runs.some(({ thread }) => thread === focus))
+		) {
+			for (const run of threadRuns(threads, focus, source, sample)) {
+				add(focus, run.firstRow, run.lastRow);
+			}
+		}
+		for (const { thread, firstRow, lastRow } of runs) {
+			if (oneAtATime && thread === focus) continue;
+			add(thread, firstRow, lastRow);
+		}
+	}
+
+	showRow(row: number) {
+		const editor = this.editor;
+		if (editor === undefined) {
+			return;
+		}
+		editor.resize(true);
+		if (!editor.isRowFullyVisible(row)) {
+			editor.scrollToLine(Math.max(0, row - 3), false, false, () => ({}));
+		}
+	}
+
 	private syncAceTheme() {
 		const editor = this.editor;
 		if (!editor) {
@@ -181,6 +261,11 @@ class SourcePad extends React.Component<Props, State> {
 
 	private onEditorLoad = (editor: Ace.Editor) => {
 		this.editor = editor;
+		this.props.onEditorLoad(editor);
+		editor.container.addEventListener("click", ({ clientX, clientY }) => {
+			const { row } = editor.renderer.screenToTextCoordinates(clientX, clientY);
+			this.pickThreadAt(row);
+		});
 		this.syncAceTheme();
 		editor.renderer.setPadding(12);
 		editor.renderer.setScrollMargin(8, 8, 0, 0);
@@ -218,6 +303,20 @@ class SourcePad extends React.Component<Props, State> {
 		this.unsubscribe();
 		this.unsubscribeTheme?.();
 		this.editorResizeObserver?.disconnect();
+	}
+
+	private pickThreadAt(row: number) {
+		const { threads: view } = this.props;
+		if (view === undefined || this.editor?.selection.isEmpty() === false) {
+			return;
+		}
+		const { source, sample } = this.selectedPlace;
+		const run = rowRuns(view.threads, source, sample).find(
+			({ firstRow, lastRow }) => firstRow <= row && row <= lastRow,
+		);
+		if (run !== undefined && !view.threads[run.thread].isWhole) {
+			this.props.onPickThread(run.thread);
+		}
 	}
 
 	shouldLint(source: string) {
