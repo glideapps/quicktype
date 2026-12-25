@@ -317,6 +317,30 @@ export const FSharpLanguage: Language = {
     sourceFiles: ["src/language/FSharp/index.ts"],
 };
 
+export const LeanLanguage: Language = {
+    name: "lean",
+    base: "test/fixtures/lean",
+    // Compiling checks the proofs. Unfinished proofs are warnings, which are
+    // errors here, and `CheckProofs.lean` makes sure that nothing was assumed.
+    compileCommand:
+        "lean -DwarningAsError=true -DautoImplicit=false -o TopLevel.olean TopLevel.lean && LEAN_PATH=. lean CheckProofs.lean",
+    runCommand(sample: string) {
+        return `LEAN_PATH=. lean --run main.lean "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: ["keywords.json", "nst-test-suite.json"],
+    allowMissingNull: true,
+    features: ["enum", "union", "no-defaults", "strict-optional", "integer"],
+    output: "TopLevel.lean",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Lean/index.ts"],
+};
+
 export const JavaLanguage: Language = {
     name: "java",
     base: "test/fixtures/java",

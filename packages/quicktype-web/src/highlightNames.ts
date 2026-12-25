@@ -288,6 +288,25 @@ const languages: Record<string, LanguageNames> = {
 		field: [String.raw`(?<=\b(?:val|var) )${name}(?=:| =)`],
 		enumBody: /\benum class \w+\s*(?:\([^)]*\)\s*)?\{([^;}]*)[;}]/g,
 	},
+	lean: {
+		plain: [String.raw`(?<=^(?:import|namespace|open|end)\b.*)\w+`],
+		// `name : String` in a structure
+		field: [String.raw`(?<=^[ \t]+)(?:${name}|«[^»\n]+»)(?= : )`],
+		library: [
+			words(
+				`Array BEq Bool Except Int Json JsonNumber List Nat Option Repr SizeOf String Unit`,
+			),
+		],
+		// The constructors of enums and unions
+		constant: [String.raw`(?<=^[ \t]+\| )(?:${name}|«[^»\n]+»)(?= \(x : |$)`],
+		function: [
+			String.raw`(?<=\b(?:def|theorem|abbrev) (?:(?:\w|[«»])+\.)?)[a-z][\w?']*(?= )`,
+			String.raw`(?<=\b(?:Codec|JsonCodec|NotNull)\.)[a-z][\w?']*`,
+			words("toJson fromJson roundTrip notNull"),
+		],
+		type: [typeName, String.raw`«[A-Z][^»\n]*»`],
+		member: [member],
+	},
 	objectivec: {
 		library: [
 			words("NSObject BOOL"),

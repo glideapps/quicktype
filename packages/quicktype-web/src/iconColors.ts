@@ -35,6 +35,7 @@ export const languageColors: Record<string, IconColor> = {
 	javascript: ["#a88f00", "#f7df1e"],
 	"javascript-prop-types": ["#0891b2", "#61dafb"],
 	kotlin: ["#7f52ff", "#a585ff"],
+	lean: tints.blue,
 	lua: ["#000080", "#8c9eff"],
 	objc: tints.blue,
 	php: ["#777bb4", "#9b9fd6"],

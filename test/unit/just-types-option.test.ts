@@ -110,6 +110,23 @@ end
 `);
     });
 
+    test("Lean: plain structures, no conversions or proofs", async () => {
+        const output = await linesFor("lean", { "just-types": true });
+        expect(output).toBe(`import Lean.Data.Json
+
+namespace QuickType
+
+open Lean (Json JsonNumber)
+
+structure Person where
+  name : String
+  age : Int
+  deriving BEq, Repr
+
+end QuickType
+`);
+    });
+
     test("Kotlin: plain data classes, no Klaxon", async () => {
         const output = await linesFor("kotlin", { "just-types": true });
         expect(output).toContain("data class Person");

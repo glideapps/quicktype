@@ -1,10 +1,10 @@
 {
   "type": "object",
-  "description": "Comment delimiters:\n*/\n/*\n{-\n-}\n\"\"\"\n</summary> & <br>\n}\r}\u0085}\u2028}\u2029}",
+  "description": "Comment delimiters:\n*/\n/*\n{-\n-}\n/-\n-/\n\"\"\"\n</summary> & <br>\n}\r}\u0085}\u2028}\u2029}",
   "properties": {
     "value": {
       "type": "string",
-      "description": "Property delimiters:\n*/\n/*\n{-\n-}\n\"\"\"\n</summary> & <br>\n}\r}\u0085}\u2028}\u2029}"
+      "description": "Property delimiters:\n*/\n/*\n{-\n-}\n/-\n-/\n\"\"\"\n</summary> & <br>\n}\r}\u0085}\u2028}\u2029}"
     },
     "trailingBackslash": {
       "type": "string",
