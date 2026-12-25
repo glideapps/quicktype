@@ -1,6 +1,6 @@
 {
-    "value": "single ' quote",
-    "values": [
+    "escapedText": "single ' quote",
+    "escapedTexts": [
         "plain",
         "single ' quote",
         "double \" quote",
@@ -11,5 +11,5 @@
         "dollar ${missingFunction()} $missing",
         "paren \\(missingFunction())"
     ],
-    "either": { "key #{missing_function()}": "value" }
+    "quotedOrFlag": { "key #{missing_function()}": "escapedText" }
 }

@@ -2,18 +2,18 @@
     "$schema": "http://json-schema.org/draft-06/schema#",
     "type": "object",
     "properties": {
-        "value": { "$ref": "#/definitions/Value" },
-        "values": {
+        "escapedText": { "$ref": "#/definitions/EscapedText" },
+        "escapedTexts": {
             "type": "array",
-            "items": { "$ref": "#/definitions/Value" }
+            "items": { "$ref": "#/definitions/EscapedText" }
         },
-        "either": {
-            "oneOf": [{ "$ref": "#/definitions/Quoted" }, { "type": "boolean" }]
+        "quotedOrFlag": {
+            "oneOf": [{ "$ref": "#/definitions/QuotedKey" }, { "type": "boolean" }]
         }
     },
-    "required": ["value", "values", "either"],
+    "required": ["escapedText", "escapedTexts", "quotedOrFlag"],
     "definitions": {
-        "Value": {
+        "EscapedText": {
             "type": "string",
             "enum": [
                 "plain",
@@ -27,7 +27,7 @@
                 "paren \\(missingFunction())"
             ]
         },
-        "Quoted": {
+        "QuotedKey": {
             "type": "object",
             "properties": {
                 "key #{missing_function()}": { "type": "string" }
