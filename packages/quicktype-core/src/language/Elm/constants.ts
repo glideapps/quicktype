@@ -27,6 +27,8 @@ export const forbiddenNames = [
     "List",
     "Dict",
     "Maybe",
+    "Just",
+    "Nothing",
     "makeNullableEncoder",
     "optionalField",
     // Parameter names used in generated functions.  Elm 0.19 does not
