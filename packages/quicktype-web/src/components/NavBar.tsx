@@ -11,6 +11,7 @@ import * as analytics from "../analytics";
 import type { RootState } from "../types";
 import { setLanguage, setLayout, setSourceState } from "../actions";
 import { languageOptions } from "../languageOptions";
+import { sourceTypeIcon } from "../menuIcons";
 import { type SourceType, sourceTypes } from "../quicktype";
 import { samplesForSourceType } from "../samples";
 import * as selector from "../selectors";
@@ -78,7 +79,11 @@ const ConnectedOptionsToggle = connect(
 	}),
 )(OptionsToggle);
 
-const sourceTypeOptions = sourceTypes.map((t) => ({ value: t, label: t }));
+const sourceTypeOptions = sourceTypes.map((t) => ({
+	value: t,
+	label: t,
+	icon: sourceTypeIcon(t),
+}));
 
 type ConversionPickerProps = {
 	sourceType: SourceType;

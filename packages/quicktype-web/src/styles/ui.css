@@ -197,6 +197,9 @@
 }
 
 .qt-select-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	padding: 5px 8px;
 	border-radius: var(--radius-sm);
 	font-size: 14px;
@@ -210,6 +213,17 @@
 
 .qt-select-item[data-state="checked"] {
 	font-weight: 500;
+}
+
+.qt-select-item-icon {
+	display: flex;
+	flex: 0 0 auto;
+	color: var(--color-muted);
+}
+
+.qt-select-item[data-highlighted] .qt-select-item-icon,
+.qt-select-item[data-state="checked"] .qt-select-item-icon {
+	color: inherit;
 }
 
 .qt-select-separator {
