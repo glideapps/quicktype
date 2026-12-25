@@ -253,7 +253,7 @@ export const FSharpLanguage: Language = {
     },
     diffViaSchema: true,
     // These only differ in names.
-    skipDiffViaSchema: ["34702.json", "e8b04.json"],
+    skipDiffViaSchema: [],
     allowMissingNull: true,
     features: [
         "discriminated-union",
@@ -269,7 +269,6 @@ export const FSharpLanguage: Language = {
     output: "QuickType.fs",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     // Optional properties accept `null`, because both are `None`.
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
