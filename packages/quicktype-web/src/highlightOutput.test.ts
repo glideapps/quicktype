@@ -1,3 +1,10 @@
+import {
+	defaultTargetLanguages,
+	InputData,
+	jsonInputForTargetLanguage,
+	type LanguageName,
+	quicktype,
+} from "quicktype-core";
 import { describe, expect, it } from "vitest";
 
 import { highlightLanguage, highlightOutput } from "./highlightOutput";
@@ -90,5 +97,121 @@ describe("Protobuf highlighting", () => {
 		);
 		expect(html).toContain('<span class="hljs-title class_">Person</span>');
 		expect(html).toContain('<span class="hljs-type">string</span>');
+	});
+});
+
+describe("generated code", () => {
+	const person = {
+		id: 1,
+		"first-name": "Ada",
+		kind: "cat",
+		weight: 4.5,
+		born: "2020-01-01T00:00:00Z",
+		home: { city: "Rome", floors: [1, 2] },
+		food: [1, "fish", { grams: 20 }],
+	};
+	const sample = JSON.stringify([
+		person,
+		...Array.from({ length: 12 }, (_, i) => ({
+			...person,
+			kind: i % 2 === 0 ? "dog" : "cat",
+			"nick-name": `Nick ${i}`,
+		})),
+	]);
+
+	async function generate(lang: LanguageName): Promise<string> {
+		const input = jsonInputForTargetLanguage(lang);
+		await input.addSource({ name: "Person", samples: [sample] });
+		const inputData = new InputData();
+		inputData.addInput(input);
+		const { lines } = await quicktype({ inputData, lang });
+		return lines.join("\n");
+	}
+
+	function decode(html: string): string {
+		return html
+			.replace(/<[^>]*>/g, "")
+			.replaceAll("&lt;", "<")
+			.replaceAll("&gt;", ">")
+			.replaceAll("&quot;", '"')
+			.replaceAll("&#x27;", "'")
+			.replaceAll("&amp;", "&");
+	}
+
+	/** The scopes that each occurrence of a word has */
+	function scopesOf(html: string, word: string): string[] {
+		const pattern = new RegExp(
+			`(?:<span class="hljs-([^"]*)">)?(?<!\\w)[\`$]?${word}\`?(?!\\w)(?:</span>)?`,
+			"g",
+		);
+		return [...html.matchAll(pattern)].map((match) => match[1] ?? "plain");
+	}
+
+	const languages = defaultTargetLanguages.map((l) => l.name as LanguageName);
+
+	it.each(languages)("has colors for types and properties in %s", async (lang) => {
+		expect(highlightLanguage(lang)).not.toBe("plaintext");
+
+		const source = await generate(lang);
+		const html = highlightOutput(source, lang);
+		// Highlighting must not change the code.
+		expect(decode(html)).toBe(source);
+
+		if (lang === "schema") return;
+		const code = html.replace(/<span class="hljs-(?:comment|string)">[\s\S]*?<\/span>/g,
+			"",
+		);
+		const home = lang === "objc" ? "QTHome" : "Home";
+		const homeScopes =
+			lang === "javascript" || lang === "javascript-prop-types"
+				? []
+				: scopesOf(code, home);
+		expect(homeScopes).not.toContain("plain");
+		if (!lang.startsWith("javascript")) {
+			expect(homeScopes).toContain("title class_");
+		}
+		// In these, the names of properties are strings.
+		if (/^(?:javascript|typescript-)/.test(lang)) return;
+		const cityScopes = ["city", "City", "cityHome"].flatMap((word) =>
+			scopesOf(code, word),
+		);
+		expect(cityScopes).toContain(lang === "php" ? "variable" : "attr");
+	});
+
+	it("knows the language of C", async () => {
+		const html = highlightOutput(await generate("cjson"), "cjson");
+		expect(html).toContain(
+			'<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Home</span>',
+		);
+		expect(html).toContain(
+			'<span class="hljs-title function_">cJSON_ParsePerson</span>',
+		);
+	});
+
+	it("does not lose its place at a union in Ruby", () => {
+		const html = highlightOutput(
+			'Double = Strict::Float | Strict::Integer\nputs "a"',
+			"ruby",
+		);
+		expect(html).toContain('<span class="hljs-string">&quot;a&quot;</span>');
+	});
+
+	it("keeps properties that are named like keywords apart from keywords", () => {
+		const html = highlightOutput(
+			"class Pet {\n    final DateTime when;\n}",
+			"dart",
+		);
+		expect(html).toContain('<span class="hljs-attr">when</span>');
+	});
+
+	it("does not look for names in comments and strings", () => {
+		const html = highlightOutput(
+			'// The Home type\ntype Home struct {\n\tCity string `json:"Home"`\n}',
+			"go",
+		);
+		expect(html).toContain(
+			'<span class="hljs-comment">// The Home type</span>',
+		);
+		expect(html).toContain('<span class="hljs-string">`json:&quot;Home&quot;`</span>');
 	});
 });
