@@ -23,6 +23,8 @@ export type GenerateRequest = {
 export type OptionsPadState = {
 	language: LanguageName;
 	options: Record<string, LanguageOptions>; // should be LanguageName as key
+	/// Whether to show which part of the JSON became which type. Off by default.
+	showThreads?: boolean;
 };
 
 export type LanguageOptions = InferenceFlags & {

@@ -73,7 +73,6 @@ interface AppState {
 	threads?: Thread[];
 	/// The input that the threads were made for
 	threadSources?: Source[];
-	showThreads: boolean;
 	/// The name of the type whose thread the user picked
 	pickedThread?: string;
 	editor?: Ace.Editor;
@@ -114,8 +113,6 @@ const OPTIONS_PANE: PaneSpec = {
 	defaultWidth: 336,
 	minWidth: 240,
 };
-
-const THREADS_STORAGE_KEY = "show threads";
 
 // Keep at least this much room for the output pane when dragging.
 const OUTPUT_MIN_WIDTH = 360;
@@ -311,7 +308,6 @@ class App extends React.Component<AppProps, AppState> {
 			optionsWidth: loadPaneWidth(OPTIONS_PANE),
 			resizing: false,
 			mobilePane: "input",
-			showThreads: storage.load<boolean>(THREADS_STORAGE_KEY, true) ?? true,
 		};
 	}
 
@@ -327,15 +323,18 @@ class App extends React.Component<AppProps, AppState> {
 		}
 	};
 
+	private get wantsThreads(): boolean {
+		return (
+			!embedded &&
+			this.storeState.optionsPad.showThreads === true &&
+			canTrace(this.source.sourceType)
+		);
+	}
+
 	/// The threads to show, if the input has any and the user wants them.
 	private get visibleThreads(): ThreadView | undefined {
-		const { threads, showThreads, pickedThread } = this.state;
-		if (
-			embedded ||
-			!showThreads ||
-			!threads?.length ||
-			!canTrace(this.source.sourceType)
-		) {
+		const { threads, pickedThread } = this.state;
+		if (!this.wantsThreads || !threads?.length) {
 			return undefined;
 		}
 		return this.threadView(threads, this.state.threadSources ?? [], pickedThread);
@@ -344,11 +343,6 @@ class App extends React.Component<AppProps, AppState> {
 	private get ribbonsWidth(): number {
 		return this.visibleThreads === undefined ? 0 : RIBBONS_WIDTH;
 	}
-
-	private setShowThreads = (showThreads: boolean) => {
-		storage.save(THREADS_STORAGE_KEY, showThreads);
-		this.setState({ showThreads });
-	};
 
 	private pickThread(
 		thread: number,
@@ -551,10 +545,6 @@ class App extends React.Component<AppProps, AppState> {
 					language={this.storeState.optionsPad.language}
 					output={output}
 					numberOfOutputFiles={numberOfOutputFiles}
-					showThreads={
-						canTrace(sourceType) ? this.state.showThreads : undefined
-					}
-					onShowThreadsChange={this.setShowThreads}
 				/>
 				<PaneSwitch
 					value={this.state.mobilePane}
@@ -689,6 +679,8 @@ class App extends React.Component<AppProps, AppState> {
 			...languageOptions,
 			leadingComments: sourcePad.leadingComments,
 			fixedTopLevels: sourcePad.sourceType === SourceType.Postman,
+			// Left out otherwise, because it takes time for large JSON
+			...(this.wantsThreads ? { traceTypes: true } : {}),
 		};
 		const sourceType = this.source.sourceType;
 		const sources = this.source.sources;

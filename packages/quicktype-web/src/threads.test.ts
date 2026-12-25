@@ -4,6 +4,7 @@ import { generateFiles } from "./generate";
 import { highlightLines, highlightOutput } from "./highlightOutput";
 import { type Source, SourceType } from "./quicktype";
 import {
+	canTrace,
 	excerpt,
 	makeThreadView,
 	rowRuns,
@@ -42,7 +43,7 @@ async function trace(
 	lang = "typescript",
 ): Promise<{ threads: Thread[]; lines: string[] }> {
 	const { result, error, threads } = await generateFiles({
-		options: { lang },
+		options: { lang, traceTypes: true },
 		sourceType,
 		sources,
 	} as Parameters<typeof generateFiles>[0]);
@@ -104,12 +105,19 @@ describe("threads", () => {
 		]);
 	});
 
-	it("need JSON", async () => {
-		const { threads } = await trace(
-			[makeSource('{ "type": "object", "title": "Band" }')],
-			SourceType.Schema,
-		);
-		expect(threads).toEqual([]);
+	it("need JSON", () => {
+		expect(canTrace(SourceType.JSON)).toBe(true);
+		expect(canTrace(SourceType.Schema)).toBe(false);
+	});
+
+	it("are only made when asked for", async () => {
+		const { threads } = await generateFiles({
+			options: { lang: "typescript" },
+			sourceType: SourceType.JSON,
+			sources: [makeSource(band)],
+			receipt: 0,
+		});
+		expect(threads).toBeUndefined();
 	});
 
 	it("give the rows of an object inside another to the inner one", async () => {

@@ -33,8 +33,8 @@ function widthOf(line: string): number {
 }
 
 /// Adds the reasons to the lines of a thread. The column they go in is only
-/// used where there is room. Otherwise there is a button after the type's name, and
-/// show the reasons under the declaration.
+/// used where there is room. Otherwise there is a button after the type's name,
+/// and the reasons go under the declaration.
 function addNotes(
 	html: string[],
 	lines: readonly string[],

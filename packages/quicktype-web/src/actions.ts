@@ -11,6 +11,7 @@ export enum ActionType {
 	SetLanguage = "SET_LANGUAGE",
 	SetLanguageOption = "SET_LANGUAGE_OPTION",
 	SetInferenceFlags = "SET_INFERENCE_OPTION",
+	SetShowThreads = "SET_SHOW_THREADS",
 	SetSourceNodeExpanded = "SET_SOURCE_NODE_EXPANDED",
 	SetSourceNodeSelected = "SET_SOURCE_NODE_SELECTED",
 	SetSourceState = "SET_SOURCE_STATE",
@@ -32,6 +33,10 @@ export function setLanguageOptions(
 
 export function setInferenceFlags(flags: Partial<InferenceFlags>) {
 	return { type: ActionType.SetInferenceFlags, payload: flags };
+}
+
+export function setShowThreads(showThreads: boolean) {
+	return { type: ActionType.SetShowThreads, payload: showThreads };
 }
 
 export type SetSourceNodeExpandedPayload = { id: number; expanded: boolean };

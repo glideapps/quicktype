@@ -9,7 +9,7 @@ import {
 	type RenderError,
 	makeTypeSources,
 } from "./quicktype";
-import { canTrace, type Thread, traceThreads } from "./threads";
+import { type Thread, traceThreads } from "./threads";
 import type { GenerateRequest } from "./types";
 
 function makeRenderError(error: unknown): RenderError {
@@ -44,7 +44,6 @@ export async function generateFiles({
 
 		const filemap = await quicktypeMultiFile({
 			...options,
-			traceTypes: canTrace(sourceType),
 			inputData: await makeTypeSources(sourceType, sources, options.lang),
 		});
 
