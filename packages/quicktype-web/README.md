@@ -24,6 +24,10 @@ Vercel (project `quicktype/app-quicktype-io`) builds this directory using
 unreleased `quicktype-core` changes. Pull requests get a preview deployment;
 those from forks need a Vercel team member to authorize them.
 
+Before authorizing a fork's preview, read the whole diff, including
+`package.json`, the lockfile, `vercel.json` and build scripts. The build runs
+that code. `.github/CODEOWNERS` lists who reviews changes before they ship.
+
 If a deployment is blocked because the git author needs access, add the author
 to the `quicktype` Vercel team, then redeploy.
 

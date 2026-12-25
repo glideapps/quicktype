@@ -1,0 +1,7 @@
+# Merging to `master` deploys the websites, and they bundle the libraries in
+# this repository, so almost any change can reach production. Every path
+# therefore needs a review from one of these owners.
+#
+# This only blocks merging while branch protection on `master` has "Require
+# review from Code Owners" turned on.
+* @dvdsgl @schani
