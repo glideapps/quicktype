@@ -56,16 +56,15 @@ const OptionsToggle = ({
 		minimal={true}
 		icon="sliders"
 		aria-label="Options"
+		title="Options"
 		tabIndex={0}
 		aria-pressed={displayOptions}
-		className={displayOptions ? "nav-active" : undefined}
+		className={displayOptions ? "nav-icon nav-active" : "nav-icon"}
 		onClick={() => {
 			sendEvent(`options`, !displayOptions ? "on" : "off");
 			setDisplayOptions(!displayOptions);
 		}}
-	>
-		Options
-	</Button>
+	/>
 );
 
 const ConnectedOptionsToggle = connect(
