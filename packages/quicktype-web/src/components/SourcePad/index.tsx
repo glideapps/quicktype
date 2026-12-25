@@ -691,21 +691,19 @@ class SourcePad extends React.Component<Props, State> {
 				})}
 			>
 				<div className="controls">
-					<label className="qt-label top-level">
-						Name
-						<input
-							ref={(r) => {
-								this.nameEntry = r as HTMLInputElement;
-							}}
-							className="qt-input"
-							type="text"
-							placeholder="Name"
-							readOnly={embedded}
-							value={this.selectedName}
-							onChange={(e) => (this.selectedName = e.target.value)}
-							dir="auto"
-						/>
-					</label>
+					<input
+						ref={(r) => {
+							this.nameEntry = r as HTMLInputElement;
+						}}
+						className="qt-input top-level"
+						type="text"
+						aria-label="Name"
+						placeholder="Name"
+						readOnly={embedded}
+						value={this.selectedName}
+						onChange={(e) => (this.selectedName = e.target.value)}
+						dir="auto"
+					/>
 					<Popover
 						align={browser.mobile ? "start" : "end"}
 						content={
