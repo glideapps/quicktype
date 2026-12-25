@@ -2,6 +2,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import classNames from "classnames";
 import type { ReactNode } from "react";
 
+import type { IconColor } from "../iconColors";
 import { Icon, type IconName } from "./icons";
 
 export function Menu({
@@ -18,11 +19,13 @@ export function Menu({
 export function MenuItem({
 	text,
 	icon,
+	iconColor,
 	disabled,
 	onClick,
 }: {
 	text: ReactNode;
 	icon?: IconName;
+	iconColor?: IconColor;
 	disabled?: boolean;
 	onClick?: () => void;
 }) {
@@ -32,7 +35,7 @@ export function MenuItem({
 	return (
 		<PopoverPrimitive.Close asChild>
 			<button type="button" className="qt-menu-item" onClick={onClick}>
-				<Icon icon={icon} size={14} />
+				<Icon icon={icon} size={14} color={iconColor} />
 				{text}
 			</button>
 		</PopoverPrimitive.Close>

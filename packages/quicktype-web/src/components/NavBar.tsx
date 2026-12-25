@@ -10,6 +10,7 @@ import { Button, Select } from "../ui";
 import * as analytics from "../analytics";
 import type { RootState } from "../types";
 import { setLanguage, setLayout, setSourceState } from "../actions";
+import { tints } from "../iconColors";
 import { languageOptions } from "../languageOptions";
 import { sourceTypeIcon } from "../menuIcons";
 import { type SourceType, sourceTypes } from "../quicktype";
@@ -55,6 +56,7 @@ const OptionsToggle = ({
 	<Button
 		minimal={true}
 		icon="sliders"
+		iconColor={tints.pink}
 		aria-label="Options"
 		title="Options"
 		tabIndex={0}
@@ -174,6 +176,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 				<div className="nav-right">
 					<Button
 						icon="plug"
+						iconColor={tints.violet}
 						minimal={true}
 						className="no-mobile nav-connect"
 						title="Connect your agent"
@@ -190,6 +193,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 					/>
 					<Button
 						icon="share"
+						iconColor={tints.orange}
 						minimal={true}
 						className="no-mobile nav-icon"
 						aria-label="Share"
@@ -208,6 +212,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 					/>
 					<Button
 						icon="info-sign"
+						iconColor={tints.amber}
 						minimal={true}
 						className="nav-icon"
 						aria-label="About"

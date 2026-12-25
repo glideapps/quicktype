@@ -4,6 +4,7 @@ import { connect } from "react-redux";
 import { Button } from "../ui";
 
 import * as analytics from "../analytics";
+import { tints } from "../iconColors";
 import type { SourceType } from "../quicktype";
 import * as selector from "../selectors";
 import * as signal from "../signals";
@@ -30,6 +31,7 @@ const DownloadButton = ({ sourceType, minimal, onClick }: ActionProps) => (
 		className={actionClassName(minimal)}
 		minimal={minimal}
 		icon="download"
+		iconColor={minimal ? tints.blue : undefined}
 		onClick={() => onClick(sourceType)}
 	>
 		Download Code
@@ -53,6 +55,7 @@ const CopyButton = ({ sourceType, minimal, onClick }: ActionProps) => (
 		className={actionClassName(minimal)}
 		minimal={minimal}
 		icon="copy"
+		iconColor={minimal ? tints.blue : undefined}
 		onClick={() => onClick(sourceType)}
 	>
 		Copy Code

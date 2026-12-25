@@ -1,12 +1,14 @@
 import classNames from "classnames";
 import type { ReactNode } from "react";
 
+import type { IconColor } from "../iconColors";
 import { Icon, type IconName } from "./icons";
 
 export type TreeNodeInfo = {
 	id: string | number;
 	label: ReactNode;
 	icon?: IconName;
+	iconColor?: IconColor;
 	isSelected?: boolean;
 	isExpanded?: boolean;
 	hasCaret?: boolean;
@@ -89,7 +91,7 @@ function TreeNode({
 					className="qt-tree-label"
 					onClick={() => onNodeClick?.(node)}
 				>
-					<Icon icon={node.icon} size={14} />
+					<Icon icon={node.icon} size={14} color={node.iconColor} />
 					<span>{node.label}</span>
 				</button>
 			</div>

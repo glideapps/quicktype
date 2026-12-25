@@ -1,5 +1,6 @@
 import { Menu, MenuItem } from "../ui";
 
+import { sourceTypeColors } from "../iconColors";
 import { samples, samplesForSourceType } from "../samples";
 import type { SourceType } from "../quicktype";
 
@@ -17,6 +18,7 @@ export default function SampleMenu({ onPickSample }: Props) {
 						{(samplesForSourceType(sourceType) || []).map((sample) => (
 							<MenuItem
 								icon="document"
+								iconColor={sourceTypeColors[sourceType]}
 								key={sample}
 								onClick={() => onPickSample(sample, sourceType)}
 								text={sample}
