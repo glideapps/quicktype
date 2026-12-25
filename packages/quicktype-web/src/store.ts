@@ -38,6 +38,9 @@ function loadState(): RootState | undefined {
 		if (typeof state !== "object" || state === null) {
 			return undefined;
 		}
+		// Every visit starts with the default layout. Otherwise the options
+		// panel, once hidden, would stay hidden.
+		delete state.layout;
 		// Migrate language names persisted by older versions of the app
 		// (display names like "C#"), which languageNamed() now rejects.
 		const optionsPad = migrateOptionsPadState(state.optionsPad);

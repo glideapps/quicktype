@@ -9,7 +9,7 @@ import { Button, Select } from "../ui";
 
 import * as analytics from "../analytics";
 import type { RootState } from "../types";
-import { setLanguage, setLayout, setSourceState } from "../actions";
+import { setLanguage, setSourceState } from "../actions";
 import { tints } from "../iconColors";
 import { languageOptions } from "../languageOptions";
 import { sourceTypeIcon } from "../menuIcons";
@@ -18,6 +18,7 @@ import { samplesForSourceType } from "../samples";
 import * as selector from "../selectors";
 import { composeTweet } from "../twitter";
 import { defined } from "../util";
+import OptionsButton from "./OptionsButton";
 import OutputActionButton from "./OutputActionButton";
 import AboutDialog from "./AboutDialog";
 import ConnectAgentDialog from "./ConnectAgentDialog";
@@ -44,42 +45,6 @@ function openLink(link: Hyperlink, target: "blank" | "self" = "blank") {
 	window.open(link, "_" + target);
 }
 
-type OptionsToggleProps = {
-	displayOptions: boolean;
-	setDisplayOptions(displayOptions: boolean): void;
-};
-
-const OptionsToggle = ({
-	displayOptions,
-	setDisplayOptions,
-}: OptionsToggleProps) => (
-	<Button
-		minimal={true}
-		icon="sliders"
-		iconColor={tints.pink}
-		aria-label="Options"
-		title="Options"
-		tabIndex={0}
-		aria-pressed={displayOptions}
-		className={displayOptions ? "nav-icon nav-active" : "nav-icon"}
-		onClick={() => {
-			sendEvent(`options`, !displayOptions ? "on" : "off");
-			setDisplayOptions(!displayOptions);
-		}}
-	/>
-);
-
-const ConnectedOptionsToggle = connect(
-	(state: RootState) => ({
-		displayOptions: selector.displayOptions(state),
-	}),
-	(dispatch) => ({
-		setDisplayOptions(displayOptions: boolean) {
-			dispatch(setLayout({ displayOptions }));
-		},
-	}),
-)(OptionsToggle);
-
 const sourceTypeOptions = sourceTypes.map((t) => ({
 	value: t,
 	label: t,
@@ -95,7 +60,7 @@ type ConversionPickerProps = {
 };
 
 /// "JSON to Swift" — the two dropdowns that define the conversion, with the
-/// copy/download action right after them.
+/// language's options right after them.
 const ConversionPicker = ({
 	sourceType,
 	language,
@@ -119,10 +84,16 @@ const ConversionPicker = ({
 			onValueChange={(value) => setLanguage(value as LanguageName)}
 			options={languageOptions}
 		/>
-		<OutputActionButton
-			numberOfOutputFiles={numberOfOutputFiles}
-			minimal={true}
-		/>
+		{/* The button floating over the output copies or downloads the code.
+		    Embedded pages don't have that button, or the options. */}
+		{embedded ? (
+			<OutputActionButton
+				numberOfOutputFiles={numberOfOutputFiles}
+				minimal={true}
+			/>
+		) : (
+			<OptionsButton />
+		)}
 	</div>
 );
 
@@ -205,7 +176,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 					<Button
 						icon="github"
 						minimal={true}
-						className="nav-icon"
+						className="no-mobile nav-icon"
 						aria-label="GitHub"
 						title="GitHub"
 						onClick={() => openLink(Hyperlink.GitHub, "blank")}
@@ -223,7 +194,6 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 						}}
 					/>
 					<AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
-					<ConnectedOptionsToggle />
 				</div>
 			)}
 		</nav>

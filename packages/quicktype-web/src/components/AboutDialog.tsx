@@ -105,6 +105,7 @@ export default function AboutDialog({
 				))}
 			</ul>
 			<footer className="about-footer">
+				<Link href={REPO_URL}>GitHub</Link>
 				<Link href={`${REPO_URL}/releases`}>Release notes</Link>
 				<Link href={`${REPO_URL}/issues/new`}>Report an issue</Link>
 				<Link href="/privacy/">Privacy</Link>

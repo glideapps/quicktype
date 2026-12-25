@@ -2,10 +2,11 @@ import type { AnyAction } from "redux";
 
 import type { LayoutState } from "../types";
 import { ActionType, type SetLayoutPayload } from "../actions";
+import { optionsPanelFits } from "../layout";
 import { defaults } from "lodash";
 
 const defaultState: LayoutState = {
-	displayOptions: true,
+	displayOptions: optionsPanelFits(),
 };
 
 export default function layout(
