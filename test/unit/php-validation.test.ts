@@ -70,7 +70,7 @@ describe("PHP property validation", () => {
         }
 
         expect(validationMethod(php, "Integers")).toContain(
-            "if (!is_integer($value_v))",
+            "if (!is_int($value_v))",
         );
         expect(validationMethod(php, "ScalarUnion")).toContain(
             "if (is_int($value))",

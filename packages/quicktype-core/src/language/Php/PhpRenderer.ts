@@ -1086,7 +1086,7 @@ export class PhpRenderer extends ConvenienceRenderer {
                 if (!skipPrimitiveTypeCheck) is("is_bool");
             },
             (integerType) => {
-                if (!skipPrimitiveTypeCheck) is("is_integer");
+                if (!skipPrimitiveTypeCheck) is("is_int");
                 validateRange(integerType);
             },
             (doubleType) => {
