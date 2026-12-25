@@ -1,6 +1,7 @@
 import { quicktypeMultiFile, type QuickTypeError } from "quicktype-core";
 
 import {
+	type BrowserSchemaStore,
 	type Files,
 	type RenderError,
 	makeTypeSources,
@@ -23,11 +24,10 @@ function makeRenderError(error: unknown): RenderError {
 	};
 }
 
-export async function generateFiles({
-	options,
-	sourceType,
-	sources,
-}: GenerateRequest): Promise<{ result?: Files; error?: RenderError }> {
+export async function generateFiles(
+	{ options, sourceType, sources }: GenerateRequest,
+	schemaStore?: BrowserSchemaStore,
+): Promise<{ result?: Files; error?: RenderError }> {
 	try {
 		if (typeof options.lang !== "string") {
 			throw new Error("Target language must be a string");
@@ -35,7 +35,12 @@ export async function generateFiles({
 
 		const filemap = await quicktypeMultiFile({
 			...options,
-			inputData: await makeTypeSources(sourceType, sources, options.lang),
+			inputData: await makeTypeSources(
+				sourceType,
+				sources,
+				options.lang,
+				schemaStore,
+			),
 		});
 
 		const result: Files = {};

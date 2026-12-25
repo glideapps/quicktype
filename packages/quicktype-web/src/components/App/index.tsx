@@ -16,6 +16,11 @@ import {
 	type Files,
 	SourceType,
 } from "../../quicktype";
+import {
+	findUnusedOptions,
+	neverUsedOptions,
+	UnusedOptionsContext,
+} from "../../optionEffects";
 import * as samples from "../../samples";
 import * as signal from "../../signals";
 import * as storage from "../../storage";
@@ -58,11 +63,18 @@ interface AppState {
 	resizing: boolean;
 	/// Which pane is shown in the single-pane (narrow screen) layout.
 	mobilePane: Pane;
+	/// The options that wouldn't change the output
+	unusedOptions: ReadonlySet<string>;
 }
 
 interface AppProps {
 	store: Store<RootState>;
 }
+
+// Time for clicks and typing between trying options
+const OPTION_TRIAL_PAUSE = 30;
+// Don't try options at all if the code takes this long to generate
+const MAX_GENERATE_TIME_FOR_TRIALS = 1000;
 
 const PROGRESS_TOAST_WAIT = 700;
 const PROGRESS_TOAST_MIN_DURATION = 1200;
@@ -196,6 +208,8 @@ class App extends React.Component<AppProps, AppState> {
 		const seq = ++this.generateSeq;
 		try {
 			const message = this.getGenerateRequest();
+			// Editing changes the sources in place
+			const sources = _.cloneDeep(message.sources);
 			this.receipt = message.receipt;
 			this.setState({ rendering: true, generateError: undefined });
 			this.displayProgressToast("Analyzing sample data...");
@@ -206,7 +220,9 @@ class App extends React.Component<AppProps, AppState> {
 			if (seq !== this.generateSeq) {
 				return;
 			}
+			const start = performance.now();
 			const { result, error } = await generateFiles(message);
+			const generateTime = performance.now() - start;
 			if (seq !== this.generateSeq) {
 				return;
 			}
@@ -215,6 +231,18 @@ class App extends React.Component<AppProps, AppState> {
 				result,
 				error,
 			});
+			if (result === undefined || embedded) {
+				return;
+			}
+			if (generateTime > MAX_GENERATE_TIME_FOR_TRIALS) {
+				this.setState({ unusedOptions: neverUsedOptions(message) });
+			} else {
+				void this.updateUnusedOptions(
+					{ ...message, sources },
+					result,
+					seq,
+				);
+			}
 		} catch (error) {
 			if (seq !== this.generateSeq) {
 				return;
@@ -230,6 +258,23 @@ class App extends React.Component<AppProps, AppState> {
 				intent: Intent.DANGER,
 				icon: "error",
 			});
+		}
+	}
+
+	private async updateUnusedOptions(
+		request: GenerateRequest,
+		output: Files,
+		seq: number,
+	) {
+		const isCurrent = () => seq === this.generateSeq;
+		const unusedOptions = await findUnusedOptions(request, output, async () => {
+			await new Promise((resolve) => {
+				setTimeout(resolve, OPTION_TRIAL_PAUSE);
+			});
+			return isCurrent();
+		});
+		if (unusedOptions !== undefined && isCurrent()) {
+			this.setState({ unusedOptions });
 		}
 	}
 
@@ -267,6 +312,7 @@ class App extends React.Component<AppProps, AppState> {
 			optionsWidth: loadPaneWidth(OPTIONS_PANE),
 			resizing: false,
 			mobilePane: "input",
+			unusedOptions: new Set(),
 		};
 	}
 
@@ -386,6 +432,14 @@ class App extends React.Component<AppProps, AppState> {
 	}
 
 	render() {
+		return (
+			<UnusedOptionsContext.Provider value={this.state.unusedOptions}>
+				{this.renderApp()}
+			</UnusedOptionsContext.Provider>
+		);
+	}
+
+	private renderApp() {
 		const output = this.flattenedOutput;
 		const numberOfOutputFiles =
 			this.state.output === undefined ? 0 : _.size(this.state.output);

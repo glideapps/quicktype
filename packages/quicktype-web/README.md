@@ -17,6 +17,15 @@ npm run build:web                        # core + production build into packages
 npm run preview --workspace quicktype-web
 ```
 
+## Options that matter
+
+The Other tab of the options puts those that wouldn't change the current code
+under a fold, such as "Detect UUIDs" when the JSON has none. After generating
+code, `src/optionEffects.ts` generates it again with each option changed and
+compares, so nothing there needs updating for new languages or options. When
+the input is too large for that, only the options that the language never uses
+go under the fold.
+
 ## Deployment
 
 Vercel (project `quicktype/app-quicktype-io`) builds this directory using

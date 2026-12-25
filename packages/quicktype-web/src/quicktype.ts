@@ -54,7 +54,7 @@ export interface Source {
 	description?: string;
 }
 
-class BrowserSchemaStore extends JSONSchemaStore {
+export class BrowserSchemaStore extends JSONSchemaStore {
 	async fetch(address: string): Promise<JSONSchema | undefined> {
 		const fetched = await fetch(address);
 		if (!fetched.ok) {
@@ -68,11 +68,12 @@ export async function makeTypeSources(
 	sourceType: SourceType,
 	sources: Source[],
 	targetLanguage: LanguageName,
+	schemaStore = new BrowserSchemaStore(),
 ): Promise<InputData> {
 	let input: Input<any>;
 	switch (sourceType) {
 		case SourceType.Schema:
-			const schemaInput = new JSONSchemaInput(new BrowserSchemaStore());
+			const schemaInput = new JSONSchemaInput(schemaStore);
 			for (const s of sources) {
 				await schemaInput.addSource({
 					name: s.topLevelName,
@@ -86,7 +87,7 @@ export async function makeTypeSources(
 			await openAPIInput.addSource(
 				await schemaForOpenAPI(
 					sources.flatMap((s) => s.samples.map(({ source }) => ({ source }))),
-					new BrowserSchemaStore(),
+					schemaStore,
 				),
 			);
 			input = openAPIInput;

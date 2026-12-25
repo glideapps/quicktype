@@ -4,6 +4,7 @@ import * as _ from "lodash";
 import classNames from "classnames";
 import {
 	Checkbox,
+	Icon,
 	Select,
 	Tab,
 	TabList,
@@ -16,6 +17,7 @@ import {
 	type TargetLanguage,
 	type OptionDefinition,
 	type InferenceFlagName,
+	inferenceFlagNames,
 	inferenceFlagsObject,
 } from "quicktype-core";
 
@@ -25,6 +27,7 @@ import {
 	textForOption,
 	type OptionText,
 } from "../../optionText";
+import { infersTypes, UnusedOptionsContext } from "../../optionEffects";
 import { defined } from "../../util";
 import type { RootState, OptionsPadState, LanguageOptions } from "../../types";
 import {
@@ -33,7 +36,6 @@ import {
 } from "../../actions";
 
 import "./styles.css";
-import { SourceType } from "../../quicktype";
 
 interface OptionsPadProps {
 	className?: string;
@@ -103,6 +105,9 @@ const OptionGroup = ({
 );
 
 class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
+	static contextType = UnusedOptionsContext;
+	declare context: React.ContextType<typeof UnusedOptionsContext>;
+
 	unsubscribe!: Unsubscribe;
 
 	constructor(props: OptionsPadProps) {
@@ -206,6 +211,18 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 		return null;
 	};
 
+	componentForInferenceFlag = (flag: InferenceFlagName) => (
+		<BooleanOption
+			key={flag}
+			disabled={this.optionsDisabled}
+			text={inferenceText[flag]}
+			checked={this.languageOptions[flag]}
+			toggle={(value) => {
+				this.props.store.dispatch(setInferenceFlags({ [flag]: value }));
+			}}
+		/>
+	);
+
 	languageOptionsTab(
 		options: OptionDefinition[],
 		isSchema: boolean,
@@ -234,53 +251,42 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 	}
 
 	otherOptionsTab(options: OptionDefinition[], isSchema: boolean) {
-		let inferenceOptions: React.ReactNode;
-		if (!isSchema) {
-			const suppportsIntegerAndBooleanInference =
-				["csharp", "cs", "python"].indexOf(this.storeState.language) !== -1;
-			let flagNames: InferenceFlagName[] = [];
-			for (const flag of Object.keys(
-				inferenceFlagsObject,
-			) as InferenceFlagName[]) {
-				if (
-					!suppportsIntegerAndBooleanInference &&
-					(flag === "inferIntegerStrings" || flag === "inferBooleanStrings")
-				) {
-					continue;
-				}
-				flagNames.push(flag);
-			}
-			flagNames = _.sortBy(
-				flagNames,
-				(flag) => inferenceFlagsObject[flag].order,
-			);
-
-			inferenceOptions = flagNames.map((inferenceOption) => {
-				return (
-					<BooleanOption
-						key={inferenceOption}
-						disabled={this.optionsDisabled}
-						text={inferenceText[inferenceOption]}
-						checked={this.languageOptions[inferenceOption]}
-						toggle={(value) => {
-							const update: Partial<{ [F in InferenceFlagName]: boolean }> = {};
-							update[inferenceOption] = value;
-							this.props.store.dispatch(setInferenceFlags(update));
-						}}
-					/>
+		const inference = isSchema
+			? []
+			: _.sortBy(
+					inferenceFlagNames,
+					(flag) => inferenceFlagsObject[flag].order,
 				);
-			});
-		}
+		const isUnused = (name: string) => this.context.has(name);
+		const [unusedInference, usedInference] = _.partition(inference, isUnused);
+		const [unusedOptions, usedOptions] = _.partition(options, (def) =>
+			isUnused(def.name),
+		);
+		const unusedCount = unusedInference.length + unusedOptions.length;
 
 		return (
 			<div>
-				{isSchema ? null : (
-					<OptionGroup title="Reading JSON">{inferenceOptions}</OptionGroup>
-				)}
-				{options.length === 0 ? null : (
-					<OptionGroup title={`More ${this.targetLanguage.displayName} options`}>
-						{options.map(this.componentForOption)}
+				{usedInference.length === 0 ? null : (
+					<OptionGroup title="Reading JSON">
+						{usedInference.map(this.componentForInferenceFlag)}
 					</OptionGroup>
+				)}
+				{usedOptions.length === 0 ? null : (
+					<OptionGroup title={`More ${this.targetLanguage.displayName} options`}>
+						{usedOptions.map(this.componentForOption)}
+					</OptionGroup>
+				)}
+				{unusedCount === 0 ? null : (
+					<details className="option-group unused-options">
+						<summary className="option-group-title">
+							<Icon icon="chevron-right" size={14} />
+							{unusedCount === 1
+								? "1 option that won't change this code"
+								: `${unusedCount} options that won't change this code`}
+						</summary>
+						{unusedInference.map(this.componentForInferenceFlag)}
+						{unusedOptions.map(this.componentForOption)}
+					</details>
 				)}
 			</div>
 		);
@@ -288,10 +294,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 	render() {
 		const { sourceType } = this.props.store.getState().sourcePad;
-		const isSchema = _.includes(
-			[SourceType.Schema, SourceType.OpenAPI, SourceType.TypeScript],
-			sourceType,
-		);
+		const isSchema = !infersTypes(sourceType);
 
 		const options = _.chain(this.targetLanguage.optionDefinitions)
 			.sortBy((o) => o.optionType === "boolean")
