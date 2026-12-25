@@ -380,6 +380,10 @@ export abstract class Renderer {
         this._emitContext.footer = footer;
     }
 
+    protected get hasBlankLineBeforeFooter(): boolean {
+        return true;
+    }
+
     /** A line that must come after everything else in a file. */
     protected get closingLine(): Sourcelike | undefined {
         return undefined;
@@ -396,7 +400,11 @@ export abstract class Renderer {
         // can be reused to add more to this file.
         const { source: emitted, footer } = this._emitContext;
         const lines = [...emitted];
-        if (footer !== undefined) lines.push(newline(), footer, newline());
+        if (footer !== undefined) {
+            if (this.hasBlankLineBeforeFooter) lines.push(newline());
+            lines.push(footer, newline());
+        }
+
         if (this.closingLine !== undefined) {
             lines.push(this.closingLine, newline());
         }

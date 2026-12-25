@@ -251,6 +251,11 @@ export class GleamRenderer extends ConvenienceRenderer {
         return "// ";
     }
 
+    // `gleam format` removes blank lines before a comment that ends the file.
+    protected get hasBlankLineBeforeFooter(): boolean {
+        return false;
+    }
+
     protected emitDescriptionBlock(lines: Sourcelike[]): void {
         this.emitCommentLines(lines, { lineStart: "/// " });
     }
