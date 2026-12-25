@@ -1,8 +1,8 @@
 :root {
 	--font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
 		Helvetica, Arial, sans-serif;
-	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
-		monospace;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo,
+		Consolas, "Liberation Mono", monospace;
 	--radius: 6px;
 	--radius-sm: 4px;
 	--nav-height: 52px;

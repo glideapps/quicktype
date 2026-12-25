@@ -14,7 +14,8 @@
 
 	.pane-switch-control {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-auto-columns: 1fr;
+		grid-auto-flow: column;
 		width: 100%;
 		max-width: 360px;
 		padding: 3px;

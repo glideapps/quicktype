@@ -426,6 +426,7 @@ export const PythonLanguage: Language = {
         { "python-version": "3.6" },
         { "python-version": "3.7" },
         { "python-version": "3.9" },
+        { "pydantic-base-model": "true" },
     ],
     sourceFiles: ["src/language/Python/index.ts"],
 };
@@ -631,10 +632,7 @@ export const RubyLanguage: Language = {
     ],
     output: "TopLevel.rb",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Fails to read a date in a union.
-        "date-or-object.json",
-    ],
+    skipJSON: [],
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
@@ -735,15 +733,7 @@ export const GoLanguage: Language = {
     features: ["enum", "union", "integer"],
     output: "quicktype.go",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Fails to read a date in a union.
-        "date-or-object.json",
-
-        "identifiers.json",
-        "simple-identifiers.json",
-        "blns-object.json",
-        "nst-test-suite.json",
-    ],
+    skipJSON: [],
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -1023,6 +1013,55 @@ export const ElmLanguage: Language = {
     // `list` is the default now; keep the `Array` code path covered.
     quickTestRendererOptions: [{ "array-type": "array" }],
     sourceFiles: ["src/language/Elm/index.ts"],
+};
+
+export const GleamLanguage: Language = {
+    name: "gleam",
+    base: "test/fixtures/gleam",
+    setupCommand: "gleam build",
+    // `gleam format` only has one style, which generated code must follow.
+    compileCommand: "gleam build && gleam format --check src/",
+    runCommand(sample: string) {
+        return `gleam run -- "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These inputs name types/fields/enum cases differently on the JSON and
+    // JSON-Schema paths (e.g. `link_type` vs `link_link_type`, enum case
+    // `Leaddatum` vs `Purple`); the generated Gleam is correct either way but
+    // not byte-identical. Every diffViaSchema language skips this class.
+    skipDiffViaSchema: [
+        "bug427.json",
+        "keywords.json",
+        "nbl-stats.json",
+        "recursive.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "src/quicktype.gleam",
+    topLevel: "TopLevel",
+    skipJSON: [
+        // A 277-character JSON key becomes a Gleam identifier of similar length,
+        // which the Erlang backend emits as an Erlang variable of the same
+        // length. Erlang's scanner interns variable names as atoms, capped at
+        // 255 characters, so erlc rejects it with "illegal var". `gleam check`
+        // passes; only `gleam build` fails. Reproduces with any key over ~255
+        // characters, independent of its contents.
+        "blns-object.json",
+    ],
+    skipSchema: [
+        // ~17k-line generated module; the gleam compiler segfaults checking it.
+        "keyword-unions.schema",
+    ],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Gleam/index.ts"],
 };
 
 export const SwiftLanguage: Language = {
@@ -1496,7 +1535,8 @@ export const KotlinLanguage: Language = {
         "unions.json",
         "php-mixed-union.json",
         "nst-test-suite.json",
-        // Klaxon can't parse arrays nested more than two deep.
+        // Klaxon can't parse arrays nested more than two deep, or nested
+        // arrays of date-times.
         "nested-arrays.json",
     ],
     skipSchema: [

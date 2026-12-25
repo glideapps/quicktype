@@ -127,6 +127,7 @@ jobs:
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
                     - protobuf,schema-protobuf
+                    - gleam,schema-gleam
                     - openapi,schema-openapi,openapi-3.0,schema-openapi-3.0
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
@@ -261,7 +262,7 @@ jobs:
             - name: Install Python Dependencies
               if: ${{ contains(matrix.fixture, 'python') }}
               run: |
-                  pip3.15 install mypy python-dateutil types-python-dateutil
+                  pip3.15 install mypy pydantic python-dateutil types-python-dateutil
             - name: Install flow
               if: ${{ contains(matrix.fixture, 'flow') }}
               run: |
@@ -313,6 +314,15 @@ jobs:
               with:
                   elixir-version: "1.15.7"
                   otp-version: "26.0"
+
+            - name: Install Gleam
+              if: ${{ contains(matrix.fixture, 'gleam') }}
+              uses: erlef/setup-beam@v1
+              with:
+                  # gleam_json delegates to OTP's built-in json module, which
+                  # requires OTP 27 or newer.
+                  otp-version: "27.0"
+                  gleam-version: "1.19.2"
 
             - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:

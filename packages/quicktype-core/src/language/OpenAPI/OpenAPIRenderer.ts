@@ -9,6 +9,7 @@ import type { TargetLanguage } from "../../TargetLanguage.js";
 import { discriminatedUnionForMembers } from "../../Type/DiscriminatedUnion.js";
 import type { ClassProperty, ObjectType, Type } from "../../Type/index.js";
 import {
+    type Definition,
     JSONSchemaRenderer,
     type Schema,
 } from "../JSONSchema/JSONSchemaRenderer.js";
@@ -177,23 +178,30 @@ export class OpenAPIRenderer extends JSONSchemaRenderer {
         return schema;
     }
 
-    protected makeDefinitions(): { [name: string]: Schema } {
-        const definitions: { [name: string]: Schema } = {};
-        this.forEachTopLevel("none", (t: Type, topLevelName: Name) => {
+    protected makeDefinitions(): Map<string, Definition> {
+        const definitions = new Map<string, Definition>();
+        this.forEachTopLevel("none", (type: Type, topLevelName: Name) => {
             const name = defined(this.names.get(topLevelName));
-            const schema = this.schemaForType(t);
+            const schema = this.schemaForType(type);
             // Types that have names are below. If more than one top level has
             // the same type, only one of the names is the type's.
-            if (schema.$ref !== this.refTo(name)) definitions[name] = schema;
+            if (schema.$ref !== this.refTo(name)) {
+                definitions.set(name, { schema, type });
+            }
         });
-        for (const [name, { title: _title, ...definition }] of Object.entries(
-            super.makeDefinitions(),
-        )) {
+        for (const [name, { schema, type }] of super.makeDefinitions()) {
             // The name of a schema is its key, so it doesn't need a title.
-            definitions[name] = definition;
+            const { title: _title, ...rest } = schema;
+            definitions.set(name, { schema: rest, type });
         }
 
         return definitions;
+    }
+
+    private emitLines(lines: readonly string[]): void {
+        for (const line of lines) {
+            this.emitLine(line);
+        }
     }
 
     protected emitSourceStructure(givenOutputFilename: string): void {
@@ -201,24 +209,58 @@ export class OpenAPIRenderer extends JSONSchemaRenderer {
         this.forEachTopLevel("none", (_, name) => {
             titles.push(defined(this.names.get(name)));
         });
-        const document = {
+        const header = {
             openapi: this._options.version,
             info: {
                 title: titles.length === 1 ? titles[0] : "API",
                 version: "1.0.0",
             },
             paths: {},
-            components: { schemas: this.makeDefinitions() },
         };
 
         const isJSON =
             this._options.format === "json" ||
             /\.json$/i.test(givenOutputFilename);
-        // This turns the document into plain values, without `undefined`.
-        const json = JSON.stringify(document, undefined, 2);
-        const text = isJSON ? json : toYAML(JSON.parse(json));
-        for (const line of text.split("\n")) {
-            this.emitLine(line);
+        const linesFor = (value: unknown): string[] => {
+            // This turns it into plain values, without `undefined`.
+            const json = JSON.stringify(value, undefined, 2);
+            return (isJSON ? json : toYAML(JSON.parse(json))).split("\n");
+        };
+
+        const definitions = this.makeDefinitions();
+        if (definitions.size === 0) {
+            this.emitLines(
+                linesFor({ ...header, components: { schemas: {} } }),
+            );
+            return;
         }
+
+        // The schemas go one by one, so that we know where each is. JSON has
+        // one more line before them, and three after.
+        const [before, after] = isJSON ? [3, 3] : [2, 0];
+        const headerLines = linesFor(header);
+        if (isJSON) {
+            headerLines.pop();
+            headerLines.push(`${headerLines.pop()},`);
+        }
+
+        this.emitLines(headerLines);
+        this.emitLines(
+            isJSON
+                ? ['  "components": {', '    "schemas": {']
+                : ["components:", "  schemas:"],
+        );
+        this.iterableForEach(definitions, ([name, definition], position) => {
+            const all = linesFor({
+                components: { schemas: { [name]: definition.schema } },
+            });
+            const lines = all.slice(before, all.length - after);
+            if (isJSON && position !== "last" && position !== "only") {
+                lines.push(`${lines.pop()},`);
+            }
+
+            this.emitTypeBlock(definition.type, () => this.emitLines(lines));
+        });
+        this.emitLines(isJSON ? ["    }", "  }", "}"] : []);
     }
 }

@@ -1,5 +1,6 @@
 import { arrayIntercalate, iterableSome } from "collection-utils";
 
+import type { ForbiddenWordsInfo } from "../../ConvenienceRenderer.js";
 import {
     minMaxItemsForType,
     minMaxLengthForType,
@@ -16,6 +17,7 @@ import {
     ClassType,
     type EnumType,
     MapType,
+    type ObjectType,
     type PrimitiveType,
     type Type,
     UnionType,
@@ -27,6 +29,17 @@ import { KotlinRenderer } from "./KotlinRenderer.js";
 import { stringEscape, unionMemberMatchPriority } from "./utils.js";
 
 export class KotlinKlaxonRenderer extends KotlinRenderer {
+    protected forbiddenForObjectProperties(
+        o: ObjectType,
+        className: Name,
+    ): ForbiddenWordsInfo {
+        const info = super.forbiddenForObjectProperties(o, className);
+        // `toJson` of the top-level classes uses the `klaxon` variable.
+        return iterableSome(this.topLevels.values(), (t) => t === o)
+            ? { ...info, names: [...info.names, "klaxon"] }
+            : info;
+    }
+
     private unionMemberFromJsonValue(t: Type, e: Sourcelike): Sourcelike {
         return matchType<Sourcelike>(
             t,

@@ -1,5 +1,6 @@
 import { arrayIntercalate, iterableSome } from "collection-utils";
 
+import type { ForbiddenWordsInfo } from "../../ConvenienceRenderer.js";
 import {
     minMaxItemsForType,
     minMaxLengthForType,
@@ -16,6 +17,7 @@ import {
     ClassType,
     type EnumType,
     type MapType,
+    type ObjectType,
     type PrimitiveType,
     type Type,
     UnionType,
@@ -27,6 +29,17 @@ import { KotlinRenderer } from "./KotlinRenderer.js";
 import { stringEscape, unionMemberMatchPriority } from "./utils.js";
 
 export class KotlinJacksonRenderer extends KotlinRenderer {
+    protected forbiddenForObjectProperties(
+        o: ObjectType,
+        className: Name,
+    ): ForbiddenWordsInfo {
+        const info = super.forbiddenForObjectProperties(o, className);
+        // `toJson` of the top-level classes uses the `mapper` variable.
+        return iterableSome(this.topLevels.values(), (t) => t === o)
+            ? { ...info, names: [...info.names, "mapper"] }
+            : info;
+    }
+
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
         return [
             ...super.forbiddenNamesForGlobalNamespace(),
