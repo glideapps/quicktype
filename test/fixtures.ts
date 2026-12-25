@@ -176,10 +176,7 @@ export abstract class Fixture {
 
     async setup(): Promise<void> {}
 
-    abstract getSamples(sources: string[]): {
-        priority: Sample[];
-        others: Sample[];
-    };
+    abstract getSamples(sources: string[]): Sample[];
 
     abstract runWithSample(
         sample: Sample,
@@ -503,25 +500,14 @@ class JSONFixture extends LanguageFixture {
         return false;
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         // FIXME: this should only run once
         const prioritySamples = _.concat(
             testsInDir("test/inputs/json/priority", "json"),
             testsInDir("test/inputs/json/samples", "json"),
         );
 
-        const skipMiscJSON =
-            process.env.QUICKTEST !== undefined || this.language.skipMiscJSON;
-        const miscSamples = skipMiscJSON
-            ? []
-            : testsInDir("test/inputs/json/misc", "json");
-
-        let { priority, others } = samplesFromSources(
-            sources,
-            prioritySamples,
-            miscSamples,
-            "json",
-        );
+        const samples = samplesFromSources(sources, prioritySamples, "json");
 
         const combinationInputs = _.map([1, 2, 3, 4], (n) =>
             _.find(prioritySamples, (p) =>
@@ -546,12 +532,8 @@ class JSONFixture extends LanguageFixture {
                             return [];
                         }
 
-                        const input = _.find(
-                            ([] as string[]).concat(
-                                prioritySamples,
-                                miscSamples,
-                            ),
-                            (p) => p.endsWith(`/${filename}`),
+                        const input = _.find(prioritySamples, (p) =>
+                            p.endsWith(`/${filename}`),
                         );
 
                         if (input === undefined) {
@@ -576,10 +558,10 @@ class JSONFixture extends LanguageFixture {
                     }));
                 })
                 .value();
-            priority = quickTestSamples.concat(priority);
+            return quickTestSamples.concat(samples);
         }
 
-        return { priority, others };
+        return samples;
     }
 }
 
@@ -610,7 +592,6 @@ class JSONToXToYFixture extends JSONFixture {
             output: languageXOutputFilename,
             topLevel: "TopLevel",
             skipJSON,
-            skipMiscJSON: false,
             skipSchema: [],
             rendererOptions,
             quickTestRendererOptions: [],
@@ -674,9 +655,6 @@ class JSONSchemaJSONFixture extends JSONToXToYFixture {
     constructor(language: languages.Language) {
         const skipJSON = [
             "blns-object.json", // AJV refuses to even "compile" the schema we generate
-            "31189.json", // same here
-            "437e7.json", // uri/string confusion
-            "ed095.json", // same here on Travis
         ];
         super("schema-json", "schema", "schema.json", {}, skipJSON, language);
     }
@@ -776,14 +754,9 @@ class JSONSchemaFixture extends LanguageFixture {
         return this.name === name || name === "schema";
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const prioritySamples = testsInDir("test/inputs/schema/", "schema");
-        const samples = samplesFromSources(
-            sources,
-            prioritySamples,
-            [],
-            "schema",
-        );
+        const samples = samplesFromSources(sources, prioritySamples, "schema");
 
         if (sources.length === 0 && INCLUDE_RENDERER_OPTION_SAMPLES) {
             // Pinned-input quick-test entries that name a `.schema` file
@@ -818,7 +791,7 @@ class JSONSchemaFixture extends LanguageFixture {
                     ];
                 })
                 .value();
-            samples.priority = quickTestSamples.concat(samples.priority);
+            return quickTestSamples.concat(samples);
         }
 
         return samples;
@@ -913,11 +886,10 @@ class RubySchemaSyntaxFixture extends JSONSchemaFixture {
         );
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         return samplesFromSources(
             sources,
             ["test/inputs/schema/keyword-unions.schema"],
-            [],
             "schema",
         );
     }
@@ -930,11 +902,10 @@ class LeadingCommentsGoFixture extends JSONSchemaFixture {
         super(languages.GoLanguage, "schema-golang-leading-comments");
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         return samplesFromSources(
             sources,
             ["test/inputs/schema/date-time.schema"],
-            [],
             "schema",
         );
     }
@@ -1266,8 +1237,8 @@ class CommentInjectionSchemaFixture extends JSONSchemaFixture {
         return this.name === name || name === "comment-injection";
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
-        return samplesFromSources(sources, this._samples, [], "schema");
+    getSamples(sources: string[]): Sample[] {
+        return samplesFromSources(sources, this._samples, "schema");
     }
 }
 
@@ -1301,7 +1272,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
 
     async setup(): Promise<void> {}
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const commentInjectionSamples = [
             commentInjectionSchema,
             commentInjectionNestedCommentSchema,
@@ -1312,10 +1283,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
             saveOutput: false,
         });
         if (sources.length === 0) {
-            return {
-                priority: commentInjectionSamples.map(makeSample),
-                others: [],
-            };
+            return commentInjectionSamples.map(makeSample);
         }
 
         const sourcePaths = _.flatMap(sources, (source) =>
@@ -1328,7 +1296,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
                 (source) => path.basename(source) === path.basename(schema),
             ),
         );
-        return { priority: selected.map(makeSample), others: [] };
+        return selected.map(makeSample);
     }
 
     private readonly _treeSitterLanguages = new Map<string, unknown>();
@@ -1541,9 +1509,9 @@ class GraphQLFixture extends LanguageFixture {
         );
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const prioritySamples = testsInDir("test/inputs/graphql/", "graphql");
-        return samplesFromSources(sources, prioritySamples, [], "graphql");
+        return samplesFromSources(sources, prioritySamples, "graphql");
     }
 
     shouldSkipTest(_sample: Sample): boolean {

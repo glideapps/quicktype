@@ -8,7 +8,7 @@ const json = fs.readFileSync(sample);
 const value = JSON.parse(json.toString());
 let schema = TopLevel.TopLevelSchema;
 if (!schema) {
-    // Sometimes key is prefixed with funPrefixes (e.g. 2df80.json)
+    // Sometimes key is prefixed with funPrefixes
     Object.keys(TopLevel).some((key) => {
         if (key.endsWith("TopLevelSchema")) {
             schema = TopLevel[key];

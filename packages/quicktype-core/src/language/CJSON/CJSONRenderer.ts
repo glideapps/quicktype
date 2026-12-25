@@ -1047,13 +1047,53 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                 ?.cjsonType ===
                                                             "cJSON_Array"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitParseNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "e",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitAddToCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        [
+                                                                            "e",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        nested,
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
                                                             "cJSON_Map"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitParseNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "e",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitAddToCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        [
+                                                                            "e",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        nested,
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
@@ -1265,13 +1305,53 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                 ?.cjsonType ===
                                                             "cJSON_Array"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitParseNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "e",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitAddToCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        [
+                                                                            "e",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        nested,
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
                                                             "cJSON_Map"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitParseNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "e",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitAddToCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        [
+                                                                            "e",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        nested,
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
@@ -1583,13 +1663,49 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                 ?.cjsonType ===
                                                             "cJSON_Array"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitCreateNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "x",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitLine(
+                                                                        "cJSON_AddItemToArray(",
+                                                                        [
+                                                                            "j",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        ", ",
+                                                                        nested,
+                                                                        ");",
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
                                                             "cJSON_Map"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitCreateNestedCollection(
+                                                                type,
+                                                                [
+                                                                    "x",
+                                                                    child_level.toString(),
+                                                                ],
+                                                                (nested) => {
+                                                                    this.emitLine(
+                                                                        "cJSON_AddItemToArray(",
+                                                                        [
+                                                                            "j",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        ", ",
+                                                                        nested,
+                                                                        ");",
+                                                                    );
+                                                                },
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
@@ -1789,13 +1905,69 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                         ?.cjsonType ===
                                                                     "cJSON_Array"
                                                                 ) {
-                                                                    /* Not supported */
+                                                                    this.emitCreateNestedCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        (
+                                                                            nested,
+                                                                        ) => {
+                                                                            this.emitLine(
+                                                                                "cJSON_AddItemToObject(",
+                                                                                [
+                                                                                    "j",
+                                                                                    child_level.toString(),
+                                                                                ],
+                                                                                ", ",
+                                                                                [
+                                                                                    "keys",
+                                                                                    child_level.toString(),
+                                                                                    "[index",
+                                                                                    child_level.toString(),
+                                                                                    "]",
+                                                                                ],
+                                                                                ", ",
+                                                                                nested,
+                                                                                ");",
+                                                                            );
+                                                                        },
+                                                                    );
                                                                 } else if (
                                                                     cJSON.items
                                                                         ?.cjsonType ===
                                                                     "cJSON_Map"
                                                                 ) {
-                                                                    /* Not supported */
+                                                                    this.emitCreateNestedCollection(
+                                                                        type,
+                                                                        [
+                                                                            "x",
+                                                                            child_level.toString(),
+                                                                        ],
+                                                                        (
+                                                                            nested,
+                                                                        ) => {
+                                                                            this.emitLine(
+                                                                                "cJSON_AddItemToObject(",
+                                                                                [
+                                                                                    "j",
+                                                                                    child_level.toString(),
+                                                                                ],
+                                                                                ", ",
+                                                                                [
+                                                                                    "keys",
+                                                                                    child_level.toString(),
+                                                                                    "[index",
+                                                                                    child_level.toString(),
+                                                                                    "]",
+                                                                                ],
+                                                                                ", ",
+                                                                                nested,
+                                                                                ");",
+                                                                            );
+                                                                        },
+                                                                    );
                                                                 } else if (
                                                                     cJSON.items
                                                                         ?.cjsonType ===
@@ -2016,13 +2188,25 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                             ?.cjsonType ===
                                                         "cJSON_Array"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitDeleteNestedCollection(
+                                                            type,
+                                                            [
+                                                                "x",
+                                                                child_level.toString(),
+                                                            ],
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
                                                         "cJSON_Map"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitDeleteNestedCollection(
+                                                            type,
+                                                            [
+                                                                "x",
+                                                                child_level.toString(),
+                                                            ],
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
@@ -2187,14 +2371,26 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                             ?.cjsonType ===
                                                                         "cJSON_Array"
                                                                     ) {
-                                                                        /* Not supported */
+                                                                        this.emitDeleteNestedCollection(
+                                                                            type,
+                                                                            [
+                                                                                "x",
+                                                                                child_level.toString(),
+                                                                            ],
+                                                                        );
                                                                     } else if (
                                                                         cJSON
                                                                             .items
                                                                             ?.cjsonType ===
                                                                         "cJSON_Map"
                                                                     ) {
-                                                                        /* Not supported */
+                                                                        this.emitDeleteNestedCollection(
+                                                                            type,
+                                                                            [
+                                                                                "x",
+                                                                                child_level.toString(),
+                                                                            ],
+                                                                        );
                                                                     } else if (
                                                                         cJSON
                                                                             .items
@@ -2541,7 +2737,27 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                         cJSON.cjsonType ===
                                                         "cJSON_Map"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitParseNestedCollection(
+                                                            type,
+                                                            [
+                                                                "e",
+                                                                child_level.toString(),
+                                                            ],
+                                                            (nested) => {
+                                                                this.emitAddToCollection(
+                                                                    type,
+                                                                    [
+                                                                        "x",
+                                                                        child_level.toString(),
+                                                                    ],
+                                                                    [
+                                                                        "e",
+                                                                        child_level.toString(),
+                                                                    ],
+                                                                    nested,
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.cjsonType ===
                                                             "cJSON_Invalid" ||
@@ -2838,7 +3054,29 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                                         ?.cjsonType ===
                                                                                     "cJSON_Map"
                                                                                 ) {
-                                                                                    /* Not supported */
+                                                                                    this.emitParseNestedCollection(
+                                                                                        property.type,
+                                                                                        [
+                                                                                            "e",
+                                                                                            child_level.toString(),
+                                                                                        ],
+                                                                                        (
+                                                                                            nested,
+                                                                                        ) => {
+                                                                                            this.emitAddToCollection(
+                                                                                                property.type,
+                                                                                                [
+                                                                                                    "x",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                [
+                                                                                                    "e",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                nested,
+                                                                                            );
+                                                                                        },
+                                                                                    );
                                                                                 } else if (
                                                                                     cJSON
                                                                                         .items
@@ -3160,7 +3398,29 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                                         ?.cjsonType ===
                                                                                     "cJSON_Map"
                                                                                 ) {
-                                                                                    /* Not supported */
+                                                                                    this.emitParseNestedCollection(
+                                                                                        property.type,
+                                                                                        [
+                                                                                            "e",
+                                                                                            child_level.toString(),
+                                                                                        ],
+                                                                                        (
+                                                                                            nested,
+                                                                                        ) => {
+                                                                                            this.emitAddToCollection(
+                                                                                                property.type,
+                                                                                                [
+                                                                                                    "x",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                [
+                                                                                                    "e",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                nested,
+                                                                                            );
+                                                                                        },
+                                                                                    );
                                                                                 } else if (
                                                                                     cJSON
                                                                                         .items
@@ -3674,7 +3934,25 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                         cJSON.cjsonType ===
                                                         "cJSON_Map"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitCreateNestedCollection(
+                                                            type,
+                                                            [
+                                                                "x",
+                                                                child_level.toString(),
+                                                            ],
+                                                            (nested) => {
+                                                                this.emitLine(
+                                                                    "cJSON_AddItemToArray(",
+                                                                    [
+                                                                        "j",
+                                                                        child_level.toString(),
+                                                                    ],
+                                                                    ", ",
+                                                                    nested,
+                                                                    ");",
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.cjsonType ===
                                                         "cJSON_Invalid"
@@ -3839,7 +4117,27 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                                         ?.cjsonType ===
                                                                                     "cJSON_Map"
                                                                                 ) {
-                                                                                    /* Not supported */
+                                                                                    this.emitCreateNestedCollection(
+                                                                                        property.type,
+                                                                                        [
+                                                                                            "x",
+                                                                                            child_level.toString(),
+                                                                                        ],
+                                                                                        (
+                                                                                            nested,
+                                                                                        ) => {
+                                                                                            this.emitLine(
+                                                                                                "cJSON_AddItemToArray(",
+                                                                                                [
+                                                                                                    "j",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                ", ",
+                                                                                                nested,
+                                                                                                ");",
+                                                                                            );
+                                                                                        },
+                                                                                    );
                                                                                 } else if (
                                                                                     cJSON
                                                                                         .items
@@ -4095,7 +4393,35 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                                                 ?.cjsonType ===
                                                                                             "cJSON_Map"
                                                                                         ) {
-                                                                                            /* Not supported */
+                                                                                            this.emitCreateNestedCollection(
+                                                                                                property.type,
+                                                                                                [
+                                                                                                    "x",
+                                                                                                    child_level.toString(),
+                                                                                                ],
+                                                                                                (
+                                                                                                    nested,
+                                                                                                ) => {
+                                                                                                    this.emitLine(
+                                                                                                        "cJSON_AddItemToObject(",
+                                                                                                        [
+                                                                                                            "j",
+                                                                                                            child_level.toString(),
+                                                                                                        ],
+                                                                                                        ", ",
+                                                                                                        [
+                                                                                                            "keys",
+                                                                                                            child_level.toString(),
+                                                                                                            "[index",
+                                                                                                            child_level.toString(),
+                                                                                                            "]",
+                                                                                                        ],
+                                                                                                        ", ",
+                                                                                                        nested,
+                                                                                                        ");",
+                                                                                                    );
+                                                                                                },
+                                                                                            );
                                                                                         } else if (
                                                                                             cJSON
                                                                                                 .items
@@ -4606,7 +4932,10 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                     } else if (
                                         cJSON.cjsonType === "cJSON_Map"
                                     ) {
-                                        /* Not supported */
+                                        this.emitDeleteNestedCollection(type, [
+                                            "x",
+                                            child_level.toString(),
+                                        ]);
                                     } else if (
                                         cJSON.cjsonType === "cJSON_Invalid" ||
                                         cJSON.cjsonType === "cJSON_NULL"
@@ -4707,7 +5036,13 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                 ?.cjsonType ===
                                                             "cJSON_Map"
                                                         ) {
-                                                            /* Not supported */
+                                                            this.emitDeleteNestedCollection(
+                                                                property.type,
+                                                                [
+                                                                    "x",
+                                                                    child_level.toString(),
+                                                                ],
+                                                            );
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
@@ -4889,7 +5224,13 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                                 ?.cjsonType ===
                                                                             "cJSON_Map"
                                                                         ) {
-                                                                            /* Not supported */
+                                                                            this.emitDeleteNestedCollection(
+                                                                                property.type,
+                                                                                [
+                                                                                    "x",
+                                                                                    child_level.toString(),
+                                                                                ],
+                                                                            );
                                                                         } else if (
                                                                             cJSON
                                                                                 .items
@@ -5229,13 +5570,35 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                             ?.cjsonType ===
                                                         "cJSON_Array"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitParseNestedCollection(
+                                                            type,
+                                                            "e",
+                                                            (nested) => {
+                                                                this.emitAddToCollection(
+                                                                    type,
+                                                                    "x->value",
+                                                                    "e",
+                                                                    nested,
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
                                                         "cJSON_Map"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitParseNestedCollection(
+                                                            type,
+                                                            "e",
+                                                            (nested) => {
+                                                                this.emitAddToCollection(
+                                                                    type,
+                                                                    "x->value",
+                                                                    "e",
+                                                                    nested,
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
@@ -5353,13 +5716,35 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                             ?.cjsonType ===
                                                         "cJSON_Array"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitParseNestedCollection(
+                                                            type,
+                                                            "e",
+                                                            (nested) => {
+                                                                this.emitAddToCollection(
+                                                                    type,
+                                                                    "x->value",
+                                                                    "e",
+                                                                    nested,
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
                                                         "cJSON_Map"
                                                     ) {
-                                                        /* Not supported */
+                                                        this.emitParseNestedCollection(
+                                                            type,
+                                                            "e",
+                                                            (nested) => {
+                                                                this.emitAddToCollection(
+                                                                    type,
+                                                                    "x->value",
+                                                                    "e",
+                                                                    nested,
+                                                                );
+                                                            },
+                                                        );
                                                     } else if (
                                                         cJSON.items
                                                             ?.cjsonType ===
@@ -5485,12 +5870,36 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                             cJSON.items?.cjsonType ===
                                             "cJSON_Array"
                                         ) {
-                                            /* Not supported */
+                                            this.emitCreateNestedCollection(
+                                                type,
+                                                "x1",
+                                                (nested) => {
+                                                    this.emitLine(
+                                                        "cJSON_AddItemToArray(",
+                                                        "j",
+                                                        ", ",
+                                                        nested,
+                                                        ");",
+                                                    );
+                                                },
+                                            );
                                         } else if (
                                             cJSON.items?.cjsonType ===
                                             "cJSON_Map"
                                         ) {
-                                            /* Not supported */
+                                            this.emitCreateNestedCollection(
+                                                type,
+                                                "x1",
+                                                (nested) => {
+                                                    this.emitLine(
+                                                        "cJSON_AddItemToArray(",
+                                                        "j",
+                                                        ", ",
+                                                        nested,
+                                                        ");",
+                                                    );
+                                                },
+                                            );
                                         } else if (
                                             cJSON.items?.cjsonType ===
                                             "cJSON_Invalid"
@@ -5577,12 +5986,40 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                     cJSON.items?.cjsonType ===
                                                     "cJSON_Array"
                                                 ) {
-                                                    /* Not supported */
+                                                    this.emitCreateNestedCollection(
+                                                        type,
+                                                        "x2",
+                                                        (nested) => {
+                                                            this.emitLine(
+                                                                "cJSON_AddItemToObject(",
+                                                                "j",
+                                                                ", ",
+                                                                "keys[index]",
+                                                                ", ",
+                                                                nested,
+                                                                ");",
+                                                            );
+                                                        },
+                                                    );
                                                 } else if (
                                                     cJSON.items?.cjsonType ===
                                                     "cJSON_Map"
                                                 ) {
-                                                    /* Not supported */
+                                                    this.emitCreateNestedCollection(
+                                                        type,
+                                                        "x2",
+                                                        (nested) => {
+                                                            this.emitLine(
+                                                                "cJSON_AddItemToObject(",
+                                                                "j",
+                                                                ", ",
+                                                                "keys[index]",
+                                                                ", ",
+                                                                nested,
+                                                                ");",
+                                                            );
+                                                        },
+                                                    );
                                                 } else if (
                                                     cJSON.items?.cjsonType ===
                                                     "cJSON_Invalid"
@@ -5715,19 +6152,14 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                     this.emitBlock(
                                         ["if ((void *)0xDEADBEEF != x1)"],
                                         () => {
-                                            this.emitLine(
-                                                // @ts-expect-error awaiting refactor
-                                                cJSON.items?.deleteType,
-                                                "(x1);",
+                                            this.emitDeleteTopLevelItem(
+                                                type,
+                                                "x1",
                                             );
                                         },
                                     );
                                 } else {
-                                    this.emitLine(
-                                        // @ts-expect-error awaiting refactor
-                                        cJSON.items?.deleteType,
-                                        "(x1);",
-                                    );
+                                    this.emitDeleteTopLevelItem(type, "x1");
                                 }
 
                                 this.emitLine("x1 = list_get_next(x->value);");
@@ -5765,19 +6197,16 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                             " *)0xDEADBEEF != x2)",
                                                         ],
                                                         () => {
-                                                            this.emitLine(
-                                                                // @ts-expect-error awaiting refactor
-                                                                cJSON.items
-                                                                    ?.deleteType,
-                                                                "(x2);",
+                                                            this.emitDeleteTopLevelItem(
+                                                                type,
+                                                                "x2",
                                                             );
                                                         },
                                                     );
                                                 } else {
-                                                    this.emitLine(
-                                                        // @ts-expect-error awaiting refactor
-                                                        cJSON.items?.deleteType,
-                                                        "(x2);",
+                                                    this.emitDeleteTopLevelItem(
+                                                        type,
+                                                        "x2",
                                                     );
                                                 }
                                             },
@@ -6223,6 +6652,417 @@ static inline size_t quicktype_strlen_codepoints(const char * s)
      */
     protected canBeForwardDeclared(type: Type): boolean {
         return type.kind === "class";
+    }
+
+    /** Type of the elements of an array or map, looking through `| null`. */
+    private collectionItemType(collection: Type): Type {
+        const type =
+            collection instanceof UnionType
+                ? (nullableFromUnion(collection) ?? collection)
+                : collection;
+        if (type instanceof ArrayType) return type.items;
+        if (type instanceof MapType) return type.values;
+        return panic("Expected an array or a map");
+    }
+
+    private isMapType(collection: Type): boolean {
+        return (
+            this.quicktypeTypeToCJSON(collection, false).cjsonType ===
+            "cJSON_Map"
+        );
+    }
+
+    /**
+     * Emit code adding a value to a list or hashtable
+     * @param collection: type of the list or hashtable
+     * @param target: the list or hashtable
+     * @param element: cJSON element the value comes from, for its key
+     * @param value: value to add
+     */
+    private emitAddToCollection(
+        collection: Type,
+        target: Sourcelike,
+        element: Sourcelike,
+        value: Sourcelike,
+    ): void {
+        const { cType } = this.quicktypeTypeToCJSON(
+            this.collectionItemType(collection),
+            false,
+        );
+        if (this.isMapType(collection)) {
+            this.emitLine(
+                "hashtable_add(",
+                target,
+                ", ",
+                element,
+                "->string, ",
+                value,
+                ", sizeof(",
+                cType,
+                " *));",
+            );
+        } else {
+            this.emitLine(
+                "list_add_tail(",
+                target,
+                ", ",
+                value,
+                ", sizeof(",
+                cType,
+                " *));",
+            );
+        }
+    }
+
+    /**
+     * Emit code parsing an array or map which is itself an element of an array or map
+     * @param parent: type of the array or map containing the one to parse
+     * @param element: cJSON element to parse
+     * @param add: callback emitting the code which stores the parsed value
+     * @param depth: nesting depth, to keep variable names unique
+     */
+    private emitParseNestedCollection(
+        parent: Type,
+        element: Sourcelike,
+        add: (nested: Sourcelike) => void,
+        depth = 1,
+    ): void {
+        const collection = this.collectionItemType(parent);
+        const cJSON = this.quicktypeTypeToCJSON(collection, false);
+        const items = defined(cJSON.items);
+        const nested = `nested${depth}`;
+        const item = `item${depth}`;
+
+        const addItem = (value: Sourcelike): void => {
+            this.emitAddToCollection(collection, nested, item, value);
+        };
+
+        const parseItem = (): void => {
+            if (
+                items.cjsonType === "cJSON_Array" ||
+                items.cjsonType === "cJSON_Map"
+            ) {
+                this.emitParseNestedCollection(
+                    collection,
+                    item,
+                    addItem,
+                    depth + 1,
+                );
+            } else if (
+                items.cjsonType === "cJSON_Invalid" ||
+                items.cjsonType === "cJSON_NULL"
+            ) {
+                addItem("(void *)0xDEADBEEF");
+            } else if (items.cjsonType === "cJSON_String") {
+                addItem(["strdup(", items.getValue, "(", item, "))"]);
+            } else if (
+                items.cjsonType === "cJSON_Object" ||
+                items.cjsonType === "cJSON_Union"
+            ) {
+                addItem([items.getValue, "(", item, ")"]);
+            } else {
+                const value = `value${depth}`;
+                this.emitLine(
+                    items.cType,
+                    " * ",
+                    value,
+                    " = cJSON_malloc(sizeof(",
+                    items.cType,
+                    "));",
+                );
+                this.emitBlock(["if (NULL != ", value, ")"], () => {
+                    this.emitLine(
+                        "* ",
+                        value,
+                        " = ",
+                        items.getValue,
+                        "(",
+                        item,
+                        ");",
+                    );
+                    addItem(value);
+                });
+            }
+        };
+
+        this.emitLine(
+            cJSON.cType,
+            " * ",
+            nested,
+            " = ",
+            this.isMapType(collection)
+                ? ["hashtable_create(", this.hashtableSize, ", false);"]
+                : "list_create(false, NULL);",
+        );
+        this.emitBlock(["if (NULL != ", nested, ")"], () => {
+            this.emitLine("cJSON * ", item, " = NULL;");
+            this.emitBlock(
+                ["cJSON_ArrayForEach(", item, ", ", element, ")"],
+                () => {
+                    if (items.isNullable) {
+                        this.emitBlock(["if (cJSON_IsNull(", item, "))"], () =>
+                            addItem("(void *)0xDEADBEEF"),
+                        );
+                    }
+                    if (items.isType !== "") {
+                        this.emitBlock(
+                            [
+                                items.isNullable ? "else if (" : "if (",
+                                items.isType,
+                                "(",
+                                item,
+                                "))",
+                            ],
+                            parseItem,
+                        );
+                    } else if (items.isNullable) {
+                        this.emitBlock(["else"], parseItem);
+                    } else {
+                        parseItem();
+                    }
+                },
+            );
+            add(nested);
+        });
+    }
+
+    /**
+     * Emit code iterating over the values of a list or hashtable
+     * @param collection: type of the list or hashtable
+     * @param source: the list or hashtable
+     * @param depth: nesting depth, to keep variable names unique
+     * @param f: callback emitting the code for each value, given its key for a hashtable
+     */
+    private emitForEachNestedValue(
+        collection: Type,
+        source: Sourcelike,
+        depth: number,
+        f: (value: Sourcelike, key: Sourcelike) => void,
+    ): void {
+        const { cType } = this.quicktypeTypeToCJSON(
+            this.collectionItemType(collection),
+            false,
+        );
+        const value = `value${depth}`;
+        if (!this.isMapType(collection)) {
+            this.emitLine(
+                cType,
+                " * ",
+                value,
+                " = list_get_head(",
+                source,
+                ");",
+            );
+            this.emitBlock(["while (NULL != ", value, ")"], () => {
+                f(value, "");
+                this.emitLine(value, " = list_get_next(", source, ");");
+            });
+            return;
+        }
+
+        const keys = `nested_keys${depth}`;
+        const count = `nested_count${depth}`;
+        const index = `nested_index${depth}`;
+        const key = `${keys}[${index}]`;
+        this.emitLine("char ** ", keys, " = NULL;");
+        this.emitLine(
+            "size_t ",
+            count,
+            " = hashtable_get_keys(",
+            source,
+            ", &",
+            keys,
+            ");",
+        );
+        this.emitBlock(["if (NULL != ", keys, ")"], () => {
+            this.emitBlock(
+                [
+                    "for (size_t ",
+                    index,
+                    " = 0; ",
+                    index,
+                    " < ",
+                    count,
+                    "; ",
+                    index,
+                    "++)",
+                ],
+                () => {
+                    this.emitLine(
+                        cType,
+                        " * ",
+                        value,
+                        " = hashtable_lookup(",
+                        source,
+                        ", ",
+                        key,
+                        ");",
+                    );
+                    this.emitBlock(["if (NULL != ", value, ")"], () =>
+                        f(value, key),
+                    );
+                },
+            );
+            this.emitLine("cJSON_free(", keys, ");");
+        });
+    }
+
+    /**
+     * Emit code creating cJSON from an array or map which is itself an element of an array or map
+     * @param parent: type of the array or map containing the one to convert
+     * @param source: list or hashtable to convert
+     * @param add: callback emitting the code which stores the created cJSON
+     * @param depth: nesting depth, to keep variable names unique
+     */
+    private emitCreateNestedCollection(
+        parent: Type,
+        source: Sourcelike,
+        add: (nested: Sourcelike) => void,
+        depth = 1,
+    ): void {
+        const collection = this.collectionItemType(parent);
+        const cJSON = this.quicktypeTypeToCJSON(collection, false);
+        const items = defined(cJSON.items);
+        const nested = `nested${depth}`;
+
+        this.emitLine("cJSON * ", nested, " = ", cJSON.createObject, "();");
+        this.emitBlock(["if (NULL != ", nested, ")"], () => {
+            this.emitForEachNestedValue(
+                collection,
+                source,
+                depth,
+                (value, key) => {
+                    const addItem = (item: Sourcelike): void => {
+                        if (this.isMapType(collection)) {
+                            this.emitLine(
+                                "cJSON_AddItemToObject(",
+                                nested,
+                                ", ",
+                                key,
+                                ", ",
+                                item,
+                                ");",
+                            );
+                        } else {
+                            this.emitLine(
+                                "cJSON_AddItemToArray(",
+                                nested,
+                                ", ",
+                                item,
+                                ");",
+                            );
+                        }
+                    };
+
+                    const createItem = (): void => {
+                        if (
+                            items.cjsonType === "cJSON_Array" ||
+                            items.cjsonType === "cJSON_Map"
+                        ) {
+                            this.emitCreateNestedCollection(
+                                collection,
+                                value,
+                                addItem,
+                                depth + 1,
+                            );
+                        } else if (items.cjsonType === "cJSON_Invalid") {
+                            /* Nothing to do */
+                        } else if (items.cjsonType === "cJSON_NULL") {
+                            addItem("cJSON_CreateNull()");
+                        } else {
+                            const isPointer =
+                                items.cjsonType === "cJSON_String" ||
+                                items.cjsonType === "cJSON_Object" ||
+                                items.cjsonType === "cJSON_Union";
+                            addItem([
+                                items.createObject,
+                                isPointer ? "(" : "(*",
+                                value,
+                                ")",
+                            ]);
+                        }
+                    };
+
+                    if (items.isNullable) {
+                        this.emitBlock(
+                            ["if ((void *)0xDEADBEEF != ", value, ")"],
+                            createItem,
+                        );
+                        this.emitBlock(["else"], () =>
+                            addItem("cJSON_CreateNull()"),
+                        );
+                    } else {
+                        createItem();
+                    }
+                },
+            );
+            add(nested);
+        });
+    }
+
+    /**
+     * Emit code deleting an array or map which is itself an element of an array or map
+     * @param parent: type of the array or map containing the one to delete
+     * @param source: list or hashtable to delete
+     * @param depth: nesting depth, to keep variable names unique
+     */
+    private emitDeleteNestedCollection(
+        parent: Type,
+        source: Sourcelike,
+        depth = 1,
+    ): void {
+        const parentItem = this.collectionItemType(parent);
+        const cJSON = this.quicktypeTypeToCJSON(parentItem, false);
+        const items = defined(cJSON.items);
+
+        const deleteCollection = (): void => {
+            this.emitForEachNestedValue(parentItem, source, depth, (value) => {
+                if (
+                    items.cjsonType === "cJSON_Array" ||
+                    items.cjsonType === "cJSON_Map"
+                ) {
+                    this.emitDeleteNestedCollection(
+                        parentItem,
+                        value,
+                        depth + 1,
+                    );
+                } else if (
+                    items.cjsonType === "cJSON_Invalid" ||
+                    items.cjsonType === "cJSON_NULL"
+                ) {
+                    /* Nothing to do */
+                } else if (items.isNullable) {
+                    this.emitBlock(
+                        ["if ((void *)0xDEADBEEF != ", value, ")"],
+                        () => this.emitLine(items.deleteType, "(", value, ");"),
+                    );
+                } else {
+                    this.emitLine(items.deleteType, "(", value, ");");
+                }
+            });
+            this.emitLine(cJSON.deleteType, "(", source, ");");
+        };
+
+        if (cJSON.isNullable) {
+            this.emitBlock(
+                ["if ((void *)0xDEADBEEF != ", source, ")"],
+                deleteCollection,
+            );
+        } else {
+            deleteCollection();
+        }
+    }
+
+    private emitDeleteTopLevelItem(topLevel: Type, value: Sourcelike): void {
+        const { cjsonType, deleteType } = this.quicktypeTypeToCJSON(
+            this.collectionItemType(topLevel),
+            false,
+        );
+        if (cjsonType === "cJSON_Array" || cjsonType === "cJSON_Map") {
+            this.emitDeleteNestedCollection(topLevel, value);
+        } else {
+            this.emitLine(deleteType, "(", value, ");");
+        }
     }
 
     /**

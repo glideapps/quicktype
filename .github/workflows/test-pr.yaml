@@ -88,7 +88,7 @@ jobs:
             - run: node dist/index.js --version
             - name: Run representative fixtures on the minimum Node version
               if: ${{ matrix.node-version == '20' }}
-              run: CPUs=2 QUICKTEST=true FIXTURE=javascript,typescript npm run test:fixtures -- test/inputs/json/samples/pokedex.json
+              run: CPUs=2 FIXTURE=javascript,typescript npm run test:fixtures -- test/inputs/json/samples/pokedex.json
 
     test:
         needs: [build]
@@ -291,7 +291,7 @@ jobs:
                   elixir-version: "1.15.7"
                   otp-version: "26.0"
 
-            - run: QUICKTEST=true FIXTURE=${{ matrix.fixture }} npm run test:fixtures
+            - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:
                   CPUs: ${{ contains(matrix.fixture, 'scala3') && '2' || '0' }}
 

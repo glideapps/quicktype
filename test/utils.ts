@@ -209,24 +209,17 @@ export function samplesFromPaths(paths: string[]): Sample[] {
 
 export function samplesFromSources(
     sources: string[],
-    prioritySamples: string[],
-    miscSamples: string[],
+    defaultSamples: string[],
     extension: string,
-): { priority: Sample[]; others: Sample[] } {
+): Sample[] {
     if (sources.length === 0) {
-        return {
-            priority: samplesFromPaths(prioritySamples),
-            others: samplesFromPaths(miscSamples),
-        };
+        return samplesFromPaths(defaultSamples);
     }
     if (sources.length === 1 && fs.lstatSync(sources[0]).isDirectory()) {
-        return {
-            priority: samplesFromPaths(testsInDir(sources[0], extension)),
-            others: [],
-        };
+        return samplesFromPaths(testsInDir(sources[0], extension));
     }
 
-    return { priority: samplesFromPaths(sources), others: [] };
+    return samplesFromPaths(sources);
 }
 
 export type ComparisonRelaxations = {

@@ -16,7 +16,7 @@ const legalizeName = legalizeCharacters(isLetterOrUnderscoreOrDigit);
 
 function goNameStyle(original: string): string {
     const words = splitIntoWords(original);
-    return combineWords(
+    const name = combineWords(
         words,
         legalizeName,
         firstUpperWordStyle,
@@ -26,6 +26,10 @@ function goNameStyle(original: string): string {
         "",
         isLetterOrUnderscore,
     );
+    // Go only exports names that start with an uppercase letter, and
+    // `encoding/json` ignores fields that aren't exported.  Scripts without
+    // uppercase letters, such as Thai or Chinese, need a prefix.
+    return /^\p{Lu}/u.test(name) ? name : `X${name}`;
 }
 
 export const primitiveValueTypeKinds: TypeKind[] = [

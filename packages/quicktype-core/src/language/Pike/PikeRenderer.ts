@@ -49,6 +49,9 @@ function nullableDiscriminatedUnion(t: Type): Type | null {
 
 export class PikeRenderer extends ConvenienceRenderer {
     protected emitSourceStructure(): void {
+        // Without this, Pike reads the source as Latin-1, and names that
+        // aren't ASCII don't match the ones in decoded JSON.
+        this.emitLine("#charset utf8");
         this.emitInformationComment();
         this.ensureBlankLine();
         this.forEachTopLevel(

@@ -52,6 +52,14 @@ describe("isDateTime", () => {
 });
 
 describe("isDate", () => {
+    test("accepts Feb 29 only in leap years", () => {
+        expect(recognizer.isDate("2016-02-29")).toBe(true);
+        expect(recognizer.isDate("2000-02-29")).toBe(true);
+        expect(recognizer.isDate("2015-02-29")).toBe(false);
+        expect(recognizer.isDate("1900-02-29")).toBe(false);
+        expect(recognizer.isDateTime("2015-02-29T00:00:00Z")).toBe(false);
+    });
+
     test("accepts RFC 3339 full-date", () => {
         expect(recognizer.isDate("2018-08-14")).toBe(true);
         expect(recognizer.isDate("1970-01-01")).toBe(true);
@@ -135,14 +143,6 @@ describe("KotlinDateTimeRecognizer", () => {
         expect(kotlin.isDateTime("2018-08-14t02:45:50Z")).toBe(false);
         expect(kotlin.isDateTime("2018-08-14T02:45:50z")).toBe(false);
         expect(kotlin.isTime("02:45:50z")).toBe(false);
-    });
-
-    test("rejects Feb 29 outside leap years, which java.time cannot parse", () => {
-        expect(kotlin.isDate("2016-02-29")).toBe(true);
-        expect(kotlin.isDate("2000-02-29")).toBe(true);
-        expect(kotlin.isDate("2015-02-29")).toBe(false);
-        expect(kotlin.isDate("1900-02-29")).toBe(false);
-        expect(kotlin.isDateTime("2015-02-29T00:00:00Z")).toBe(false);
     });
 
     test("accepts times java.time round-trips identically", () => {

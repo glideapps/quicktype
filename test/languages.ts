@@ -73,7 +73,6 @@ export interface Language {
     topLevel: string;
     skipJSON?: string[];
     includeJSON?: string[];
-    skipMiscJSON: boolean;
     skipSchema: string[];
     rendererOptions: RendererOptions;
     quickTestRendererOptions: (RendererOptions | [string, RendererOptions])[];
@@ -107,7 +106,6 @@ export const JSONSchemaLanguage: Language = {
     output: "TopLevel.schema",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [],
@@ -133,7 +131,7 @@ export const CSharpLanguage: Language = {
         return `dotnet bin/Debug/net8.0/test.dll "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: ["34702.json"],
+    skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
         "discriminated-union",
@@ -152,7 +150,6 @@ export const CSharpLanguage: Language = {
     output: "QuickType.cs",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     // The default framework is SystemTextJson; this fixture deliberately
     // pins NewtonSoft so the Newtonsoft renderer keeps end-to-end coverage.
@@ -200,7 +197,7 @@ export const CSharpLanguageSystemTextJson: Language = {
         return `dotnet bin/Debug/net8.0/test.dll "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: ["34702.json"],
+    skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
         "discriminated-union",
@@ -220,7 +217,6 @@ export const CSharpLanguageSystemTextJson: Language = {
     output: "QuickType.cs",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [
         "optional-property.schema",
         // The following skips are pre-existing System.Text.Json renderer issues,
@@ -298,7 +294,7 @@ export const FSharpLanguage: Language = {
     },
     diffViaSchema: true,
     // These only differ in names.
-    skipDiffViaSchema: ["34702.json", "e8b04.json"],
+    skipDiffViaSchema: [],
     allowMissingNull: true,
     features: [
         "discriminated-union",
@@ -314,7 +310,6 @@ export const FSharpLanguage: Language = {
     output: "QuickType.fs",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     // Optional properties accept `null`, because both are `None`.
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
@@ -341,7 +336,6 @@ export const JavaLanguage: Language = {
     output: "src/main/java/io/quicktype/TopLevel.java",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     // The default is array-type=list; this keeps the T[] code path
@@ -359,7 +353,6 @@ export const JavaLanguageWithLegacyDateTime: Language = {
     skipJSON: [
         ...(JavaLanguage.skipJSON !== undefined ? JavaLanguage.skipJSON : []),
     ],
-    skipMiscJSON: true, // Handles edge cases differently and does not allow optional milliseconds.
     rendererOptions: { "datetime-provider": "legacy" },
     quickTestRendererOptions: [{ "array-type": "array" }],
 };
@@ -379,16 +372,7 @@ export const PythonLanguage: Language = {
         return `./run.sh main.py "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "keywords.json",
-        "0cffa.json",
-        "127a1.json",
-        "26b49.json",
-        "34702.json",
-        "7681c.json",
-        "c3303.json",
-        "f6a65.json",
-    ],
+    skipDiffViaSchema: ["keywords.json"],
     allowMissingNull: true,
     features: [
         "discriminated-union",
@@ -410,7 +394,6 @@ export const PythonLanguage: Language = {
     output: "quicktype.py",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -430,22 +413,7 @@ export const RustLanguage: Language = {
         return `RUST_THREADS=1 cargo run --jobs 1 -- "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "bug427.json",
-        "keywords.json",
-        "recursive.json",
-        "github-events.json",
-        "0a91a.json",
-        "0cffa.json",
-        "127a1.json",
-        "26b49.json",
-        "34702.json",
-        "7681c.json",
-        "76ae1.json",
-        "af2d1.json",
-        "c3303.json",
-        "f6a65.json",
-    ],
+    skipDiffViaSchema: ["bug427.json", "keywords.json", "recursive.json"],
     allowMissingNull: false,
     features: [
         "enum",
@@ -458,7 +426,6 @@ export const RustLanguage: Language = {
     topLevel: "TopLevel",
     skipJSON: [],
     skipSchema: ["optional-property.schema"],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [
         { density: "dense" },
@@ -489,7 +456,7 @@ export const BloodLanguage: Language = {
     },
     diffViaSchema: true,
     // These only differ in names and declaration order.
-    skipDiffViaSchema: ["2df80.json", "34702.json", "keywords.json"],
+    skipDiffViaSchema: ["keywords.json"],
     allowMissingNull: false,
     features: [
         "enum",
@@ -514,7 +481,6 @@ export const BloodLanguage: Language = {
         // Derived std.Json decoders accept a missing key for every `Option`.
         "optional-property.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Blood/index.ts"],
@@ -548,7 +514,6 @@ export const ProtobufLanguage: Language = {
         "date-time.schema",
         "optional-property.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Protobuf/index.ts"],
@@ -562,22 +527,7 @@ export const CrystalLanguage: Language = {
         return `./quicktype "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "keywords.json",
-        "bug427.json",
-        "recursive.json",
-        "github-events.json",
-        "0cffa.json",
-        "af2d1.json",
-        "0a91a.json",
-        "26b49.json",
-        "c3303.json",
-        "76ae1.json",
-        "34702.json",
-        "f6a65.json",
-        "7681c.json",
-        "127a1.json",
-    ],
+    skipDiffViaSchema: ["keywords.json", "bug427.json", "recursive.json"],
     allowMissingNull: true,
     features: ["discriminated-union", "union", "no-defaults", "integer"],
     output: "TopLevel.cr",
@@ -589,7 +539,6 @@ export const CrystalLanguage: Language = {
         "nst-test-suite.json",
     ],
     skipSchema: ["optional-property.schema"],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Crystal/index.ts"],
@@ -612,48 +561,6 @@ export const RubyLanguage: Language = {
         "bug427.json",
         "bug863.json",
         "kitchen-sink.json",
-        "github-events.json",
-        "reddit.json",
-        "00c36.json",
-        "050b0.json",
-        "06bee.json",
-        "07c75.json",
-        "0a91a.json",
-        "10be4.json",
-        "27332.json",
-        "29f47.json",
-        "2df80.json",
-        "3536b.json",
-        "34702.json",
-        "33d2e.json",
-        "43970.json",
-        "4a455.json",
-        "570ec.json",
-        "4d6fb.json",
-        "66121.json",
-        "65dec.json",
-        "6eb00.json",
-        "6de06.json",
-        "7fbfb.json",
-        "76ae1.json",
-        "8592b.json",
-        "9847b.json",
-        "9a503.json",
-        "996bd.json",
-        "9eed5.json",
-        "ad8be.json",
-        "ae7f0.json",
-        "af2d1.json",
-        "b4865.json",
-        "be234.json",
-        "c8c7e.json",
-        "cda6c.json",
-        "dc44f.json",
-        "dd1ce.json",
-        "e53b5.json",
-        "f22f5.json",
-        "f3139.json",
-        "e8b04.json",
     ],
     allowMissingNull: true,
     features: [
@@ -675,7 +582,6 @@ export const RubyLanguage: Language = {
     topLevel: "TopLevel",
     skipJSON: [],
     skipSchema: [],
-    skipMiscJSON: false,
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
     sourceFiles: ["src/language/ruby/index.ts"],
@@ -689,13 +595,7 @@ export const GoLanguage: Language = {
     },
     diffViaSchema: true,
     roundtripViaSchema: true,
-    skipDiffViaSchema: [
-        "bug427.json",
-        "nbl-stats.json",
-        "0e0c2.json",
-        "34702.json",
-        "e8b04.json",
-    ],
+    skipDiffViaSchema: ["bug427.json", "nbl-stats.json"],
     allowMissingNull: false,
     // No "discriminated-union", because missing properties are not an error.
     features: ["enum", "union", "integer"],
@@ -707,7 +607,6 @@ export const GoLanguage: Language = {
         "blns-object.json",
         "nst-test-suite.json",
     ],
-    skipMiscJSON: false,
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -744,14 +643,8 @@ export const CJSONLanguage: Language = {
     diffViaSchema: true,
     skipDiffViaSchema: [
         /* Enum constants are different when generating with schema */
-        "34702.json",
         /* Member names are different when generating with schema */
-        "0a91a.json",
-        "7f568.json",
-        "e8b04.json",
-        "fcca3.json",
         "bug427.json",
-        "github-events.json",
         "keywords.json",
     ],
     allowMissingNull: false,
@@ -779,7 +672,6 @@ export const CJSONLanguage: Language = {
         /* Map in Array in TopLevel is not supported (for the current implementation, can be added later, need recursivity) */
         "combinations2.json",
     ],
-    skipMiscJSON: false,
     skipSchema: [
         /* Enum as TopLevel is not supported */
         "top-level-enum.schema",
@@ -823,7 +715,6 @@ export const CJSONDefaultLanguage: Language = {
     output: "TopLevel.h",
     topLevel: "TopLevel",
     includeJSON: ["nbl-stats.json"],
-    skipMiscJSON: true,
     skipSchema: ["integer-before-number.schema"], // Python-specific union-order regression.
     rendererOptions: {},
     quickTestRendererOptions: [],
@@ -847,7 +738,6 @@ export const CJSONMultiHeaderLanguage: Language = {
     output: "TopLevel.h",
     topLevel: "TopLevel",
     includeJSON: ["nbl-stats.json"],
-    skipMiscJSON: true,
     skipSchema: ["integer-before-number.schema"], // Python-specific union-order regression.
     rendererOptions: { "source-style": "multi-source" },
     quickTestRendererOptions: [],
@@ -871,7 +761,6 @@ export const CJSONMultiSplitLanguage: Language = {
     output: "TopLevel.h",
     topLevel: "TopLevel",
     includeJSON: ["nbl-stats.json"],
-    skipMiscJSON: true,
     skipSchema: ["integer-before-number.schema"], // Python-specific union-order regression.
     rendererOptions: {
         "source-style": "multi-source",
@@ -892,16 +781,7 @@ export const CPlusPlusLanguage: Language = {
         return `./quicktype "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "github-events.json",
-        "bug427.json",
-        "keywords.json",
-        "0a91a.json",
-        "34702.json",
-        "7f568.json",
-        "e8b04.json",
-        "fcca3.json",
-    ],
+    skipDiffViaSchema: ["bug427.json", "keywords.json"],
     allowMissingNull: false,
     features: [
         "discriminated-union",
@@ -921,7 +801,6 @@ export const CPlusPlusLanguage: Language = {
     output: "quicktype.hpp",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -964,18 +843,7 @@ export const ElmLanguage: Language = {
         return `node ./runner.js "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "identifiers.json",
-        "keywords.json",
-        "github-events.json",
-        "nbl-stats.json",
-        "0a91a.json",
-        "0e0c2.json",
-        "34702.json",
-        "76ae1.json",
-        "af2d1.json",
-        "e8b04.json",
-    ],
+    skipDiffViaSchema: ["identifiers.json", "keywords.json", "nbl-stats.json"],
     allowMissingNull: false,
     features: [
         "discriminated-union",
@@ -1000,7 +868,6 @@ export const ElmLanguage: Language = {
         "bug790.json", // recursion
         "list.json", // recursion
     ],
-    skipMiscJSON: false,
     skipSchema: [
         "union-list.schema", // recursion
         "list.schema", // recursion
@@ -1027,21 +894,7 @@ export const SwiftLanguage: Language = {
     },
     diffViaSchema: true,
     roundtripViaSchema: true,
-    skipDiffViaSchema: [
-        "bug427.json",
-        "blns-object.json",
-        "github-events.json",
-        "keywords.json",
-        "0a91a.json",
-        "337ed.json",
-        "34702.json",
-        "7f568.json",
-        "76ae1.json",
-        "c8c7e.json",
-        "e53b5.json",
-        "e8b04.json",
-        "fcca3.json",
-    ],
+    skipDiffViaSchema: ["bug427.json", "blns-object.json", "keywords.json"],
     allowMissingNull: true,
     features: [
         "discriminated-union",
@@ -1058,7 +911,6 @@ export const SwiftLanguage: Language = {
         // Doesn't seem to work on Linux, works on MacOS
         "nst-test-suite.json",
     ],
-    skipMiscJSON: false,
     skipSchema: ["optional-property.schema"],
     rendererOptions: { "support-linux": "true" },
     quickTestRendererOptions: [
@@ -1108,7 +960,6 @@ export const SwiftSendableObjectiveCSupportLanguage: Language = {
         ["pokedex.json", { "struct-or-class": "struct" }],
     ],
     runCommand: undefined,
-    skipMiscJSON: true,
 };
 
 export const ObjectiveCLanguage: Language = {
@@ -1140,7 +991,6 @@ export const ObjectiveCLanguage: Language = {
         // Foundation drops BOM object keys during JSON decoding.
         "blns-object.json",
     ],
-    skipMiscJSON: false,
     skipSchema: ["optional-property.schema"],
     rendererOptions: { functions: "true" },
     quickTestRendererOptions: [],
@@ -1177,7 +1027,6 @@ export const TypeScriptLanguage: Language = {
     output: "TopLevel.ts",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: { "explicit-unions": "yes" },
     quickTestRendererOptions: [
@@ -1229,7 +1078,6 @@ export const JavaScriptLanguage: Language = {
     output: "TopLevel.js",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [
@@ -1272,7 +1120,6 @@ export const JavaScriptPropTypesLanguage: Language = {
     topLevel: "TopLevel",
     skipJSON: [],
     skipSchema: ["optional-property.schema"],
-    skipMiscJSON: false,
     rendererOptions: { "module-system": "es6" },
     quickTestRendererOptions: [{ converters: "top-level" }],
     sourceFiles: ["src/language/JavaScriptPropTypes/index.ts"],
@@ -1305,7 +1152,6 @@ export const FlowLanguage: Language = {
     output: "TopLevel.js",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: { "explicit-unions": "yes" },
     quickTestRendererOptions: [
@@ -1339,11 +1185,6 @@ export const Scala3Language: Language = {
         // These round-trip fine; the code generated via JSON Schema
         // orders one property differently (a pre-existing
         // alphabetization quirk around renamed keyword properties).
-        "github-events.json",
-        "0a91a.json",
-        "34702.json",
-        "76ae1.json",
-        "af2d1.json",
     ],
     allowMissingNull: true,
     features: [
@@ -1363,7 +1204,6 @@ export const Scala3Language: Language = {
         // The generated case class exceeds the JVM's 254-parameter limit.
         "keyword-unions.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: { framework: "circe" },
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Scala3/index.ts"],
@@ -1384,11 +1224,6 @@ export const Scala3UpickleLanguage: Language = {
         // These round-trip fine; the code generated via JSON Schema
         // orders one property differently (a pre-existing
         // alphabetization quirk around renamed keyword properties).
-        "github-events.json",
-        "0a91a.json",
-        "34702.json",
-        "76ae1.json",
-        "af2d1.json",
     ],
     allowMissingNull: true,
     features: [
@@ -1409,7 +1244,6 @@ export const Scala3UpickleLanguage: Language = {
         // The generated case class exceeds the JVM's 254-parameter limit.
         "keyword-unions.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: { framework: "upickle" },
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Scala3/index.ts"],
@@ -1436,14 +1270,7 @@ export const Smithy4sLanguage: Language = {
 
         // these actually work as far as I can tell, but seem to fail because properties are sorted differently
         // I don't think they fail... but I can't figure out sorting so hey ho let's skip them
-        "github-events.json",
-        "0a358.json",
-        "0a91a.json",
-        "34702.json",
-        "76ae1.json",
-        "af2d1.json",
         "bug427.json",
-        "3d04a0.json",
 
         // Top level primitives... trivial,
         //  but annoying as it breaks compilation of the "Top Level" construct... which doesn't exist.
@@ -1458,15 +1285,6 @@ export const Smithy4sLanguage: Language = {
 I havea no idea how to encode these tests correctly.
 */
         "kitchen-sink.json",
-        "26c9c.json",
-        "421d4.json",
-        "a0496.json",
-        "fcca3.json",
-        "ae9ca.json",
-        "617e8.json",
-        "5f7fe.json",
-        "f74d5.json",
-        "a3d8c.json",
         "combinations1.json",
         "combinations2.json",
         "combinations3.json",
@@ -1478,7 +1296,6 @@ I havea no idea how to encode these tests correctly.
     skipSchema: [
         "integer-before-number.schema", // Python-specific union-order regression.
     ],
-    skipMiscJSON: false,
     rendererOptions: { "just-types": "true" },
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Smithy4s/index.ts"],
@@ -1493,13 +1310,14 @@ export const KotlinLanguage: Language = {
     },
     diffViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "bug427.json",
         "keywords.json",
         // The two graphs disambiguate enum case names against different
         // proposed enum names, so cases such as `TypeRoad` become
         // `PropertiesTypeRoad`.  Both programs are correct.
-        "34702.json",
-        "76ae1.json",
     ],
     allowMissingNull: true,
     features: [
@@ -1525,16 +1343,8 @@ export const KotlinLanguage: Language = {
         "simple-identifiers.json",
         // Klaxon cannot parse List<List<Enum | Union>>
         // https://github.com/cbeust/klaxon/issues/145
-        "26c9c.json",
-        "421d4.json",
-        "a0496.json",
-        "fcca3.json",
-        "617e8.json",
-        "5f7fe.json",
-        "a3d8c.json",
         // ... and List<List<List<List<Double>>>>: DefaultConverter throws
         // ClassCastException on the nested type parameter.
-        "af2d1.json",
         // Klaxon has a hard time with null inside collections
         "combinations1.json",
         "combinations2.json",
@@ -1543,6 +1353,8 @@ export const KotlinLanguage: Language = {
         "unions.json",
         "php-mixed-union.json",
         "nst-test-suite.json",
+        // Klaxon can't parse arrays nested more than two deep.
+        "nested-arrays.json",
     ],
     skipSchema: [
         "optional-property.schema",
@@ -1567,7 +1379,6 @@ export const KotlinLanguage: Language = {
         // Some weird name collision
         "keyword-unions.schema",
     ],
-    skipMiscJSON: false,
     // The default framework is jackson; this fixture deliberately pins
     // klaxon so the Klaxon renderer keeps end-to-end coverage.
     rendererOptions: { framework: "klaxon" },
@@ -1584,12 +1395,13 @@ export const KotlinJacksonLanguage: Language = {
     },
     diffViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "bug427.json",
         "keywords.json",
         "blns-object.json",
         // TODO Investigate these
-        "34702.json",
-        "76ae1.json",
     ],
     allowMissingNull: true,
     features: [
@@ -1610,7 +1422,6 @@ export const KotlinJacksonLanguage: Language = {
     topLevel: "TopLevel",
     skipJSON: [],
     skipSchema: ["optional-property.schema", "keyword-unions.schema"],
-    skipMiscJSON: false,
     rendererOptions: { framework: "jackson" },
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Kotlin/index.ts"],
@@ -1626,14 +1437,13 @@ export const KotlinXLanguage: Language = {
     diffViaSchema: true,
     roundtripViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "blns-object.json",
         "bug427.json",
         "keywords.json",
-        "77392.json",
-        "b4865.json",
         // TODO Investigate these
-        "34702.json",
-        "76ae1.json",
     ],
     allowMissingNull: true,
     // No "union": the kotlinx renderer emits unions as `JsonElement`, which
@@ -1654,7 +1464,6 @@ export const KotlinXLanguage: Language = {
         // serialization plugin generates the synthesized constructors.
         "keyword-unions.schema",
     ],
-    skipMiscJSON: false,
     rendererOptions: { framework: "kotlinx" },
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Kotlin/index.ts"],
@@ -1674,27 +1483,7 @@ export const DartLanguage: Language = {
     },
     diffViaSchema: true,
     roundtripViaSchema: true,
-    skipDiffViaSchema: [
-        "keywords.json",
-        "bug427.json",
-        "bug863.json",
-        "f6a65.json",
-        "e53b5.json",
-        "7681c.json",
-        "127a1.json",
-        "fcca3.json",
-        "34702.json",
-        "c8c7e.json",
-        "c3303.json",
-        "00c36.json",
-        "76ae1.json",
-        "26b49.json",
-        "cda6c.json",
-        "e8b04.json",
-        "2df80.json",
-        "0cffa.json",
-        "7fbfb.json",
-    ],
+    skipDiffViaSchema: ["keywords.json", "bug427.json", "bug863.json"],
     allowMissingNull: true,
     features: [
         "discriminated-union",
@@ -1714,7 +1503,6 @@ export const DartLanguage: Language = {
     topLevel: "TopLevel",
     skipJSON: [],
     skipSchema: ["optional-property.schema"],
-    skipMiscJSON: false,
     rendererOptions: {},
     // The default is final-props=true; this keeps the mutable-property
     // code path covered.  The targeted from-map sample also verifies that
@@ -1739,23 +1527,7 @@ export const PikeLanguage: Language = {
         return `pike main.pike "${sample}"`;
     },
     diffViaSchema: true,
-    skipDiffViaSchema: [
-        "keywords.json",
-        "nbl-stats.json",
-        "bug427.json",
-        "github-events.json",
-        "f6a65.json",
-        "7681c.json",
-        "127a1.json",
-        "34702.json",
-        "c3303.json",
-        "7f568.json",
-        "26b49.json",
-        "e8b04.json",
-        "0a91a.json",
-        "0e0c2.json",
-        "0cffa.json",
-    ],
+    skipDiffViaSchema: ["keywords.json", "nbl-stats.json", "bug427.json"],
     allowMissingNull: true,
     // No "discriminated-union", because the values of properties are not decoded.
     features: [
@@ -1771,7 +1543,6 @@ export const PikeLanguage: Language = {
     output: "TopLevel.pmod",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [
         "optional-property.schema",
         // no implicit cast int <-> float in Pike
@@ -1806,44 +1577,9 @@ export const HaskellLanguage: Language = {
     skipDiffViaSchema: [
         "combinations4.json",
         "keywords.json",
-        "10be4.json",
-        "050b0.json",
-        "06bee.json",
-        "07c75.json",
-        "3536b.json",
-        "13d8d.json",
-        "43970.json",
-        "570ec.json",
-        "4d6fb.json",
-        "66121.json",
-        "5eae5.json",
-        "6eb00.json",
-        "7f568.json",
-        "8592b.json",
-        "9847b.json",
-        "996bd.json",
-        "9a503.json",
-        "9eed5.json",
-        "ad8be.json",
-        "ae7f0.json",
-        "b4865.json",
-        "f3139.json",
-        "f22f5.json",
         "bug855-short.json",
         "recursive.json",
         "bug427.json",
-        "reddit.json",
-        "github-events.json",
-        "0a91a.json",
-        "29f47.json",
-        "2df80.json",
-        "27332.json",
-        "34702.json",
-        "6de06.json",
-        "76ae1.json",
-        "af2d1.json",
-        "be234.json",
-        "e8b04.json",
     ],
     allowMissingNull: false,
     features: [
@@ -1857,7 +1593,6 @@ export const HaskellLanguage: Language = {
     output: "QuickType.hs",
     topLevel: "QuickType",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     // The default is array-type=list; this keeps the Vector code path
@@ -1891,7 +1626,6 @@ export const PHPLanguage: Language = {
     output: "TopLevel.php",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [
         "optional-property.schema",
         // The items of top-level primitive arrays are not validated.
@@ -1933,7 +1667,6 @@ export const TypeScriptZodLanguage: Language = {
     output: "TopLevel.ts",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [{ "just-schema": "true" }],
@@ -1971,7 +1704,6 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     output: "TopLevel.ts",
     topLevel: "TopLevel",
     skipJSON: [],
-    skipMiscJSON: false,
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [{ "just-schema": "true" }],
@@ -1988,22 +1720,6 @@ export const ElixirLanguage: Language = {
     },
     diffViaSchema: true,
     skipDiffViaSchema: [
-        "e53b5.json",
-        "cda6c.json",
-        "f22f5.json",
-        "e8b04.json",
-        "c8c7e.json",
-        "be234.json",
-        "ae7f0.json",
-        "8592b.json",
-        "7fbfb.json",
-        "76ae1.json",
-        "6de06.json",
-        "4d6fb.json",
-        "2df80.json",
-        "29f47.json",
-        "27332.json",
-        "00c36.json",
         "bug863.json",
         "bug427.json",
         "keywords.json",
@@ -2012,7 +1728,6 @@ export const ElixirLanguage: Language = {
         // `JSON`, which is reserved; the JSON and JSON Schema pipelines pick
         // different replacement names for it.
         "nst-test-suite.json",
-        "reddit.json",
     ],
     allowMissingNull: false,
     features: [
@@ -2032,8 +1747,10 @@ export const ElixirLanguage: Language = {
     skipJSON: [
         // Some field names are too long to be expressed as atoms and some contain invalid characters.
         "blns-object.json",
+        // Doesn't compile (https://github.com/glideapps/quicktype/issues/3608)
+        "non-latin-names.json",
+        "combining-marks.json",
     ],
-    skipMiscJSON: false,
     skipSchema: [
         // The test incorrectly succeeds due to the emitter being permissive for unions that contain only primitives. A future enhancement
         // for the Elixir emitter could be a user-controlled 'strict' mode that pattern matches even on unions of only primitive types.
