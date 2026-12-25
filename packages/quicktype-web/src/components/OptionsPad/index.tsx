@@ -4,14 +4,12 @@ import * as _ from "lodash";
 import classNames from "classnames";
 import {
 	Button,
-	Icon,
+	Checkbox,
 	Select,
-	Switch,
 	Tab,
 	TabList,
 	TabPanel,
 	Tabs,
-	Tooltip,
 } from "../../ui";
 
 import {
@@ -22,6 +20,12 @@ import {
 	inferenceFlagsObject,
 } from "quicktype-core";
 
+import {
+	inferenceText,
+	plainText,
+	textForOption,
+	type OptionText,
+} from "../../optionText";
 import { defined } from "../../util";
 import type { RootState, OptionsPadState, LanguageOptions } from "../../types";
 import {
@@ -38,34 +42,66 @@ interface OptionsPadProps {
 	store: Store<RootState>;
 }
 
+/// Shows the parts of the text in `backticks` as code.
+const TextWithCode = ({ text }: { text: string }) =>
+	text
+		.split("`")
+		.map((part, i) =>
+			i % 2 === 1 ? <code key={`${i}-${part}`}>{part}</code> : part,
+		);
+
 interface BooleanOptionProps {
-	tip: React.ReactElement;
+	text: OptionText;
 	checked: boolean;
 	disabled?: boolean;
-	label: string;
 	toggle(checked: boolean): void;
 }
 
 const BooleanOption = ({
-	tip,
-	label,
+	text,
 	checked,
 	toggle,
 	disabled,
 }: BooleanOptionProps) => (
-	<Switch
+	<Checkbox
 		checked={checked}
 		onCheckedChange={toggle}
-		disabled={disabled === undefined ? false : disabled}
-		label={
-			<Tooltip content={tip}>
-				<span className="qt-switch-label">
-					{label}
-					<Icon icon="help" className="help-icon" />
-				</span>
-			</Tooltip>
-		}
+		disabled={disabled}
+		label={<TextWithCode text={text.label} />}
+		help={text.help ? <TextWithCode text={text.help} /> : undefined}
 	/>
+);
+
+/// A text field or dropdown under its label.
+const Field = ({
+	text,
+	children,
+}: {
+	text: OptionText;
+	children: React.ReactNode;
+}) => (
+	<label className="qt-label">
+		<TextWithCode text={text.label} />
+		{text.help ? (
+			<span className="option-help">
+				<TextWithCode text={text.help} />
+			</span>
+		) : null}
+		{children}
+	</label>
+);
+
+const OptionGroup = ({
+	title,
+	children,
+}: {
+	title: string;
+	children: React.ReactNode;
+}) => (
+	<section className="option-group">
+		<h2 className="option-group-title">{title}</h2>
+		{children}
+	</section>
 );
 
 class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
@@ -112,6 +148,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 	componentForOption = (def: OptionDefinition) => {
 		const { rendererOptions } = this.languageOptions;
+		const text = textForOption(this.targetLanguage.name, def);
 
 		function enumOptionToLabel(option: string) {
 			if (!Number.isNaN(Number.parseFloat(option))) {
@@ -126,46 +163,45 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 			const current =
 				rendererOptions[def.name] ?? Object.keys(def.values ?? {})[0] ?? "";
 			return (
-				<label className="qt-label" key={def.name}>
-					{def.description}
+				<Field key={def.name} text={text}>
 					<Select
+						aria-label={plainText(text.label)}
 						disabled={this.optionsDisabled}
 						value={String(current)}
 						onValueChange={(value) => this.setOption(def, value)}
 						options={Object.keys(def.values ?? {}).map((key) => ({
 							value: key,
-							label: enumOptionToLabel(key),
+							label: text.values?.[key] ?? enumOptionToLabel(key),
 						}))}
 					/>
-				</label>
+				</Field>
 			);
 		}
 		if (def.optionType === "string") {
 			return (
-				<label className="qt-label" key={def.name}>
-					{def.description}
+				<Field key={def.name} text={text}>
 					<input
+						aria-label={plainText(text.label)}
 						disabled={this.optionsDisabled}
 						className="qt-input"
 						type="text"
-						placeholder={def.description}
 						dir="auto"
 						value={rendererOptions[def.name]}
 						onChange={(e) => {
 							this.setOption(def, e.target.value || def.defaultValue);
 						}}
 					/>
-				</label>
+				</Field>
 			);
 		}
 		if (def.optionType === "boolean") {
 			return (
-				<Switch
+				<BooleanOption
 					key={def.name}
+					text={text}
 					disabled={this.optionsDisabled}
 					checked={rendererOptions[def.name] || false}
-					onCheckedChange={(checked) => this.setOption(def, checked)}
-					label={def.description}
+					toggle={(checked) => this.setOption(def, checked)}
 				/>
 			);
 		}
@@ -184,7 +220,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 					<BooleanOption
 						key={"allOptional"}
 						disabled={this.optionsDisabled}
-						label="Make all properties optional"
+						text={{ label: "Make all properties optional" }}
 						checked={this.languageOptions.allPropertiesOptional}
 						toggle={(allPropertiesOptional) =>
 							this.props.store.dispatch(
@@ -193,7 +229,6 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 								}),
 							)
 						}
-						tip={<span>Make all properties of every type optional.</span>}
 					/>
 				)}
 			</div>
@@ -219,33 +254,21 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 			}
 			flagNames = _.sortBy(
 				flagNames,
-				(flag) => inferenceFlagsObject[flag].description,
+				(flag) => inferenceFlagsObject[flag].order,
 			);
 
 			inferenceOptions = flagNames.map((inferenceOption) => {
-				const explanationLines =
-					inferenceFlagsObject[inferenceOption].explanation.split("\n");
-				const explanationNodes: React.ReactNode[] = [];
-				explanationLines.forEach((line, i) => {
-					if (explanationNodes.length > 0) {
-						// biome-ignore lint/suspicious/noArrayIndexKey:
-						explanationNodes.push(<br key={i} />);
-					}
-					explanationNodes.push(line);
-				});
-
 				return (
 					<BooleanOption
 						key={inferenceOption}
 						disabled={this.optionsDisabled}
-						label={inferenceFlagsObject[inferenceOption].description}
+						text={inferenceText[inferenceOption]}
 						checked={this.languageOptions[inferenceOption]}
 						toggle={(value) => {
 							const update: Partial<{ [F in InferenceFlagName]: boolean }> = {};
 							update[inferenceOption] = value;
 							this.props.store.dispatch(setInferenceFlags(update));
 						}}
-						tip={<span>{explanationNodes}</span>}
 					/>
 				);
 			});
@@ -253,8 +276,14 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 		return (
 			<div>
-				{options.length === 0 ? null : options.map(this.componentForOption)}
-				{isSchema ? null : inferenceOptions}
+				{isSchema ? null : (
+					<OptionGroup title="Reading JSON">{inferenceOptions}</OptionGroup>
+				)}
+				{options.length === 0 ? null : (
+					<OptionGroup title={`More ${this.targetLanguage.displayName} options`}>
+						{options.map(this.componentForOption)}
+					</OptionGroup>
+				)}
 			</div>
 		);
 	}

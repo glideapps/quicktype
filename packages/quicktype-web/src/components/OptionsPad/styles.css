@@ -11,6 +11,10 @@
 	color: var(--panel-fg);
 	font-size: 14px;
 	color-scheme: inherit;
+
+	/* Focused controls are neutral here, like the checkboxes */
+	--color-accent: var(--color-fg);
+	--color-focus: var(--color-fg-secondary);
 }
 
 .instruments.hidden {
@@ -21,12 +25,36 @@
 	flex: 1 1 auto;
 }
 
-.instruments .qt-switch {
+.instruments .qt-label {
+	margin-bottom: 14px;
 	color: var(--panel-fg);
+	line-height: 1.4;
 }
 
-.instruments .qt-label {
-	color: var(--panel-muted);
+.instruments code {
+	font-family: var(--font-mono);
+	font-size: 0.92em;
+	overflow-wrap: anywhere;
+}
+
+.option-help {
+	display: block;
+	color: var(--color-fg-secondary);
+	font-weight: 400;
+	text-wrap: pretty;
+}
+
+.option-group + .option-group {
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid var(--panel-border);
+}
+
+.option-group-title {
+	margin: 0 0 10px;
+	color: var(--color-fg-secondary);
+	font-size: 13px;
+	font-weight: 500;
 }
 
 .instruments .qt-input,
@@ -48,19 +76,36 @@
 	border-bottom-color: var(--panel-border);
 }
 
-.instruments .qt-switch-label .qt-icon-help,
-.instruments .help-icon {
-	flex: 0 0 auto;
-	opacity: 0.4;
-	margin-left: 2px;
-}
-
 .instruments-header {
 	display: none;
 }
 
 .options-backdrop {
 	display: none;
+}
+
+/* Leave the generated code readable while the panel is open. The input pane
+   gives up its width first. */
+@media (min-width: 801px) {
+	.app.options-open .sidebar {
+		max-width: max(280px, calc(100% - var(--instruments-width) - 360px));
+	}
+
+	.app.options-open .instruments {
+		max-width: calc(100% - 280px - 360px);
+	}
+}
+
+/* Three columns don't fit here, so the panel takes the input's place */
+@media (min-width: 801px) and (max-width: 1000px) {
+	.app.options-open .sidebar,
+	.app.options-open .sidebar + .split-handle {
+		display: none;
+	}
+
+	.app.options-open .instruments {
+		max-width: calc(100% - 360px);
+	}
 }
 
 /* On narrow screens the panel becomes a bottom sheet */

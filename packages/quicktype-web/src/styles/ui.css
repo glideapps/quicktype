@@ -218,61 +218,84 @@
 	background: var(--color-border);
 }
 
-/* Switch */
+/* Checkbox */
 
-.qt-switch {
+.qt-checkbox {
 	display: flex;
 	align-items: flex-start;
 	gap: 10px;
-	margin: 8px 0;
+	margin: 0 0 12px;
 	color: var(--color-fg);
 	font-size: 14px;
-	line-height: 1.35;
+	line-height: 20px;
 	cursor: pointer;
 }
 
-.qt-switch-root {
+.qt-checkbox-box {
 	position: relative;
-	box-sizing: border-box;
 	flex: 0 0 auto;
-	width: 30px;
-	height: 18px;
+	width: 16px;
+	height: 16px;
+	margin-top: 2px;
+}
+
+.qt-checkbox-input {
+	appearance: none;
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
 	margin: 0;
-	padding: 0;
-	border: 0;
-	border-radius: 999px;
-	background: var(--color-border-strong);
-	cursor: pointer;
-	transition: background-color 120ms ease;
+	border: 1px solid var(--color-muted);
+	border-radius: var(--radius-sm);
+	background: var(--color-input-bg);
+	cursor: inherit;
+	transition:
+		background-color 80ms ease,
+		border-color 80ms ease;
 }
 
-.qt-switch-root[data-state="checked"] {
-	background: var(--color-accent);
+.qt-checkbox:hover .qt-checkbox-input {
+	border-color: var(--color-fg);
 }
 
-.qt-switch-root:disabled {
+.qt-checkbox-input:checked {
+	border-color: var(--color-primary-bg);
+	background: var(--color-primary-bg);
+}
+
+.qt-checkbox-input:focus-visible {
+	outline-offset: 2px;
+}
+
+.qt-checkbox-tick {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	color: var(--color-primary-fg);
+	pointer-events: none;
+	opacity: 0;
+}
+
+.qt-checkbox-input:checked + .qt-checkbox-tick {
+	opacity: 1;
+}
+
+.qt-checkbox:has(:disabled) {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
 
-.qt-switch-thumb {
+.qt-checkbox-text {
+	min-width: 0;
+}
+
+.qt-checkbox-help {
 	display: block;
-	width: 14px;
-	height: 14px;
-	border-radius: 50%;
-	background: #fff;
-	transform: translateX(2px);
-	transition: transform 120ms ease;
-}
-
-.qt-switch-root[data-state="checked"] .qt-switch-thumb {
-	transform: translateX(14px);
-}
-
-.qt-switch-label {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
+	color: var(--color-fg-secondary);
+	font-size: 13px;
+	line-height: 18px;
+	text-wrap: pretty;
 }
 
 /* Tabs */
