@@ -119,6 +119,7 @@ jobs:
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
                     - sorbet,schema-sorbet
+                    - lua,schema-lua
                     - php,schema-php
                     - crystal,schema-crystal
                     - scala3,schema-scala3
@@ -188,6 +189,17 @@ jobs:
               if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
                   ruby-version: "4.0"
+
+            - name: Install Lua
+              if: ${{ contains(matrix.fixture, 'lua') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y lua5.4 liblua5.4-dev luarocks
+                  sudo luarocks --lua-version 5.4 install lua-cjson 2.1.0.10-1
+                  curl -fsSL -o luals.tar.gz https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-x64.tar.gz
+                  mkdir "$HOME/luals"
+                  tar -xzf luals.tar.gz -C "$HOME/luals"
+                  echo "$HOME/luals/bin" >> $GITHUB_PATH
 
             - name: Setup .NET Core SDK
               if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}
