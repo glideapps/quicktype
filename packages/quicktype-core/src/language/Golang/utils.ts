@@ -32,6 +32,13 @@ function goNameStyle(original: string): string {
     return /^\p{Lu}/u.test(name) ? name : `X${name}`;
 }
 
+// Whether `encoding/json` accepts `name` in a struct tag.  If it doesn't, it
+// silently uses the name of the field.  This must match `isValidTag` in
+// https://go.dev/src/encoding/json/encode.go, except that a comma ends the name.
+export function isValidJSONTagName(name: string): boolean {
+    return /^[\p{L}\p{Nd}!#$%&()*+\-./:;<=>?@[\]^_{|}~ ]+$/u.test(name);
+}
+
 export const primitiveValueTypeKinds: TypeKind[] = [
     "integer",
     "double",

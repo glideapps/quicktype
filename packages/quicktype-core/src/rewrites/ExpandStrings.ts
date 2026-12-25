@@ -14,7 +14,8 @@ import { emptyTypeAttributes } from "../attributes/TypeAttributes.js";
 import type { GraphRewriteBuilder } from "../GraphRewriting.js";
 import type { RunContext } from "../Run.js";
 import { assert, defined } from "../support/Support.js";
-import type { PrimitiveType } from "../Type/Type.js";
+import type { TransformedStringTypeKind, TypeKind } from "../Type/index.js";
+import { type PrimitiveType, UnionType } from "../Type/Type.js";
 import type { TypeGraph } from "../Type/TypeGraph.js";
 import type { TypeRef } from "../Type/TypeRef.js";
 import { stringTypesForType } from "../Type/TypeUtils.js";
@@ -53,11 +54,76 @@ function isAlwaysEmptyString(cases: string[]): boolean {
     return cases.length === 1 && cases[0] === "";
 }
 
+// The kinds of strings that turn into the same type as another member of a
+// union, by the kind of that member.  With `[1, "2"]` as an array of integers,
+// there would be no telling which of them were strings.
+const ambiguousStringKinds = new Map<TypeKind, TransformedStringTypeKind>([
+    ["integer", "integer-string"],
+    ["bool", "bool-string"],
+]);
+
+// In unions like that, keep strings as strings.
+function keepAmbiguousStrings(ctx: RunContext, graph: TypeGraph): TypeGraph {
+    const stringTypeMapping = ctx.stringTypeMapping;
+
+    function isAmbiguous(union: UnionType): boolean {
+        const stringMember = union.findMember("string");
+        if (stringMember === undefined) return false;
+        const { isRestricted, transformations } = stringTypesForType(
+            stringMember as PrimitiveType,
+        ).applyStringTypeMapping(stringTypeMapping);
+        return (
+            isRestricted &&
+            iterableSome(
+                ambiguousStringKinds,
+                ([kind, stringKind]) =>
+                    union.findMember(kind) !== undefined &&
+                    transformations.has(stringKind),
+            )
+        );
+    }
+
+    function replaceUnion(
+        group: ReadonlySet<UnionType>,
+        builder: GraphRewriteBuilder<UnionType>,
+        forwardingRef: TypeRef,
+    ): TypeRef {
+        assert(group.size === 1);
+        const union = defined(iterableFirst(group));
+        const members = Array.from(union.members, (m) => {
+            if (m.kind !== "string") return builder.reconstituteType(m);
+            const stringTypes = stringTypesForType(m as PrimitiveType);
+            return builder.getStringType(
+                mapFilter(m.getAttributes(), (a) => a !== stringTypes),
+                StringTypes.unrestricted,
+            );
+        });
+        return builder.getUnionType(
+            builder.reconstituteTypeAttributes(union.getAttributes()),
+            new Set(members),
+            forwardingRef,
+        );
+    }
+
+    const unions = Array.from(graph.allTypesUnordered()).filter(
+        (t): t is UnionType => t instanceof UnionType && isAmbiguous(t),
+    );
+    return graph.rewrite(
+        "keep ambiguous strings",
+        stringTypeMapping,
+        false,
+        unions.map((u) => [u]),
+        ctx.debugPrintReconstitution,
+        replaceUnion,
+    );
+}
+
 export function expandStrings(
     ctx: RunContext,
-    graph: TypeGraph,
+    originalGraph: TypeGraph,
     inference: EnumInference,
 ): TypeGraph {
+    const graph = keepAmbiguousStrings(ctx, originalGraph);
     const stringTypeMapping = ctx.stringTypeMapping;
     const allStrings = Array.from(graph.allTypesUnordered()).filter(
         (t) =>
