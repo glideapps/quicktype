@@ -58,7 +58,7 @@ export function simpleNameStyle(original: string, uppercase: boolean): string {
     }
 
     const words = splitIntoWords(original);
-    return combineWords(
+    const name = combineWords(
         words,
         legalizeName,
         uppercase ? firstUpperWordStyle : allLowerWordStyle,
@@ -68,6 +68,9 @@ export function simpleNameStyle(original: string, uppercase: boolean): string {
         "",
         isStartCharacter,
     );
+    // Constants, which include classes, must start with an uppercase letter.
+    // Scripts without uppercase letters, such as Chinese, need a prefix.
+    return !uppercase || /^\p{Lu}/u.test(name) ? name : `X${name}`;
 }
 
 export function memberNameStyle(original: string): string {

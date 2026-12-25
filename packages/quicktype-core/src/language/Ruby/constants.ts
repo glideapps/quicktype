@@ -292,6 +292,17 @@ const kernel = [
 
 export const globals = [...kernel, ...globalClasses] as const;
 
+export const dryStructConstants = [
+    "Compiler",
+    "Error",
+    "Hashify",
+    "MissingAttributeError",
+    "RecycledStructError",
+    "RepeatedAttributeError",
+    "StructBuilder",
+    "Sum",
+] as const;
+
 export const reservedProperties = [
     "__id__",
     "__send__",
@@ -347,6 +358,9 @@ export const reservedProperties = [
     "tap",
     "to_ast",
     "to_enum",
+    "to_dynamic",
+    "to_h",
+    "to_hash",
     "to_json",
     "to_s",
     "trust",
