@@ -143,16 +143,16 @@
         "esbuild-watch": "npm run esbuild-base -- --sourcemap --watch"
     },
     "devDependencies": {
-        "@types/mocha": "^10.0.6",
+        "@types/mocha": "^10.0.10",
         "@types/node": "~20.19.0",
         "@types/node-persist": "^3.1.8",
-        "@types/readable-stream": "^4.0.10",
+        "@types/readable-stream": "^4.0.25",
         "@types/vscode": "^1.87.0",
-        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-cli": "^0.0.16",
         "@vscode/test-electron": "^2.5.2",
-        "@vscode/vsce": "^3.9.2",
-        "typescript": "~7.0.2",
-        "node-persist": "^4.0.1",
+        "@vscode/vsce": "^4.1.1",
+        "typescript": "~7.1.2",
+        "node-persist": "^4.0.4",
         "quicktype-core": "file:../quicktype-core",
         "quicktype-typescript-input": "file:../quicktype-typescript-input",
         "unicode-properties": "github:quicktype/unicode-properties#dist"
