@@ -9,6 +9,7 @@ import { combineClasses } from "./rewrites/CombineClasses.js";
 import { expandStrings } from "./rewrites/ExpandStrings.js";
 import { flattenStrings } from "./rewrites/FlattenStrings.js";
 import { flattenUnions } from "./rewrites/FlattenUnions.js";
+import { inlineDiscriminatedUnions } from "./rewrites/InlineDiscriminatedUnions.js";
 import { inferMaps } from "./rewrites/InferMaps.js";
 import { replaceObjectType } from "./rewrites/ReplaceObjectType.js";
 import { resolveIntersections } from "./rewrites/ResolveIntersections.js";
@@ -306,6 +307,7 @@ class Run implements RunContext {
         }
 
         const debugPrintReconstitution = this.debugPrintReconstitution;
+        const { supportsDiscriminatedUnions } = targetLanguage;
 
         if (
             typeBuilder.didAddForwardingIntersection ||
@@ -342,6 +344,7 @@ class Run implements RunContext {
                             stringTypeMapping,
                             conflateNumbers,
                             true,
+                            supportsDiscriminatedUnions,
                             debugPrintReconstitution,
                         );
                     });
@@ -372,6 +375,7 @@ class Run implements RunContext {
                     stringTypeMapping,
                     conflateNumbers,
                     false,
+                    supportsDiscriminatedUnions,
                     debugPrintReconstitution,
                 );
             });
@@ -436,6 +440,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
+                supportsDiscriminatedUnions,
                 debugPrintReconstitution,
             );
         });
@@ -485,6 +490,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
+                supportsDiscriminatedUnions,
                 debugPrintReconstitution,
             );
         });
@@ -492,6 +498,18 @@ class Run implements RunContext {
             unionsDone,
             "We should only have to flatten unions once after making transformations",
         );
+
+        if (supportsDiscriminatedUnions) {
+            this.time("inline discriminated unions", () => {
+                graph = inlineDiscriminatedUnions(
+                    graph,
+                    stringTypeMapping,
+                    (isRecursive) =>
+                        targetLanguage.canInlineDiscriminatedUnion(isRecursive),
+                    debugPrintReconstitution,
+                );
+            });
+        }
 
         // Sometimes we combine classes in ways that will the order come out
         // differently compared to what it would be from the equivalent schema,

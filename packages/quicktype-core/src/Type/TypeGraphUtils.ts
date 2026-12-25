@@ -10,6 +10,7 @@ import { TypeNames, namesTypeAttributeKind } from "../attributes/TypeNames.js";
 import type { GraphRewriteBuilder } from "../GraphRewriting.js";
 import { assert, defined, panic } from "../support/Support.js";
 
+import { discriminatedUnionForType } from "./DiscriminatedUnion.js";
 import { ClassType, IntersectionType, type Type, UnionType } from "./Type.js";
 import type { StringTypeMapping } from "./TypeBuilderUtils.js";
 import type { TypeGraph } from "./TypeGraph.js";
@@ -66,7 +67,10 @@ export function optionalToNullable(
             } else {
                 const nullType = builder.getPrimitiveType("null");
                 let members: ReadonlySet<TypeRef>;
-                if (t instanceof UnionType) {
+                if (
+                    t instanceof UnionType &&
+                    discriminatedUnionForType(t) === undefined
+                ) {
                     members = setMap(t.members, (m) =>
                         builder.reconstituteType(m),
                     ).add(nullType);

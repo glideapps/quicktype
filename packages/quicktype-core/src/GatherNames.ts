@@ -9,6 +9,7 @@ import {
 } from "./attributes/TypeNames.js";
 import { assert, defined, panic } from "./support/Support.js";
 import { transformationForType } from "./Transformers.js";
+import { discriminatedUnionForType } from "./Type/DiscriminatedUnion.js";
 import { ObjectType, type Type } from "./Type/Type.js";
 import type { TypeGraph } from "./Type/TypeGraph.js";
 import { matchCompoundType, nullableFromUnion } from "./Type/TypeUtils.js";
@@ -107,6 +108,13 @@ export function gatherNames(
         }
     }
 
+    const discriminatedObjects = new Set<Type>();
+    for (const t of graph.allTypesUnordered()) {
+        discriminatedUnionForType(t)?.values.forEach((_, o) => {
+            discriminatedObjects.add(o);
+        });
+    }
+
     const queue = new UniqueQueue<Type>();
     // null means there are too many
     const namesForType = new Map<Type, ReadonlySet<string> | null>();
@@ -194,8 +202,19 @@ export function gatherNames(
                         unionType.members,
                         (member) => member.kind,
                     );
+                    const discriminated = discriminatedUnionForType(unionType);
                     for (const memberType of members) {
-                        addNames(memberType, names);
+                        // `{ kind: "card" }` in `Payment` is a `CardPayment`.
+                        const value =
+                            memberType instanceof ObjectType
+                                ? discriminated?.values.get(memberType)
+                                : undefined;
+                        addNames(
+                            memberType,
+                            value === undefined || names === null
+                                ? names
+                                : setMap(names, (name) => `${value}_${name}`),
+                        );
                     }
                 },
             );
@@ -431,6 +450,11 @@ export function gatherNames(
             );
         }
 
-        setNames(t, t.hasNames ? t.getNames().add([typeNames]) : typeNames);
+        // The objects in a discriminated union may have the union's name so far,
+        // and the ones we gathered are better.
+        const keepsNames =
+            t.hasNames &&
+            !(t.getNames().areInferred && discriminatedObjects.has(t));
+        setNames(t, keepsNames ? t.getNames().add([typeNames]) : typeNames);
     }
 }

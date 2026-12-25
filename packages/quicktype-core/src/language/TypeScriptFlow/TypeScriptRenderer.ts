@@ -128,10 +128,10 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
     }
 
     protected emitEnum(e: EnumType, enumName: Name): void {
-        this.emitDescription(this.descriptionForType(e));
-
         // enums with only one value are emitted as constants
-        if (this._tsFlowOptions.preferConstValues && e.cases.size === 1) return;
+        if (this.inlinesEnum(e)) return;
+
+        this.emitDescription(this.descriptionForType(e));
 
         if (this._tsFlowOptions.preferUnions) {
             let items = "";

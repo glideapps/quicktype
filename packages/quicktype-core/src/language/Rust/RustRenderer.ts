@@ -14,12 +14,14 @@ import type { Name, Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { defined } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     type ClassType,
     type EnumType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -127,6 +129,11 @@ export class RustRenderer extends ConvenienceRenderer {
         return kind === "array" || kind === "map";
     }
 
+    // An inlined type has no name that a `Box` could refer to.
+    protected canBreakCycles(t: Type): boolean {
+        return !this.isInlinedInUnion(t);
+    }
+
     private rustType(t: Type, withIssues = false): Sourcelike {
         return matchType<Sourcelike>(
             t,
@@ -231,8 +238,7 @@ export class RustRenderer extends ConvenienceRenderer {
         return "";
     }
 
-    protected emitStructDefinition(c: ClassType, className: Name): void {
-        this.emitDescription(this.descriptionForType(c));
+    private emitDerive(): void {
         this.emitLine(
             "#[derive(",
             this._options.deriveDebug ? "Debug, " : "",
@@ -240,7 +246,23 @@ export class RustRenderer extends ConvenienceRenderer {
             this._options.derivePartialEq ? "PartialEq, " : "",
             "Serialize, Deserialize)]",
         );
+    }
 
+    protected emitStructDefinition(c: ClassType, className: Name): void {
+        if (this.isInlinedInUnion(c)) return;
+
+        this.emitDescription(this.descriptionForType(c));
+        this.emitDerive();
+        this.emitFields(c, ["pub struct ", className], this.visibility);
+    }
+
+    /** `visibility` goes before the names of the fields. */
+    private emitFields(
+        c: ClassType,
+        header: Sourcelike,
+        visibility: string,
+        close = "}",
+    ): void {
         // List the possible naming styles for every class property
         const propertiesNamingStyles: { [key: string]: string[] } = {};
         this.forEachClassProperty(c, "none", (_name, jsonName, _prop) => {
@@ -276,7 +298,7 @@ export class RustRenderer extends ConvenienceRenderer {
                 }
 
                 this.emitLine(
-                    this.visibility,
+                    visibility,
                     name,
                     ": ",
                     this.breakCycle(prop.type, true),
@@ -284,13 +306,13 @@ export class RustRenderer extends ConvenienceRenderer {
                 );
             });
 
-        this.emitBlock(["pub struct ", className], structBody);
+        this.emitBlock(header, structBody, close);
     }
 
-    protected emitBlock(line: Sourcelike, f: () => void): void {
+    protected emitBlock(line: Sourcelike, f: () => void, close = "}"): void {
         this.emitLine(line, " {");
         this.indent(f);
-        this.emitLine("}");
+        this.emitLine(close);
     }
 
     protected emitUnion(u: UnionType, unionName: Name): void {
@@ -301,19 +323,47 @@ export class RustRenderer extends ConvenienceRenderer {
         }
 
         this.emitDescription(this.descriptionForType(u));
-        this.emitLine(
-            "#[derive(",
-            this._options.deriveDebug ? "Debug, " : "",
-            this._options.deriveClone ? "Clone, " : "",
-            this._options.derivePartialEq ? "PartialEq, " : "",
-            "Serialize, Deserialize)]",
-        );
-        this.emitLine("#[serde(untagged)]");
+        this.emitDerive();
 
         const [, nonNulls] = removeNullFromUnion(u);
 
         const blankLines =
             this._options.density === Density.Dense ? "none" : "interposing";
+
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated?.isInlined === true) {
+            const { property, values } = discriminated;
+            this.emitLine('#[serde(tag = "', rustStringEscape(property), '")]');
+            this.emitBlock(["pub enum ", unionName], () =>
+                this.forEachUnionMember(
+                    u,
+                    nonNulls,
+                    blankLines,
+                    null,
+                    (name, t) => {
+                        const c = t as ClassType;
+                        const value = defined(values.get(c));
+                        this.emitDescription(this.descriptionForType(c));
+                        if (this.sourcelikeToString(name) !== value) {
+                            this.emitLine(
+                                '#[serde(rename = "',
+                                rustStringEscape(value),
+                                '")]',
+                            );
+                        }
+
+                        if (c.getProperties().size === 0) {
+                            this.emitLine(name, ",");
+                        } else {
+                            this.emitFields(c, name, "", "},");
+                        }
+                    },
+                ),
+            );
+            return;
+        }
+
+        this.emitLine("#[serde(untagged)]");
         this.emitBlock(["pub enum ", unionName], () =>
             this.forEachUnionMember(
                 u,
@@ -330,13 +380,7 @@ export class RustRenderer extends ConvenienceRenderer {
 
     protected emitEnumDefinition(e: EnumType, enumName: Name): void {
         this.emitDescription(this.descriptionForType(e));
-        this.emitLine(
-            "#[derive(",
-            this._options.deriveDebug ? "Debug, " : "",
-            this._options.deriveClone ? "Clone, " : "",
-            this._options.derivePartialEq ? "PartialEq, " : "",
-            "Serialize, Deserialize)]",
-        );
+        this.emitDerive();
 
         // List the possible naming styles for every enum case
         const enumCasesNamingStyles: { [key: string]: string[] } = {};

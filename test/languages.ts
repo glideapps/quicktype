@@ -40,6 +40,7 @@ const skipsMapValueValidation = [
 export type LanguageFeature =
     | "enum"
     | "union"
+    | "discriminated-union"
     | "no-defaults"
     | "strict-optional"
     | "date-time"
@@ -365,7 +366,13 @@ export const RustLanguage: Language = {
         "f6a65.json",
     ],
     allowMissingNull: false,
-    features: ["enum", "union", "no-defaults", "integer"],
+    features: [
+        "enum",
+        "union",
+        "discriminated-union",
+        "no-defaults",
+        "integer",
+    ],
     output: "module_under_test.rs",
     topLevel: "TopLevel",
     skipJSON: [],
@@ -403,7 +410,13 @@ export const BloodLanguage: Language = {
     // These only differ in names and declaration order.
     skipDiffViaSchema: ["2df80.json", "34702.json", "keywords.json"],
     allowMissingNull: false,
-    features: ["enum", "union", "no-defaults", "integer"],
+    features: [
+        "enum",
+        "union",
+        "discriminated-union",
+        "no-defaults",
+        "integer",
+    ],
     output: "quicktype.blood",
     topLevel: "TopLevel",
     skipJSON: [
@@ -1021,6 +1034,7 @@ export const TypeScriptLanguage: Language = {
     features: [
         "enum",
         "union",
+        "discriminated-union",
         "no-defaults",
         "strict-optional",
         "date-time",

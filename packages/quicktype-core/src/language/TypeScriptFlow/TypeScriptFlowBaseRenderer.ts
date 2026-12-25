@@ -19,6 +19,7 @@ import {
     ObjectType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 import {
@@ -30,6 +31,8 @@ import type { tsFlowOptions } from "./language.js";
 import { quotePropertyName } from "./utils.js";
 
 export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
+    private _discriminators: Set<Type> | undefined;
+
     public constructor(
         targetLanguage: TargetLanguage,
         renderContext: RenderContext,
@@ -87,7 +90,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
         const itemType = this.sourceFor(arrayType.items);
         if (
             (arrayType.items instanceof UnionType &&
-                !this._tsFlowOptions.declareUnions) ||
+                this.inlinesUnion(arrayType.items)) ||
             arrayType.items instanceof ArrayType
         ) {
             return singleWord(["Array<", itemType.source, ">"]);
@@ -98,9 +101,34 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
 
     /** Whether a union is spelled out as `a | b` instead of by name. */
     private inlinesUnion(u: UnionType): boolean {
+        if (nullableFromUnion(u) !== null) return true;
         return (
-            !this._tsFlowOptions.declareUnions || nullableFromUnion(u) !== null
+            !this._tsFlowOptions.declareUnions &&
+            discriminatedUnionForType(u) === undefined
         );
+    }
+
+    /** Whether we write the value of an enum instead of declaring a type. */
+    protected inlinesEnum(e: EnumType): boolean {
+        if (e.cases.size !== 1) return false;
+        if (this._tsFlowOptions.preferConstValues) return true;
+        return this._tsFlowOptions.preferUnions && this.discriminators.has(e);
+    }
+
+    private get discriminators(): ReadonlySet<Type> {
+        if (this._discriminators === undefined) {
+            this._discriminators = new Set();
+            for (const t of this.typeGraph.allTypesUnordered()) {
+                const discriminated = discriminatedUnionForType(t);
+                if (discriminated === undefined) continue;
+                for (const o of discriminated.values.keys()) {
+                    const p = o.getProperties().get(discriminated.property);
+                    if (p !== undefined) this._discriminators.add(p.type);
+                }
+            }
+        }
+
+        return this._discriminators;
     }
 
     protected sourceFor(t: Type): MultiWord {
@@ -109,12 +137,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
             return singleWord(emptyObjectType);
         }
 
-        if (
-            this._tsFlowOptions.preferConstValues &&
-            t.kind === "enum" &&
-            t instanceof EnumType &&
-            t.cases.size === 1
-        ) {
+        if (t instanceof EnumType && this.inlinesEnum(t)) {
             const item = t.cases.values().next().value ?? "";
             return singleWord(`"${utf16StringEscape(item)}"`);
         }
@@ -268,9 +291,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
     }
 
     protected emitUnion(u: UnionType, unionName: Name): void {
-        if (!this._tsFlowOptions.declareUnions) {
-            return;
-        }
+        if (this.inlinesUnion(u)) return;
 
         this.emitDescription(this.descriptionForType(u));
 
