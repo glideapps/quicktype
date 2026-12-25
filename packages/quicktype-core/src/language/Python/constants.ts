@@ -19,6 +19,9 @@ export const forbiddenTypeNames = [
 ] as const;
 
 export const forbiddenPropertyNames = [
+    "None",
+    "True",
+    "False",
     "and",
     "as",
     "assert",
