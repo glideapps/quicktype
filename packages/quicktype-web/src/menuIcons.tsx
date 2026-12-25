@@ -1,5 +1,6 @@
 import {
 	Anvil,
+	Binary,
 	Braces,
 	Brackets,
 	Code,
@@ -94,6 +95,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	objc: lucide(Brackets),
 	php: logo(siPhp),
 	pike: lucide(Fish),
+	protobuf: lucide(Binary),
 	python: logo(siPython),
 	ruby: logo(siRuby),
 	rust: logo(siRust),

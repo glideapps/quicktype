@@ -19,6 +19,7 @@ import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
+import { ProtobufTargetLanguage } from "./Protobuf/index.js";
 import { PythonTargetLanguage } from "./Python/index.js";
 import { RubyTargetLanguage } from "./Ruby/index.js";
 import { RustTargetLanguage } from "./Rust/index.js";
@@ -58,6 +59,7 @@ export const all = [
     new ObjectiveCTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
+    new ProtobufTargetLanguage(),
     new PythonTargetLanguage(),
     new RubyTargetLanguage(),
     new RustTargetLanguage(),

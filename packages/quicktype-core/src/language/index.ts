@@ -17,6 +17,7 @@ export * from "./Kotlin/index.js";
 export * from "./Objective-C/index.js";
 export * from "./Php/index.js";
 export * from "./Pike/index.js";
+export * from "./Protobuf/index.js";
 export * from "./Python/index.js";
 export * from "./Ruby/index.js";
 export * from "./Rust/index.js";

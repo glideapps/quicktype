@@ -16,6 +16,7 @@ import kotlin from "highlight.js/lib/languages/kotlin";
 import objectivec from "highlight.js/lib/languages/objectivec";
 import php from "highlight.js/lib/languages/php";
 import plaintext from "highlight.js/lib/languages/plaintext";
+import protobuf from "highlight.js/lib/languages/protobuf";
 import python from "highlight.js/lib/languages/python";
 import ruby from "highlight.js/lib/languages/ruby";
 import rust from "highlight.js/lib/languages/rust";
@@ -43,6 +44,7 @@ hljs.registerLanguage("kotlin", kotlin);
 hljs.registerLanguage("objectivec", objectivec);
 hljs.registerLanguage("php", php);
 hljs.registerLanguage("plaintext", plaintext);
+hljs.registerLanguage("protobuf", protobuf);
 hljs.registerLanguage("python", python);
 hljs.registerLanguage("ruby", ruby);
 hljs.registerLanguage("rust", rust);
@@ -86,6 +88,8 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	php: "php",
 	pike: "c",
 	pikelang: "c",
+	proto: "protobuf",
+	protobuf: "protobuf",
 	py: "python",
 	python: "python",
 	ruby: "ruby",
