@@ -100,7 +100,7 @@ function loadPaneWidth(pane: PaneSpec): number {
 
 function getValidFiles(ev: React.DragEvent<HTMLDivElement>): File[] {
 	function isValidFile(name: string): boolean {
-		return [".ts", ".json", ".schema"].some((ext) =>
+		return [".ts", ".json", ".schema", ".yaml", ".yml"].some((ext) =>
 			name.toLowerCase().endsWith(ext),
 		);
 	}
@@ -664,7 +664,7 @@ class App extends React.Component<AppProps, AppState> {
 		const files = getValidFiles(ev);
 		if (files.length === 0) {
 			Toaster.show({
-				message: "Please drop JSON or TypeScript files",
+				message: "Please drop JSON, OpenAPI, or TypeScript files",
 				icon: "info-sign",
 			});
 			return;

@@ -19,7 +19,7 @@
 
 ## What is this?
 
-[quicktype](https://app.quicktype.io) produces nice types and JSON (de)serializers for many programming languages. It can infer types from JSON but also takes types from JSON Schema, TypeScript, and GraphQL.
+[quicktype](https://app.quicktype.io) produces nice types and JSON (de)serializers for many programming languages. It can infer types from JSON but also takes types from JSON Schema, OpenAPI, TypeScript, and GraphQL.
 
 ## How does this work?
 

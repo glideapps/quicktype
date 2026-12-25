@@ -57,6 +57,7 @@ export const sourceTypeColors: Record<SourceType, IconColor> = {
 	[SourceType.JSON]: tints.amber,
 	[SourceType.Multiple]: tints.pink,
 	[SourceType.Schema]: tints.violet,
+	[SourceType.OpenAPI]: ["#4d8a27", "#6ba539"],
 	[SourceType.TypeScript]: languageColors.typescript,
 	[SourceType.Postman]: ["#e8562a", "#ff6c37"],
 };

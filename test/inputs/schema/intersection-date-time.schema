@@ -1,0 +1,19 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "created": {
+            "allOf": [
+                { "type": "string", "format": "date-time" },
+                { "type": "string" }
+            ]
+        },
+        "updated": {
+            "allOf": [
+                { "type": ["string", "null"] },
+                { "type": ["string", "null"], "format": "date-time" }
+            ]
+        }
+    },
+    "required": ["created", "updated"]
+}

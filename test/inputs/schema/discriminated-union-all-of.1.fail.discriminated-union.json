@@ -1,0 +1,3 @@
+{
+    "pets": [{ "kind": "cat", "name": "Tom", "tricks": ["sit"] }]
+}

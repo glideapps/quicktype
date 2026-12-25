@@ -1,7 +1,7 @@
 import * as _ from "lodash";
 
 import { SourceType, type Source } from "../quicktype";
-import { sourcesFromPostmanCollection } from "quicktype-core";
+import { isOpenAPI, sourcesFromPostmanCollection } from "quicktype-core";
 
 // These have comments, so we import them as text.
 import welcomeJson from "./welcome.jsonc?raw";
@@ -16,6 +16,7 @@ import pokedexSchemaJson from "./pokedex-schema.jsonc?raw";
 import personTypeScript from "./person.ts?raw";
 import playlistTypeScript from "./playlist.ts?raw";
 import ordersTypeScript from "./orders.ts?raw";
+import libraryOpenAPI from "./library.yaml?raw";
 import postmanEchoJson from "./Postman Echo.postman_collection.json";
 
 import _wordwrap from "wordwrap";
@@ -111,6 +112,13 @@ export async function fromFiles(files: File[]): Promise<SourceData> {
 			sourceType: SourceType.TypeScript,
 		};
 	}
+	if (sources.every((s) => isOpenAPI(s.samples[0].source))) {
+		return {
+			name: "TopLevel",
+			sources,
+			sourceType: SourceType.OpenAPI,
+		};
+	}
 	if (files.length === 1) {
 		const file = files[0];
 		if (file.name.includes("postman_collection")) {
@@ -166,6 +174,7 @@ const sampleSources: Record<string, any> = {
 	"temperatures.json": temperaturesJson,
 	"coordinate.json": coordinateJson,
 	"pokedex-schema.json": pokedexSchemaJson,
+	"library.yaml": libraryOpenAPI,
 	"person.ts": personTypeScript,
 	"playlist.ts": playlistTypeScript,
 	"orders.ts": ordersTypeScript,
@@ -176,6 +185,7 @@ export const samples: [SourceType, string[]][] = [
 	[SourceType.JSON, ["welcome.json", "pokedex.json", "temperatures.json"]],
 	[SourceType.Multiple, ["music.json"]],
 	[SourceType.Schema, ["coordinate.json", "pokedex-schema.json"]],
+	[SourceType.OpenAPI, ["library.yaml"]],
 	[SourceType.TypeScript, ["person.ts", "playlist.ts", "orders.ts"]],
 	[SourceType.Postman, ["postman-echo.json"]],
 ];
