@@ -1,7 +1,25 @@
 import * as YAML from "yaml";
 
+import { parseForgivingJSON } from "../input/ForgivingJSON.js";
 import type { JSONSchema } from "../input/JSONSchemaStore.js";
 import { messageError } from "../Messages.js";
+
+function parseForgivingJSONOrYAML(text: string): JSONSchema {
+    let samples: unknown[];
+    try {
+        // YAML must come second: it takes `/* x */` in an object for a key.
+        samples = parseForgivingJSON(text);
+    } catch (jsonError) {
+        try {
+            return YAML.parse(text);
+        } catch (yamlError) {
+            throw /^\s*[{[/]/.test(text) ? jsonError : yamlError;
+        }
+    }
+
+    if (samples.length === 1) return samples[0] as JSONSchema;
+    throw new SyntaxError("Expected one JSON value, but there are several");
+}
 
 export function parseJSON(
     text: string,
@@ -17,7 +35,7 @@ export function parseJSON(
         try {
             return JSON.parse(text);
         } catch {
-            return YAML.parse(text);
+            return parseForgivingJSONOrYAML(text);
         }
     } catch (e) {
         let message: string;

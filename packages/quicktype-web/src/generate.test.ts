@@ -53,6 +53,30 @@ describe("generateFiles", () => {
 		expect(text).toMatch(/pub struct Person \{/);
 	}, 15000);
 
+	it("generates TypeScript from forgiving JSON", async () => {
+		const { result, error } = await generateFiles({
+			receipt: 1,
+			sourceType: SourceType.JSON,
+			sources: [
+				{
+					topLevelName: "Person",
+					samples: [
+						{ name: "one", source: "{name: 'Ada', /* x */ }\n{age: 36}" },
+					],
+				},
+			],
+			options: { lang: "typescript" },
+		});
+
+		expect(error).toBeUndefined();
+		const text = Object.values(result ?? {})
+			.flatMap((file) => file.lines)
+			.join("\n");
+		expect(text).toMatch(/interface Person/);
+		expect(text).toMatch(/name\?:\s+string/);
+		expect(text).toMatch(/age\?:\s+number/);
+	}, 15000);
+
 	it("generates Go from TypeScript", async () => {
 		const generate = (source: string) =>
 			generateFiles({

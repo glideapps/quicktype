@@ -78,6 +78,14 @@ quicktype ./blockchain -o blockchain-api.cpp
 quicktype https://api.somewhere.com/data -o Data.java
 ```
 
+### Forgiving JSON
+
+JSON samples don't have to be strict JSON. `quicktype` also accepts [JSON5](https://json5.org), which allows comments, trailing commas, unquoted keys, and single quotes. In [JSON Lines](https://jsonlines.org), it treats each line as a sample of the same type:
+
+```bash
+printf '{ "id": 1 }\n{ "id": 2, "name": "Ada" }\n' | quicktype -l csharp
+```
+
 ### Generating code from JSON schema
 
 The recommended way to use `quicktype` is to generate a JSON schema from sample data, review and edit the schema, commit the schema to your project repo, then generate code from the schema as part of your build process:
