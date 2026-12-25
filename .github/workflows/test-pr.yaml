@@ -101,6 +101,7 @@ jobs:
                     - haskell,schema-haskell
                     - csharp,schema-csharp,csharp-records,schema-csharp-records,schema-json-csharp,graphql-csharp,csharp-SystemTextJson,schema-csharp-SystemTextJson
                     - json-ts-csharp
+                    - csharp-15,schema-csharp-15,csharp-15-NewtonSoft,schema-csharp-15-NewtonSoft
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
@@ -177,7 +178,7 @@ jobs:
               if: ${{ contains(matrix.fixture, 'csharp') }}
               uses: actions/setup-dotnet@v3
               with:
-                  dotnet-version: 8
+                  dotnet-version: ${{ contains(matrix.fixture, 'csharp-15') && '11.0.x' || '8.0.x' }}
 
             - name: Install Rust
               if: ${{ contains(matrix.fixture, 'rust') }}

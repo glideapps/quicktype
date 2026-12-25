@@ -163,6 +163,8 @@ export const CSharpLanguage: Language = {
         // language-version code paths covered.
         { "csharp-version": "5" },
         { "csharp-version": "6" },
+        // C# 12 is the newest version that .NET 8 supports.
+        { "csharp-version": "12" },
         { density: "dense" },
         { "number-type": "decimal" },
         ["fractional-bounds.schema", { "number-type": "decimal" }],
@@ -234,6 +236,8 @@ export const CSharpLanguageSystemTextJson: Language = {
         // language-version code paths covered.
         { "csharp-version": "5" },
         { "csharp-version": "6" },
+        // C# 12 is the newest version that .NET 8 supports.
+        { "csharp-version": "12" },
         { density: "dense" },
         { "number-type": "decimal" },
         ["fractional-bounds.schema", { "number-type": "decimal" }],
@@ -243,6 +247,34 @@ export const CSharpLanguageSystemTextJson: Language = {
         ["unions.json", { "dateonly-timeonly-converters": "false" }],
     ],
     sourceFiles: ["src/language/CSharp/index.ts"],
+};
+
+// C# 15 needs .NET 11, so it has its own project.
+const cSharp15 = {
+    base: "test/fixtures/csharp-15",
+    runCommand(sample: string) {
+        return `dotnet bin/Debug/net11.0/test.dll "${sample}"`;
+    },
+    quickTestRendererOptions: [],
+};
+
+export const CSharp15Language: Language = {
+    ...CSharpLanguageSystemTextJson,
+    ...cSharp15,
+    rendererOptions: {
+        ...CSharpLanguageSystemTextJson.rendererOptions,
+        "csharp-version": "15",
+        "use-records": "true",
+    },
+};
+
+export const CSharp15LanguageNewtonsoft: Language = {
+    ...CSharpLanguage,
+    ...cSharp15,
+    rendererOptions: {
+        ...CSharpLanguage.rendererOptions,
+        "csharp-version": "15",
+    },
 };
 
 export const JavaLanguage: Language = {
