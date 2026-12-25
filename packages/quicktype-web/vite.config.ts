@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+import { getBuildInfo } from "./build-info.ts";
+
 const rootDir = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
@@ -28,5 +30,6 @@ export default defineConfig({
 	},
 	define: {
 		"process.env.CI": false,
+		__BUILD_INFO__: JSON.stringify(getBuildInfo()),
 	},
 });
