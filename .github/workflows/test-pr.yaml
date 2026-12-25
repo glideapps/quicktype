@@ -113,6 +113,8 @@ jobs:
                     - json-ts-csharp
                     - csharp-15,schema-csharp-15,csharp-15-NewtonSoft,schema-csharp-15-NewtonSoft
                     - fsharp,schema-fsharp
+                    - lean
+                    - schema-lean
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
@@ -193,6 +195,13 @@ jobs:
               uses: actions/setup-dotnet@v3
               with:
                   dotnet-version: ${{ contains(matrix.fixture, 'csharp-15') && '11.0.x' || '8.0.x' }}
+
+            - name: Install Lean
+              if: ${{ contains(matrix.fixture, 'lean') }}
+              run: |
+                  curl -fsSL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst
+                  tar --zstd -xf lean.tar.zst -C "$RUNNER_TEMP"
+                  echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> $GITHUB_PATH
 
             - name: Install Rust
               if: ${{ contains(matrix.fixture, 'rust') }}

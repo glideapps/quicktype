@@ -17,6 +17,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("fs")).toBe("fsharp");
 		expect(highlightLanguage("F#")).toBe("fsharp");
 		expect(highlightLanguage("gleam")).toBe("gleam");
+		expect(highlightLanguage("lean")).toBe("lean");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("swift")).toBe("swift");
 		expect(highlightLanguage("python")).toBe("python");
