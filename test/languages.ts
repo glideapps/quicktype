@@ -606,8 +606,6 @@ export const GoLanguage: Language = {
         "simple-identifiers.json",
         "blns-object.json",
         "nst-test-suite.json",
-        // Go 1.15 ignores struct tags whose names have combining marks.
-        "combining-marks.json",
     ],
     skipSchema: ["optional-property.schema"],
     rendererOptions: {},
@@ -1355,6 +1353,8 @@ export const KotlinLanguage: Language = {
         "unions.json",
         "php-mixed-union.json",
         "nst-test-suite.json",
+        // Klaxon can't parse arrays nested more than two deep.
+        "nested-arrays.json",
     ],
     skipSchema: [
         "optional-property.schema",
