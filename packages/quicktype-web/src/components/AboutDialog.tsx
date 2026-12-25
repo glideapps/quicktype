@@ -90,8 +90,8 @@ export default function AboutDialog({
 		>
 			<Version />
 			<p className="about-intro">
-				Generate types and converters from JSON, JSON Schema, and TypeScript.
-				Free and open source.
+				Generate types and converters from JSON, JSON Schema, OpenAPI, and
+				TypeScript. Free and open source.
 			</p>
 			<ul className="about-creators" aria-label="Created by">
 				{CREATORS.map(({ name, avatar, url }) => (

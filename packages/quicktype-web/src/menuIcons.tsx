@@ -26,6 +26,7 @@ import {
 	siHaskell,
 	siJavascript,
 	siKotlin,
+	siOpenapiinitiative,
 	siPhp,
 	siPostman,
 	siPython,
@@ -119,6 +120,7 @@ const sourceTypeIcons: Record<SourceType, ReactNode> = {
 	[SourceType.JSON]: lucide(Braces),
 	[SourceType.Multiple]: lucide(Files),
 	[SourceType.Schema]: jsonSchema,
+	[SourceType.OpenAPI]: logo(siOpenapiinitiative),
 	[SourceType.TypeScript]: logo(siTypescript),
 	[SourceType.Postman]: logo(siPostman),
 };

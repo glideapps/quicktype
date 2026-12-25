@@ -1,0 +1,79 @@
+openapi: 3.0.3
+info:
+  title: Library
+  version: 1.0.0
+
+paths:
+  /items:
+    get:
+      operationId: searchItems
+      responses:
+        "200":
+          description: One page of items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Item"
+                  nextPage:
+                    type: string
+                    description: Leave this out to get the first page
+
+components:
+  schemas:
+    Item:
+      description: Something you can borrow
+      oneOf:
+        - $ref: "#/components/schemas/Book"
+        - $ref: "#/components/schemas/Movie"
+      discriminator:
+        propertyName: kind
+        mapping:
+          book: "#/components/schemas/Book"
+          movie: "#/components/schemas/Movie"
+
+    Book:
+      type: object
+      required: [kind, title, author, loan]
+      properties:
+        kind:
+          type: string
+        title:
+          type: string
+        author:
+          type: string
+        pages:
+          type: integer
+        loan:
+          $ref: "#/components/schemas/Loan"
+
+    Movie:
+      type: object
+      required: [kind, title, format, loan]
+      properties:
+        kind:
+          type: string
+        title:
+          type: string
+        format:
+          type: string
+          enum: [dvd, blu-ray, vhs]
+        loan:
+          $ref: "#/components/schemas/Loan"
+
+    Loan:
+      description: Who has the item, or null if it's on the shelf
+      type: object
+      nullable: true
+      required: [member, due]
+      properties:
+        member:
+          type: string
+        due:
+          type: string
+          format: date-time

@@ -50,6 +50,7 @@ import {
     quicktypeMultiFile,
     readFromFileOrURL,
     readableFromFileOrURL,
+    schemaForOpenAPI,
     sourcesFromPostmanCollection,
     splitIntoWords,
     trainMarkovChain,
@@ -313,6 +314,13 @@ function inferTopLevel(options: Partial<CLIOptions>): string {
     return "TopLevel";
 }
 
+// For example `openapi.yaml`, `petstore.swagger.json`, or the URL of one.
+function isOpenAPIFileName(fileOrURL: string): boolean {
+    return /(^|[/\\._-])(openapi|swagger)([._-][^/\\?#]*)?\.(json|ya?ml)([?#]|$)/i.test(
+        fileOrURL,
+    );
+}
+
 function inferCLIOptions(
     opts: Partial<CLIOptions>,
     targetLanguage: TargetLanguage | undefined,
@@ -334,6 +342,13 @@ function inferCLIOptions(
         opts.src.every((file) => _.endsWith(file, ".ts"))
     ) {
         srcLang = "typescript";
+    } else if (
+        srcLang === undefined &&
+        opts.src !== undefined &&
+        opts.src.length > 0 &&
+        opts.src.every(isOpenAPIFileName)
+    ) {
+        srcLang = "openapi";
     } else {
         messageAssert(srcLang !== "graphql", "DriverGraphQLSchemaNeeded", {});
         srcLang = withDefault<string>(srcLang, "json");
@@ -649,12 +664,12 @@ function makeSectionsBeforeRenderers(
                 "",
                 `  LANG ... ${makeLangTypeLabel(targetLanguages)}`,
                 "",
-                "SRC_LANG ... json|schema|graphql|postman|typescript",
+                "SRC_LANG ... json|schema|graphql|openapi|postman|typescript",
             ],
         },
         {
             header: "Description",
-            content: `Given JSON sample data, JSON Schema, TypeScript types, or GraphQL queries, quicktype outputs code for working with that data in ${langDisplayNames}.`,
+            content: `Given JSON sample data, JSON Schema, OpenAPI documents, TypeScript types, or GraphQL queries, quicktype outputs code for working with that data in ${langDisplayNames}.`,
         },
         {
             header: "Options",
@@ -692,6 +707,11 @@ const sectionsAfterRenderers: UsageSection[] = [
             "",
             chalk.dim("Generate Swift from the types in a TypeScript file"),
             "$ quicktype -o Person.swift person.ts",
+            "",
+            chalk.dim(
+                "Generate Kotlin from the schemas in an OpenAPI document",
+            ),
+            "$ quicktype -o Petstore.kt --src-lang openapi petstore.yaml",
         ],
     },
     {
@@ -910,6 +930,25 @@ function makeTypeScriptSource(fileNames: string[]): SchemaTypeSource {
     } as SchemaTypeSource;
 }
 
+async function makeOpenAPISource(
+    options: CLIOptions,
+): Promise<SchemaTypeSource> {
+    const filesOrURLs = options.src.length === 0 ? ["-"] : options.src;
+    const sources = await Promise.all(
+        filesOrURLs.map(async (address) => ({
+            address: address === "-" ? undefined : address,
+            source: await readFromFileOrURL(address, options.httpHeader),
+        })),
+    );
+    return {
+        kind: "schema",
+        ...(await schemaForOpenAPI(
+            sources,
+            new FetchingJSONSchemaStore(options.httpHeader),
+        )),
+    };
+}
+
 export function jsonInputForTargetLanguage(
     targetLanguage: string | TargetLanguage,
     languages?: TargetLanguage[],
@@ -1080,6 +1119,9 @@ export async function makeQuicktypeOptions(
         case "json":
         case "schema":
             sources = await getSources(options);
+            break;
+        case "openapi":
+            sources = [await makeOpenAPISource(options)];
             break;
         case "typescript":
             sources = [makeTypeScriptSource(options.src)];

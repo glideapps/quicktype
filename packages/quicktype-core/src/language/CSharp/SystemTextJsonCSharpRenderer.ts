@@ -233,6 +233,9 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
         this.emitLine("#pragma warning restore CS8601");
         this.emitLine("#pragma warning restore CS8602");
         this.emitLine("#pragma warning restore CS8603");
+        if (this.hasUnionTypes) {
+            this.emitLine("#pragma warning restore CS8604");
+        }
     }
 
     protected emitDefaultLeadingComments(): void {
@@ -277,6 +280,11 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
         // Deserialize<T>() results, which are nullable under NRT.
         this.emitLine("#pragma warning disable CS8602");
         this.emitLine("#pragma warning disable CS8603");
+        if (this.hasUnionTypes) {
+            // The converters pass Deserialize<T>() results to the
+            // constructors of unions.
+            this.emitLine("#pragma warning disable CS8604");
+        }
     }
 
     private converterForType(t: Type): Name | undefined {
@@ -316,8 +324,12 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
 
         // [JsonRequired] makes deserialization fail if the property is
         // missing from the JSON.  It requires System.Text.Json 7.0 or
-        // later (.NET 7+).
-        if (this._options.checkRequired && !isOptional) {
+        // later (.NET 7+).  The `required` keyword does the same.
+        if (
+            this._options.checkRequired &&
+            !isOptional &&
+            !this.hasRequiredProperties
+        ) {
             attributes.push(["[JsonRequired]"]);
         }
 
@@ -378,7 +390,7 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
             typeKind =
                 definedType instanceof ClassType
                     ? this.objectTypeKind
-                    : "struct";
+                    : this.unionTypeKind;
         } else {
             partial = "";
             // Synthetic top-level wrapper (e.g. array/map roots); not a
@@ -918,22 +930,18 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                     member = "null";
                 } else {
                     test = [variable, " != null"];
-                    member = variable;
+                    member = isValueType(memberType)
+                        ? [variable, ".Value"]
+                        : variable;
                 }
-            } else if (memberType.kind === "null") {
-                test = [variable, ".IsNull"];
-                member = "null";
             } else {
-                const memberName = this.nameForUnionMember(
+                const match = this.unionMemberMatch(
                     xfer.sourceType,
                     memberType,
+                    variable,
                 );
-                member = [variable, ".", memberName];
-                test = [member, " != null"];
-            }
-
-            if (memberType.kind !== "null" && isValueType(memberType)) {
-                member = [member, ".Value"];
+                test = match.test;
+                member = match.value;
             }
 
             this.emitLine("if (", test, ")");
@@ -1232,19 +1240,9 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
             if (maybeNullable !== null) {
                 emitFinish(variable);
             } else {
-                const unionName = this.nameForNamedType(targetType);
-                let initializer: Sourcelike;
-                if (xfer.sourceType.kind === "null") {
-                    initializer = " ";
-                } else {
-                    const memberName = this.nameForUnionMember(
-                        targetType,
-                        xfer.sourceType,
-                    );
-                    initializer = [" ", memberName, " = ", variable, " "];
-                }
-
-                emitFinish(["new ", unionName, " {", initializer, "}"]);
+                emitFinish(
+                    this.unionInstance(targetType, xfer.sourceType, variable),
+                );
             }
 
             return true;
@@ -1379,13 +1377,13 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                             );
                             this.indent(() => {
                                 this.emitLine(
-                                    "return new ",
-                                    unionName,
-                                    " { ",
-                                    this.nameForUnionMember(u, o),
-                                    " = JsonSerializer.Deserialize<",
-                                    this.csType(o),
-                                    ">(value.GetRawText(), options) };",
+                                    "return ",
+                                    this.unionInstance(u, o, [
+                                        "JsonSerializer.Deserialize<",
+                                        this.csType(o),
+                                        ">(value.GetRawText(), options)",
+                                    ]),
+                                    ";",
                                 );
                             });
                         });
@@ -1401,14 +1399,15 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                     "value",
                     () => {
                         values.forEach((_, o) => {
-                            const member = [
-                                "value.",
-                                this.nameForUnionMember(u, o),
-                            ];
-                            this.emitLine("if (", member, " != null)");
+                            const { test, value } = this.unionMemberMatch(
+                                u,
+                                o,
+                                "value",
+                            );
+                            this.emitLine("if (", test, ")");
                             this.emitBlock(() => {
                                 this.emitLine(
-                                    this.serializeValueCode(member),
+                                    this.serializeValueCode(value),
                                     ";",
                                 );
                                 this.emitLine("return;");

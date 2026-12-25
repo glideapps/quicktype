@@ -1,0 +1,56 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "pets": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/Pet" }
+        }
+    },
+    "required": ["pets"],
+    "definitions": {
+        "Pet": {
+            "oneOf": [
+                { "$ref": "#/definitions/Cat" },
+                { "$ref": "#/definitions/Dog" }
+            ]
+        },
+        "Animal": {
+            "type": "object",
+            "properties": {
+                "kind": { "type": "string" },
+                "name": { "type": "string" }
+            },
+            "required": ["kind", "name"]
+        },
+        "Cat": {
+            "allOf": [
+                { "$ref": "#/definitions/Animal" },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "const": "cat" },
+                        "lives": { "type": "integer" }
+                    },
+                    "required": ["kind", "lives"]
+                }
+            ]
+        },
+        "Dog": {
+            "allOf": [
+                { "$ref": "#/definitions/Animal" },
+                {
+                    "type": "object",
+                    "properties": {
+                        "kind": { "const": "dog" },
+                        "tricks": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                        }
+                    },
+                    "required": ["kind", "tricks"]
+                }
+            ]
+        }
+    }
+}

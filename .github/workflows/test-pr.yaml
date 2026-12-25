@@ -111,6 +111,7 @@ jobs:
                     - haskell,schema-haskell
                     - csharp,schema-csharp,csharp-records,schema-csharp-records,schema-json-csharp,graphql-csharp,csharp-SystemTextJson,schema-csharp-SystemTextJson
                     - json-ts-csharp
+                    - csharp-15,schema-csharp-15,csharp-15-NewtonSoft,schema-csharp-15-NewtonSoft
                     - fsharp,schema-fsharp
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
@@ -161,7 +162,7 @@ jobs:
               if: ${{ contains(matrix.fixture, 'php') }}
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.2"
+                  php-version: "8.6"
 
             - name: Install Pike
               if: ${{ contains(matrix.fixture, 'pike') }}
@@ -183,13 +184,13 @@ jobs:
               uses: ruby/setup-ruby@v1
               if: ${{ contains(matrix.fixture, 'ruby') }}
               with:
-                  ruby-version: "3.2.0"
+                  ruby-version: "4.0"
 
             - name: Setup .NET Core SDK
               if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}
               uses: actions/setup-dotnet@v3
               with:
-                  dotnet-version: 8
+                  dotnet-version: ${{ contains(matrix.fixture, 'csharp-15') && '11.0.x' || '8.0.x' }}
 
             - name: Install Rust
               if: ${{ contains(matrix.fixture, 'rust') }}
@@ -228,16 +229,16 @@ jobs:
               with:
                   path: ~/.stack
                   key: stack-${{ runner.os }}-${{ hashFiles('test/fixtures/haskell/stack.yaml', 'test/fixtures/haskell/stack.yaml.lock', 'test/fixtures/haskell/package.yaml') }}
-            - name: Install Python 3.12
+            - name: Install Python 3.15
               if: ${{ contains(matrix.fixture, 'python') }}
               uses: actions/setup-python@v4
               with:
-                  python-version: "3.12"
+                  python-version: "3.15"
 
             - name: Install Python Dependencies
               if: ${{ contains(matrix.fixture, 'python') }}
               run: |
-                  pip3.12 install mypy python-dateutil types-python-dateutil
+                  pip3.15 install mypy python-dateutil types-python-dateutil
             - name: Install flow
               if: ${{ contains(matrix.fixture, 'flow') }}
               run: |
@@ -263,7 +264,7 @@ jobs:
               if: ${{ contains(matrix.fixture, 'golang') }}
               uses: actions/setup-go@v3
               with:
-                  go-version: 1.15
+                  go-version: "1.27"
 
             - name: Install C
               if: ${{ contains(matrix.fixture, 'cjson') }}

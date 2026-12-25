@@ -3,7 +3,7 @@
 if [ "x$QUICKTYPE_PYTHON_VERSION" = "x2.7" ] ; then
     PYTHON="python2.7"
 else
-    PYTHON="python3.12"
+    PYTHON="python3.15"
 fi
 
 "$PYTHON" "$@"

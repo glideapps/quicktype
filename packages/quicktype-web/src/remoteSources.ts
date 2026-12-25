@@ -1,4 +1,5 @@
 import { camelCase, upperFirst } from "lodash";
+import { isOpenAPI } from "quicktype-core";
 import { sendEvent } from "./analytics";
 import { type Source, SourceType } from "./quicktype";
 import { isTypeScriptFile, sourcesFromPostman } from "./samples";
@@ -52,6 +53,8 @@ function sourceStateFromSources(
 		sample = upperFirst(camelCase(withoutExtension(filename)));
 		if (isTypeScriptFile(filename)) {
 			sourceType = SourceType.TypeScript;
+		} else if (isOpenAPI(source.samples[0].source)) {
+			sourceType = SourceType.OpenAPI;
 		} else if (filename.includes("schema")) {
 			sourceType = SourceType.Schema;
 		} else if (filename.includes("postman_collection")) {
