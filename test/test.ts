@@ -37,24 +37,14 @@ async function main(sources: string[]) {
     // Get an array of all { sample, fixtureName } objects we'll run.
     // We can't just put the fixture in there because these WorkItems
     // will be sent in a message, removing all code.
-    const samples = _.map(fixtures, (fixture) => ({
-        fixtureName: fixture.name,
-        samples: fixture.getSamples(sources),
-    }));
-    const priority = _.flatMap(samples, (x) =>
-        _.map(x.samples.priority, (s) => ({
-            fixtureName: x.fixtureName,
-            sample: s,
-        })),
+    const tests = divideParallelJobs(
+        _.flatMap(fixtures, (fixture) =>
+            _.map(fixture.getSamples(sources), (sample) => ({
+                fixtureName: fixture.name,
+                sample,
+            })),
+        ),
     );
-    const others = _.flatMap(samples, (x) =>
-        _.map(x.samples.others, (s) => ({
-            fixtureName: x.fixtureName,
-            sample: s,
-        })),
-    );
-
-    const tests = divideParallelJobs(_.concat(priority, others));
 
     await inParallel({
         queue: tests,

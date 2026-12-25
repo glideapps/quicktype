@@ -227,8 +227,8 @@ function isUUID(s: string): boolean {
 }
 
 // FIXME: This is obviously not a complete URI regex.  The exclusion of
-// `{}` is a hack to make `github-events.json` work, which contains URLs
-// with those characters which ajv refuses to accept as `uri`.
+// `{}` is a hack for URL templates such as `https://example.com{/id}`, which
+// ajv refuses to accept as `uri`.
 const URI = /^(https?|ftp):\/\/[^{}]+$/;
 
 function isURI(s: string): boolean {

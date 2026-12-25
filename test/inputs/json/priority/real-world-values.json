@@ -1,0 +1,35 @@
+{
+    "dates": {
+        "valid": ["1845-03-27", "2016-02-29"],
+        "impossible": ["0000-00-00", "1901-00-00", "1923-02-10"],
+        "trailingZero": ["2015-04-24T01:46:50.500Z"],
+        "lastSecond": ["2016-12-31T23:59:59Z"],
+        "dateOrLink": ["2016-02-29", "https://example.com/"],
+        "dateOrEmpty": [{ "released": "2019-12-31" }, { "released": "" }, { "released": null }]
+    },
+    "links": {
+        "template": ["https://example.com/gists{/gist_id}"],
+        "withEmpty": ["https://example.com/a.png", ""],
+        "withText": ["https://example.com/b.gif", "self", "default"],
+        "withNumber": [{ "link": "https://example.com/" }, { "link": 5000 }]
+    },
+    "names": {
+        "É1": 1,
+        "cafe\u0301": true,
+        "$ref": "#/definitions/thing",
+        "@type": "Person"
+    },
+    "responses": { "200": { "$ref": "#/ok" }, "description": "OK" },
+    "emoji": {
+        "+1": "https://example.com/1f44d.png?v7",
+        "-1": "https://example.com/1f44e.png?v7",
+        "100": "https://example.com/1f4af.png?v7",
+        "1234": "https://example.com/1f522.png?v7"
+    },
+    "yearly": { "1880": "-0.13", "1881": "-0.08", "1882": "0.95" },
+    "prices": ["34.5", "34.4", "34.5", "34.3", "34.4", "34.5", "34.3", "34.5", "34.4", "34.5"],
+    "polygons": [[[[528774.5, 6914109.25], [528777.5, 6914106.5]]]],
+    "rows": [["a", "b"], ["c"]],
+    "emptyRows": [[], []],
+    "results": [{ "number": 1, "total": 57 }, ["IN", "US"]]
+}

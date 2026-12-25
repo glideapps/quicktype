@@ -33,7 +33,7 @@ An acceptable test-only change can replace an invalid text-identity requirement 
 
 ## Discovery and expected failures
 
-Standard JSON inputs are in `priority/` and `samples/`; `misc/` is omitted under `QUICKTEST` and by `skipMiscJSON`. General regressions should not be hidden in `misc/` or a language-only folder.
+Standard JSON inputs are in `priority/` and `samples/`. General regressions should not be hidden in a language-only folder.
 
 Inspect `allFixtures`, `getSamples([])`, and `shouldSkipTest()` under the normal CI settings. A language configuration that is not registered does not represent an active test. Special variants may deliberately restrict inputs; verify coverage in every primary language fixture and relevant backend, not merely every configuration object. Check actual execution output, including option variants, rather than inferring coverage from filenames.
 
@@ -54,9 +54,9 @@ Use `.nvmrc`, `npm ci`, and the repository scripts. Build before testing generat
 
 ```bash
 npm run build
-CPUs=2 QUICKTEST=true FIXTURE=dart npm run test:fixtures -- test/inputs/json/priority/keywords.json
-CPUs=2 QUICKTEST=true FIXTURE=swift,schema-swift npm run test:fixtures
-CPUs=2 QUICKTEST=true FIXTURE=typescript,schema-typescript,typescript-zod,schema-typescript-zod,typescript-effect-schema,schema-typescript-effect-schema npm run test:fixtures
+CPUs=2 FIXTURE=dart npm run test:fixtures -- test/inputs/json/priority/keywords.json
+CPUs=2 FIXTURE=swift,schema-swift npm run test:fixtures
+CPUs=2 FIXTURE=typescript,schema-typescript,typescript-zod,schema-typescript-zod,typescript-effect-schema,schema-typescript-effect-schema npm run test:fixtures
 npm run lint
 ```
 

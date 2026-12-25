@@ -134,7 +134,7 @@ describe("generated-output comparison", () => {
         const outputs = [
             "typescript/test/inputs/json/priority/example.json/default/TopLevel.ts",
             "typescript-effect-schema/test/inputs/json/priority/example.json/default/TopLevel.ts",
-            "typescript-zod/test/inputs/json/misc/0a91a.json/default/TopLevel.ts",
+            "typescript-zod/test/inputs/json/priority/list.json/default/TopLevel.ts",
         ];
         for (const output of outputs) {
             fs.mkdirSync(path.dirname(path.join(base, output)), {

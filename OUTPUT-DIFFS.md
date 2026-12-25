@@ -17,7 +17,7 @@ When there are no differences, no report is published and a new output-diff comm
 
 The fixture harness has a dedicated output-snapshot mode. It:
 
-- runs the full registered generation fixture set without `QUICKTEST`;
+- runs the full registered generation fixture set;
 - includes renderer-option variants;
 - skips compilation and round-trip execution;
 - records multi-file renderer output as well as each target's primary output; and
