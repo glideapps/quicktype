@@ -127,9 +127,9 @@ export class JSONInput<T> implements Input<JSONSourceData<T>> {
         try {
             const values = await arrayMapSync(
                 samples,
-                async (s) => await this._compressedJSON.parse(s),
+                async (s) => await this._compressedJSON.parseSamples(s),
             );
-            this.addSamples(name, values, description);
+            this.addSamples(name, values.flat(), description);
         } catch (e) {
             return messageParseError(name, description, e);
         }
@@ -143,9 +143,9 @@ export class JSONInput<T> implements Input<JSONSourceData<T>> {
 
         try {
             const values = samples.map((s) =>
-                this._compressedJSON.parseSync(s),
+                this._compressedJSON.parseSamplesSync(s),
             );
-            this.addSamples(name, values, description);
+            this.addSamples(name, values.flat(), description);
         } catch (e) {
             messageParseError(name, description, e);
         }

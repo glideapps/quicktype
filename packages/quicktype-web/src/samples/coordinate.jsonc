@@ -1,0 +1,19 @@
+// This is a schema: it describes JSON.
+{
+  "id": "http://json-schema.org/geo",
+  "$schema": "http://json-schema.org/draft-06/schema#",
+  // Descriptions become comments in the
+  // code.
+  "description": "A geographical coordinate",
+  "type": "object",
+  "properties": {
+    // Neither property is listed as
+    // "required", so both are optional.
+    "latitude": {
+      "type": "number"
+    },
+    "longitude": {
+      "type": "number"
+    }
+  }
+}

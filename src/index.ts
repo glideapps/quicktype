@@ -105,6 +105,9 @@ export interface CLIOptions<Lang extends LanguageName = LanguageName> {
 
 const defaultDefaultTargetLanguageName = "go";
 
+// The files in a directory that we read as JSON samples.
+const jsonExtensions = [".json", ".json5", ".jsonc", ".jsonl", ".ndjson"];
+
 async function sourceFromFileOrUrlArray(
     name: string,
     filesOrUrls: string[],
@@ -151,7 +154,10 @@ async function samplesFromDirectory(
                 fileOrUrl = fs.readFileSync(file, "utf8").trim();
             }
 
-            if (file.endsWith(".url") || file.endsWith(".json")) {
+            if (
+                file.endsWith(".url") ||
+                jsonExtensions.includes(path.extname(file))
+            ) {
                 sourcesInDir.push({
                     kind: "json",
                     name,

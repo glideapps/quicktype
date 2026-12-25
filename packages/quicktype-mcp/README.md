@@ -19,7 +19,7 @@ To connect an MCP client, use `https://mcp.quicktype.io/mcp`.
 
 ## The `quicktype` tool
 
-- `json` (required): the JSON to infer types from.
+- `json` (required): the JSON to infer types from. JSON5 and JSON Lines work, too.
 - `language`: the target language. Defaults to `schema` (JSON Schema). The
   supported languages are listed in `src/index.ts`.
 - `typeName`: the name of the top-level type. Defaults to `GeneratedType`.
