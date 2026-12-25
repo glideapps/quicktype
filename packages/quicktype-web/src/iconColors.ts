@@ -45,6 +45,7 @@ export const languageColors: Record<string, IconColor> = {
 	scala3: ["#dc322f", "#f2605d"],
 	schema: tints.violet,
 	smithy4a: tints.orange,
+	sorbet: tints.pink,
 	swift: ["#f05138", "#ff7a5c"],
 	typescript: ["#3178c6", "#5ca3ee"],
 	"typescript-effect-schema": ["#171717", "#e5e5e5"],

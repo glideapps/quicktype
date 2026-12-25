@@ -373,15 +373,20 @@ const languages: Record<string, LanguageNames> = {
 	},
 	ruby: {
 		keyword: [
-			words("attribute attr_accessor attr_reader attr_writer include require"),
+			words("attribute attr_accessor attr_reader attr_writer extend include require"),
+			// Sorbet
+			String.raw`(?:const|prop)(?= :)`,
+			String.raw`sig(?= \{)`,
+			String.raw`enums(?= do\b)`,
 		],
-		plain: [words("Dry Strict Coercible")],
+		plain: [words("Dry Strict Coercible"), String.raw`T(?=::|\.)`],
 		library: [
 			words(
-				"Array Bool DateTime Date Decimal Double Float Hash Integer JSON Nil String Struct Types",
+				`Array Bool Boolean DateTime Date Decimal Double Enum Float Hash Integer JSON Nil NilClass
+				Numeric Sig String Struct Time TypeError Types Utils`,
 			),
 		],
-		field: [String.raw`(?<=\battr\w+ ):${name}[?!]?`, String.raw`${name}[?!]?:(?=[ \n])`],
+		field: [String.raw`(?<=\b(?:attr\w+|const|prop) ):${name}[?!]?`, String.raw`${name}[?!]?:(?=[ \n])`],
 		type: [typeName],
 		function: [
 			String.raw`${name}[?!]?(?=\()`,

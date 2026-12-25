@@ -23,6 +23,7 @@ export * from "./Ruby/index.js";
 export * from "./Rust/index.js";
 export * from "./Scala3/index.js";
 export * from "./Smithy4s/index.js";
+export * from "./Sorbet/index.js";
 export * from "./Swift/index.js";
 export * from "./TypeScriptFlow/index.js";
 export * from "./TypeScriptEffectSchema/index.js";

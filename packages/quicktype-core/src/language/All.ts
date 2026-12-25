@@ -25,6 +25,7 @@ import { RubyTargetLanguage } from "./Ruby/index.js";
 import { RustTargetLanguage } from "./Rust/index.js";
 import { Scala3TargetLanguage } from "./Scala3/index.js";
 import { SmithyTargetLanguage } from "./Smithy4s/index.js";
+import { SorbetTargetLanguage } from "./Sorbet/index.js";
 import { SwiftTargetLanguage } from "./Swift/index.js";
 import { TypeScriptEffectSchemaTargetLanguage } from "./TypeScriptEffectSchema/index.js";
 import {
@@ -65,6 +66,7 @@ export const all = [
     new RustTargetLanguage(),
     new Scala3TargetLanguage(),
     new SmithyTargetLanguage(),
+    new SorbetTargetLanguage(),
     new SwiftTargetLanguage(),
     new TypeScriptTargetLanguage(),
     new TypeScriptEffectSchemaTargetLanguage(),

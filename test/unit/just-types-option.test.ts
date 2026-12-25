@@ -88,6 +88,20 @@ type Person =
 `);
     });
 
+    test("Sorbet: plain structs, no helpers", async () => {
+        const output = await linesFor("sorbet", { "just-types": true });
+        expect(output).toBe(`# typed: strict
+# frozen_string_literal: true
+
+require 'sorbet-runtime'
+
+class Person < T::Struct
+  const :name, String
+  const :age, Integer
+end
+`);
+    });
+
     test("Kotlin: plain data classes, no Klaxon", async () => {
         const output = await linesFor("kotlin", { "just-types": true });
         expect(output).toContain("data class Person");

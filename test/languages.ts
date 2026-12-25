@@ -587,6 +587,48 @@ export const RubyLanguage: Language = {
     sourceFiles: ["src/language/ruby/index.ts"],
 };
 
+export const SorbetLanguage: Language = {
+    name: "sorbet",
+    base: "test/fixtures/sorbet",
+    setupCommand: "bundle install",
+    // `main.rb` is the driver, which only depends on the generated code.
+    compileCommand: "bundle exec srb tc --no-config TopLevel.rb",
+    runCommand(sample: string) {
+        return `bundle exec ruby main.rb "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "keywords.json",
+        "combinations2.json",
+        "nst-test-suite.json",
+        "recursive.json",
+        "combinations3.json",
+        "bug427.json",
+        "bug863.json",
+        "kitchen-sink.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "integer",
+        "date-time",
+        "date",
+        "strict-optional",
+    ],
+    output: "TopLevel.rb",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    // Optional properties accept `null`, because both are `nil`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [["pokedex.json", { namespace: "Quick::Type" }]],
+    sourceFiles: ["src/language/Sorbet/index.ts"],
+};
+
 export const GoLanguage: Language = {
     name: "golang",
     base: "test/fixtures/golang",
