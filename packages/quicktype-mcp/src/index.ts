@@ -52,6 +52,7 @@ const targetLanguages = [
   "javascript-prop-types",
   "haskell",
   "php",
+  "lean",
 ] as const;
 
 // Create MCP handler
