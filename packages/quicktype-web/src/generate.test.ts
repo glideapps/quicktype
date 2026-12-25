@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseJSONSamples } from "quicktype-core";
+
 import { generateFiles } from "./generate";
 import { SourceType } from "./quicktype";
 import { lookupSample } from "./samples";
@@ -75,6 +77,33 @@ describe("generateFiles", () => {
 		expect(text).toMatch(/interface Person/);
 		expect(text).toMatch(/name\?:\s+string/);
 		expect(text).toMatch(/age\?:\s+number/);
+	}, 15000);
+
+	it.each([
+		"welcome.json",
+		"pokedex.json",
+		"temperatures.json",
+		"music.json",
+		"coordinate.json",
+		"pokedex-schema.json",
+	])("generates Swift from the sample %s", async (name) => {
+		const sample = lookupSample(name);
+		expect(sample).toBeDefined();
+		for (const { samples } of sample?.sources ?? []) {
+			for (const { source } of samples) {
+				expect(source).toContain("//");
+				expect(parseJSONSamples(source)).toHaveLength(1);
+			}
+		}
+
+		const { result, error } = await generateFiles({
+			receipt: 1,
+			sourceType: sample?.sourceType ?? SourceType.JSON,
+			sources: sample?.sources ?? [],
+			options: { lang: "swift" },
+		});
+		expect(error).toBeUndefined();
+		expect(Object.keys(result ?? {})).not.toHaveLength(0);
 	}, 15000);
 
 	it("generates Go from TypeScript", async () => {

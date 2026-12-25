@@ -1,0 +1,12 @@
+// Another sample of an Artist. Try
+// removing a property: it becomes
+// optional, since nirvana.json still has
+// it.
+{
+  "name": "Radiohead",
+  "founded": 1988,
+  "members": [
+    "Thom Yorke",
+    "Jonny Greenwood"
+  ]
+}
