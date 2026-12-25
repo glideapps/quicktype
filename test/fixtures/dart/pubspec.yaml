@@ -1,11 +1,10 @@
 name: quicktype_fixture
 environment:
-  sdk: ">=2.14.0 <4.0.0"
+  sdk: ">=3.0.0 <4.0.0"
 dependencies:
-  freezed_annotation: 0.14.3
+  freezed_annotation: 3.1.0
+  json_annotation: 4.12.0
 dev_dependencies:
-  analyzer: 2.7.0
-  build_runner: 2.1.7
-  freezed: 0.14.5
-  json_serializable: 6.1.4
-  meta: 1.7.0
+  build_runner: 2.17.2
+  freezed: 4.0.3
+  json_serializable: 6.15.2
