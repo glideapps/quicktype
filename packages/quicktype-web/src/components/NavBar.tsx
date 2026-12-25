@@ -173,14 +173,16 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			{embedded ? null : (
 				<div className="nav-right">
 					<Button
+						icon="plug"
 						minimal={true}
 						className="no-mobile nav-connect"
+						title="Connect your agent"
 						onClick={() => {
 							sendEvent("connect agent", "open");
 							setConnectOpen(true);
 						}}
 					>
-						Connect your agent
+						Agents
 					</Button>
 					<ConnectAgentDialog
 						open={connectOpen}
