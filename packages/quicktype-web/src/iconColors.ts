@@ -36,6 +36,7 @@ export const languageColors: Record<string, IconColor> = {
 	"javascript-prop-types": ["#0891b2", "#61dafb"],
 	kotlin: ["#7f52ff", "#a585ff"],
 	objc: tints.blue,
+	ocaml: ["#d95d0a", "#f58a42"],
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,
 	protobuf: tints.green,

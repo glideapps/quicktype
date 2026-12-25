@@ -1586,6 +1586,7 @@ export const allFixtures: Fixture[] = [
         "csharp-15-NewtonSoft",
     ),
     new JSONFixture(languages.FSharpLanguage),
+    new JSONFixture(languages.OCamlLanguage),
     new JSONFixture(languages.JavaLanguage),
     new JSONFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1650,6 +1651,7 @@ export const allFixtures: Fixture[] = [
         "schema-csharp-15-NewtonSoft",
     ),
     new JSONSchemaFixture(languages.FSharpLanguage),
+    new JSONSchemaFixture(languages.OCamlLanguage),
     new JSONSchemaFixture(languages.JavaLanguage),
     new JSONSchemaFixture(
         languages.JavaLanguageWithLegacyDateTime,

@@ -11,6 +11,7 @@ The schema puts comment-closing text in both an object `description` and a prope
 
 - `*/` and `/*` for C-style block comments (the opener matters for Kotlin and Scala 3, whose block comments nest)
 - `{-` and `-}` for Elm/Haskell comments
+- `(*`, `*)` and `{|` for OCaml comments, which nest and contain string literals
 - `"""` on its own line for Python/Elixir docstrings/heredocs
 - `</summary> & <br>` for C# XML doc comments
 - `\r}`, `\u0085}`, `\u2028}`, and `\u2029}` for line-comment outputs whose lexers treat CR, NEL, LINE SEPARATOR, or PARAGRAPH SEPARATOR as line terminators
@@ -47,6 +48,7 @@ Outputs are affected when raw schema descriptions are placed into comments/docst
 
 - C-style doc comments `/** ... */`: TypeScript, Flow, JavaScript when descriptions are emitted, Java, C (`cjson`), C++, PHP, Kotlin, Scala 3, Smithy4s. Trigger with `*/`; escaped as `* /`. The opener `/*` is escaped as `/ *`, too, because Kotlin and Scala 3 nest block comments, so an unmatched opener would swallow the rest of the file.
 - Elm/Haskell doc comments `{-| ... -}`: Elm, Haskell. Trigger with `{-` or `-}`; escaped as `{ -` and `- }`.
+- Nested comments `(** ... *)`: OCaml. Trigger with `(*`, `*)`, an unmatched `"`, or `{|`; the first two are escaped as `( *` and `* )`, quotes that could be unmatched become `''`, and `{|` becomes `{ |`.
 - Triple-quoted docstrings/heredocs: Python, Elixir. These are string literals, so three separate escapes apply: `"""` is escaped as `\"\"\"`, backslashes are doubled (otherwise a description ending in `\` swallows the first quote of the closing delimiter), and a line-ending unescaped `"` directly before an inline closing `"""` is escaped as `\"` (otherwise four quotes in a row leave a stray quote after the closing delimiter).
 - XML doc comments `/// <summary>`: C#. Trigger with `</summary>`, `<`, or `&`; escaped as XML entities (`&lt;`, `&gt;`, `&amp;`) in both the regular and `--density dense` paths.
 - Line comments (`//`, `///`): C#, Go, Rust, Ruby, Swift, Objective-C, Dart, Pike, Crystal, and enum comments in TypeScript-Zod/TypeScript-Effect-Schema. Trigger with a carriage return (`\r`) — or U+0085/U+2028/U+2029, which JavaScript and C# lexers also treat as line terminators — when descriptions are split only on `\n`; fixed by normalizing all of them to `\n` before comment emission.
