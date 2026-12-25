@@ -88,6 +88,14 @@ type Person =
 `);
     });
 
+    test("Gleam: plain types, no functions or imports", async () => {
+        const output = await linesFor("gleam", { "just-types": true });
+        expect(output).toBe(`pub type Person {
+  Person(name: String, age: Int)
+}
+`);
+    });
+
     test("Lua: only annotations", async () => {
         const output = await linesFor("lua", { "just-types": true });
         expect(output).toBe(`---@class Person
@@ -116,6 +124,15 @@ end
     name::String
     age::Int64
 end
+`);
+    });
+
+    test("Zig: plain structs, no comment", async () => {
+        const output = await linesFor("zig", { "just-types": true });
+        expect(output).toBe(`pub const Person = struct {
+    name: []const u8,
+    age: i64,
+};
 `);
     });
 

@@ -9,6 +9,7 @@ import { DartTargetLanguage } from "./Dart/index.js";
 import { ElixirTargetLanguage } from "./Elixir/index.js";
 import { ElmTargetLanguage } from "./Elm/index.js";
 import { FSharpTargetLanguage } from "./FSharp/index.js";
+import { GleamTargetLanguage } from "./Gleam/index.js";
 import { GoTargetLanguage } from "./Golang/index.js";
 import { HaskellTargetLanguage } from "./Haskell/index.js";
 import { JSONSchemaTargetLanguage } from "./JSONSchema/index.js";
@@ -36,6 +37,7 @@ import {
     TypeScriptTargetLanguage,
 } from "./TypeScriptFlow/index.js";
 import { TypeScriptZodTargetLanguage } from "./TypeScriptZod/index.js";
+import { ZigTargetLanguage } from "./Zig/index.js";
 import type {
     LanguageDisplayName,
     LanguageName,
@@ -53,6 +55,7 @@ export const all = [
     new ElmTargetLanguage(),
     new FlowTargetLanguage(),
     new FSharpTargetLanguage(),
+    new GleamTargetLanguage(),
     new GoTargetLanguage(),
     new HaskellTargetLanguage(),
     new JavaTargetLanguage(),
@@ -77,6 +80,7 @@ export const all = [
     new TypeScriptTargetLanguage(),
     new TypeScriptEffectSchemaTargetLanguage(),
     new TypeScriptZodTargetLanguage(),
+    new ZigTargetLanguage(),
 ] as const;
 
 // biome-ignore lint/suspicious/noUnusedExpressions: compile-time type check via satisfies

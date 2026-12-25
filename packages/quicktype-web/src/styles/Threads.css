@@ -1,0 +1,268 @@
+.thread-0 {
+	--thread: light-dark(#ffdbe9, #4a2036);
+	--thread-strong: light-dark(#ffbcd8, #6e2c4e);
+}
+.thread-1 {
+	--thread: light-dark(#dae3ff, #1f2b52);
+	--thread-strong: light-dark(#bccdff, #2e4079);
+}
+.thread-2 {
+	--thread: light-dark(#fff0b8, #40340a);
+	--thread-strong: light-dark(#ffe27c, #614f10);
+}
+.thread-3 {
+	--thread: light-dark(#e6ddff, #33254f);
+	--thread-strong: light-dark(#d0bfff, #4c3776);
+}
+.thread-4 {
+	--thread: light-dark(#ffe3cd, #4a2a12);
+	--thread-strong: light-dark(#ffcaa3, #6e3e19);
+}
+.thread-5 {
+	--thread: light-dark(#cbf1f3, #0f3b3f);
+	--thread-strong: light-dark(#9fe4e8, #16595f);
+}
+.thread-6 {
+	--thread: light-dark(#f5e0f6, #442446);
+	--thread-strong: light-dark(#ebc3ed, #64356a);
+}
+.thread-7 {
+	--thread: light-dark(#e3efc8, #2c3a10);
+	--thread-strong: light-dark(#cde39f, #425718);
+}
+.thread-whole {
+	--thread: light-dark(#ececec, #2a2a2a);
+	--thread-strong: light-dark(#dedede, #383838);
+}
+
+/* The space between the panes */
+
+.thread-ribbons {
+	position: relative;
+	z-index: 2;
+	flex: 0 0 80px;
+	min-height: 0;
+	background: var(--output-bg);
+	pointer-events: none;
+}
+
+.thread-ribbons svg {
+	position: absolute;
+	/* Over the line of the split handle */
+	left: -1px;
+	width: calc(100% + 1px);
+	height: 100%;
+}
+
+.thread-ribbon-tint {
+	fill: var(--thread);
+}
+
+.thread-ribbon-strong {
+	fill: var(--thread-strong);
+}
+
+.thread-label-area {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 100%;
+}
+
+.thread-labels {
+	position: absolute;
+	top: 8px;
+	right: 14px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.thread-labels.at-bottom {
+	top: auto;
+	bottom: 12px;
+}
+
+.thread-label {
+	padding: 4px 10px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--thread-strong);
+	color: var(--color-fg);
+	font: 500 13px / 1.4 var(--font-sans);
+	white-space: nowrap;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+/* The input. These are markers in the editor's background. */
+
+.ace_editor .thread-marker {
+	position: absolute;
+}
+
+.thread-tint {
+	background: var(--thread);
+}
+
+.thread-strong {
+	background: var(--thread-strong);
+}
+
+.thread-tick {
+	box-shadow: inset 4px 0 var(--thread-strong);
+}
+
+/* The output */
+
+.output-scroll {
+	/* So that the notes scroll with the code */
+	position: relative;
+	container-type: inline-size;
+}
+
+#output.threaded {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+#output.threaded > code {
+	display: block;
+	padding: 0 16px;
+	font: inherit;
+}
+
+#output.threaded .thread-code {
+	cursor: pointer;
+}
+
+/* Code after the declaration, such as methods */
+#output.threaded .thread-rest.thread-tint,
+#output.threaded .thread-rest.thread-strong {
+	background: color-mix(in srgb, var(--thread) 40%, transparent);
+}
+
+.thread-note {
+	position: absolute;
+	margin: 0;
+	/* In characters of the code */
+	padding: 0 16px 0 var(--note-gap);
+	border: 0;
+	background: none;
+	color: var(--color-fg);
+	font: inherit;
+	white-space: nowrap;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.thread-note > span {
+	font: 500 13px / 1 var(--font-sans);
+}
+
+.thread-button {
+	cursor: pointer;
+}
+
+.thread-button-narrow,
+.thread-detail {
+	display: none;
+}
+
+.thread-button-short {
+	display: none;
+}
+
+/* One pane at a time leaves no room for ribbons. */
+@media (max-width: 800px) {
+	.thread-ribbons {
+		display: none;
+	}
+}
+
+/* Without room beside the code, a type shows where it comes from under its
+   declaration. */
+.compact .thread-note,
+.compact .thread-button-long {
+	display: none;
+}
+
+.compact .thread-button-short {
+	display: inline;
+}
+
+.compact .thread-note.thread-button {
+	/* Stays on the screen after a long line */
+	position: sticky;
+	right: 12px;
+	display: inline-flex;
+	align-items: center;
+	height: 21px;
+	vertical-align: top;
+	margin-left: 10px;
+	padding: 0 8px;
+	border-radius: 11px;
+	background: var(--thread-strong);
+}
+
+.compact .thread-button > span {
+	font-size: 12px;
+}
+
+.compact .thread-detail {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	position: sticky;
+	left: 0;
+	box-sizing: border-box;
+	width: 100cqw;
+	padding: 12px 16px 16px;
+	background: var(--thread-strong);
+	color: var(--color-fg);
+	font: 400 15px / 1.4 var(--font-sans);
+	white-space: normal;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.compact .thread-detail p {
+	margin: 0;
+}
+
+.compact .thread-detail code,
+.compact .thread-excerpt pre {
+	font: 500 13px / 20px var(--font-mono);
+}
+
+.compact .thread-detail-title {
+	font-weight: 600;
+}
+
+.compact .thread-excerpt {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--output-bg);
+	color: var(--color-fg);
+	font: inherit;
+	font-size: 14px;
+	text-align: left;
+	cursor: pointer;
+}
+
+.compact .thread-excerpt-line {
+	font-weight: 600;
+}
+
+.compact .thread-excerpt pre {
+	margin: 2px 0 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: pre;
+}

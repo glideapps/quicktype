@@ -1,8 +1,8 @@
 :root {
 	--font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
 		Helvetica, Arial, sans-serif;
-	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
-		monospace;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo,
+		Consolas, "Liberation Mono", monospace;
 	--radius: 6px;
 	--radius-sm: 4px;
 	--nav-height: 52px;
@@ -38,7 +38,6 @@
 	--sidebar-bg: #fafafa;
 	--sidebar-input-bg: #ffffff;
 	--sidebar-fg: #171717;
-	--sidebar-muted: #8a8a8a;
 	--editor-bg: #ffffff;
 	--editor-fg: #171717;
 	--output-bg: #ffffff;
@@ -88,7 +87,6 @@ html[data-theme="dark"] {
 	--sidebar-bg: #141414;
 	--sidebar-input-bg: #191919;
 	--sidebar-fg: #e5e5e5;
-	--sidebar-muted: #7d7d7d;
 	--editor-bg: #0f0f0f;
 	--editor-fg: #e5e5e5;
 	--output-bg: #0f0f0f;

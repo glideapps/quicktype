@@ -28,10 +28,12 @@ import typescript from "highlight.js/lib/languages/typescript";
 
 import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
+import gleam from "./gleamLanguage";
 import lean from "./leanLanguage";
 import lua from "./luaLanguage";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
+import zig from "./zigLanguage";
 
 /**
  * highlight.js takes any `|` in Ruby and Crystal for the start of the
@@ -58,6 +60,7 @@ hljs.registerLanguage("dart", dart);
 hljs.registerLanguage("elixir", elixir);
 hljs.registerLanguage("elm", elm);
 hljs.registerLanguage("fsharp", fsharp);
+hljs.registerLanguage("gleam", gleam);
 hljs.registerLanguage("go", go);
 hljs.registerLanguage("haskell", haskell);
 hljs.registerLanguage("java", java);
@@ -79,6 +82,7 @@ hljs.registerLanguage("scala", scala);
 hljs.registerLanguage("smithy", smithy);
 hljs.registerLanguage("swift", swift);
 hljs.registerLanguage("typescript", typescript);
+hljs.registerLanguage("zig", zig);
 
 const LANGUAGE_TO_HLJS: Record<string, string> = {
 	blood: "blood",
@@ -99,6 +103,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"f#": "fsharp",
 	fs: "fsharp",
 	fsharp: "fsharp",
+	gleam: "gleam",
 	go: "go",
 	golang: "go",
 	haskell: "haskell",
@@ -137,6 +142,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	typescript: "typescript",
 	"typescript-effect-schema": "typescript",
 	"typescript-zod": "typescript",
+	zig: "zig",
 };
 
 export function highlightLanguage(language: string): string {
@@ -261,6 +267,25 @@ function addNames(
 		tokenStart = tokenEnd;
 	}
 	return result;
+}
+
+/// Like `highlightOutput`, but each line of the result is complete by itself.
+export function highlightLines(source: string, language: string): string[] {
+	// `renderTokens` doesn't nest elements, so only the innermost is open
+	let open = "";
+	return highlightOutput(source, language)
+		.split("\n")
+		.map((line) => {
+			const start = open;
+			for (const [tag] of line.matchAll(/<span [^>]*>|<\/span>/g)) {
+				open = tag === "</span>" ? "" : tag;
+			}
+			return `${start}${line}${open === "" ? "" : "</span>"}`;
+		});
+}
+
+export function escapeText(text: string): string {
+	return escapeHTML(text);
 }
 
 export function highlightOutput(source: string, language: string): string {

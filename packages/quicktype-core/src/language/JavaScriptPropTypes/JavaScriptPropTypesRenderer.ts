@@ -335,6 +335,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         });
 
         const order: number[] = [];
+        const mapType: ObjectType[] = [];
         const mapKey: Name[] = [];
         const mapValue: Sourcelike[][] = [];
         const find = (value: unknown, found: Name[] = []): Name[] => {
@@ -346,6 +347,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
             return found;
         };
         this.forEachObject("none", (type: ObjectType, name: Name) => {
+            mapType.push(type);
             mapKey.push(name);
             mapValue.push(this.gatherSource(() => this.emitObject(name, type)));
         });
@@ -365,7 +367,9 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
 
         // now emit ordered source
         order.forEach((i) => {
-            this.emitGatheredSource(mapValue[i]);
+            this.emitTypeBlock(mapType[i], () =>
+                this.emitGatheredSource(mapValue[i]),
+            );
         });
 
         // now emit top levels

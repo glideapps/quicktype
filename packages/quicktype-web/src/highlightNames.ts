@@ -219,6 +219,22 @@ const languages: Record<string, LanguageNames> = {
 		member: [anyMember],
 		type: [typeName],
 	},
+	gleam: {
+		plain: [
+			String.raw`(?<=^import [\w/]*)\w+`,
+			String.raw`(?:decode|dict|int|json|option)(?=\.)`,
+		],
+		library: [
+			words(
+				"Bool Decoder Dict Dynamic Float Int Json List Nil Option String",
+			),
+		],
+		constant: [String.raw`(?:True|False|None|Some|Ok|Error)(?!\w)`],
+		field: [String.raw`(?<!\bfn \w+\()[a-z]\w*(?=:)`],
+		type: [typeName],
+		function: [call],
+		member: [member],
+	},
 	go: {
 		field: [
 			String.raw`(?<=^\t+)${typeName}(?=[ \t]+[^\n\x60]*\x60json:)`,
@@ -511,6 +527,18 @@ const languages: Record<string, LanguageNames> = {
 		member: [member],
 	},
 	typescript: typeScript,
+	zig: {
+		plain: ["std(?!\\w)"],
+		library: [
+			String.raw`(?<=\bstd\.json\.)(?:ArrayHashMap|ParseFromValueError|ParseOptions|Value)(?!\w)`,
+			String.raw`(?<=\bstd\.mem\.)Allocator(?!\w)`,
+		],
+		field: [String.raw`(?<=^[ \t]+)${name}(?=: )`],
+		type: [typeName],
+		function: [call],
+		member: [member],
+		enumBody: /= enum \{([^}]*)\}/g,
+	},
 };
 
 interface CompiledNames {

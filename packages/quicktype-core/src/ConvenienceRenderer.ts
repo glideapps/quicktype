@@ -3,6 +3,7 @@ import {
     iterableSome,
     mapFilter,
     mapFilterMap,
+    mapMap,
     mapSome,
     mapSortBy,
     setFilter,
@@ -43,6 +44,7 @@ import {
     Renderer,
 } from "./Renderer.js";
 import {
+    type SerializedRenderResult,
     type Sourcelike,
     serializeRenderResult,
     sourcelikeToSource,
@@ -71,6 +73,7 @@ import {
     discriminatedUnionForType,
 } from "./Type/index.js";
 import { TypeAttributeStoreView } from "./Type/TypeGraph.js";
+import { traceTypes } from "./TypeTrace.js";
 import {
     isNamedType,
     matchTypeExhaustive,
@@ -500,14 +503,16 @@ export abstract class ConvenienceRenderer extends Renderer {
             }
         }
 
+        // Different types can forbid different names.
+        const namespaceKey = [namespaceName, ...forbiddenStrings].join();
         let namespace = defined(this._otherForbiddenNamespaces).get(
-            namespaceName,
+            namespaceKey,
         );
         if (forbiddenStrings.length > 0 && namespace === undefined) {
             namespace = keywordNamespace(namespaceName, forbiddenStrings);
             this._otherForbiddenNamespaces = defined(
                 this._otherForbiddenNamespaces,
-            ).set(namespaceName, namespace);
+            ).set(namespaceKey, namespace);
         }
 
         let forbiddenNamespaces = new Set<Namespace>();
@@ -859,6 +864,27 @@ export abstract class ConvenienceRenderer extends Renderer {
         return typeNameForUnionMember(fieldType);
     }
 
+    /** Adds a trace to a file of this renderer's output. */
+    public traceTypes(file: SerializedRenderResult): SerializedRenderResult {
+        const types = defined(this._namedTypes).map((type) => {
+            let members: ReadonlyMap<string, Name | undefined> = new Map();
+            if (type instanceof ObjectType) {
+                const names = this._propertyNamesStoreView?.tryGet(type);
+                members = mapMap(type.getProperties(), (_, jsonName) =>
+                    names?.get(jsonName),
+                );
+            } else if (type instanceof EnumType) {
+                const names = this._caseNamesStoreView?.tryGet(type);
+                members = new Map(
+                    Array.from(type.cases, (c) => [c, names?.get(c)]),
+                );
+            }
+
+            return { type, name: this.nameForNamedType(type), members };
+        });
+        return traceTypes(file, types, this.topLevels, this.names);
+    }
+
     protected nameForNamedType(t: Type): Name {
         return this.nameStoreView.get(t);
     }
@@ -916,7 +942,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         this.forEachWithBlankLines(
             iterableEnumerate(defined(this._declarationIR).declarations),
             blankLocations,
-            (decl, _, pos) => f(decl, pos),
+            (decl, _, pos) => this.emitTypeBlock(decl.type, () => f(decl, pos)),
         );
     }
 
@@ -1031,7 +1057,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         f: (t: T, name: Name, position: ForEachPosition) => void,
     ): void {
         this.forEachWithBlankLines(types, blankLocations, (t, _, pos) =>
-            f(t, this.nameForNamedType(t), pos),
+            this.emitTypeBlock(t, () => f(t, this.nameForNamedType(t), pos)),
         );
     }
 
@@ -1120,17 +1146,21 @@ export abstract class ConvenienceRenderer extends Renderer {
             blankLocations,
             (t, _, pos) => {
                 const name = this.nameForNamedType(t);
-                if (t instanceof ObjectType) {
-                    // FIXME: This is ugly.  We can't runtime check that the function
-                    // takes full object types if we have them.
-                    objectFunc(t, name, pos);
-                } else if (t instanceof EnumType) {
-                    enumFunc(t, name, pos);
-                } else if (t instanceof UnionType) {
-                    unionFunc(t, name, pos);
-                } else {
-                    return panic("Named type that's neither a class nor union");
-                }
+                this.emitTypeBlock(t, () => {
+                    if (t instanceof ObjectType) {
+                        // FIXME: This is ugly.  We can't runtime check that the function
+                        // takes full object types if we have them.
+                        objectFunc(t, name, pos);
+                    } else if (t instanceof EnumType) {
+                        enumFunc(t, name, pos);
+                    } else if (t instanceof UnionType) {
+                        unionFunc(t, name, pos);
+                    } else {
+                        return panic(
+                            "Named type that's neither a class nor union",
+                        );
+                    }
+                });
             },
         );
     }

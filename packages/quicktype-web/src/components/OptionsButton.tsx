@@ -16,15 +16,15 @@ function sendEvent(action: string, label?: string) {
 }
 
 /// Opens the output language's options in a menu under the button. While the
-/// options are docked as a panel, the button hides the panel instead. Narrow
-/// screens have no room for a menu, so there it opens the bottom sheet.
+/// options are docked as a panel, the button hides the panel instead. Hidden on
+/// narrow screens, where the options are a tab in the PaneSwitch.
 export default function OptionsButton() {
 	const store = useStore<RootState>();
 	const dispatch = useDispatch();
 	const panelOpen = useSelector(selector.displayOptions);
 	const [menuOpen, setMenuOpen] = useState(false);
 
-	// The menu isn't laid out for narrow screens
+	// Narrow screens hide the button that the menu hangs from
 	useEffect(() => {
 		if (!menuOpen) {
 			return;
@@ -46,8 +46,6 @@ export default function OptionsButton() {
 		sendEvent("options", panelOpen ? "off" : "on");
 		if (panelOpen) {
 			dispatch(setLayout({ displayOptions: false }));
-		} else if (isNarrowScreen()) {
-			dispatch(setLayout({ displayOptions: true }));
 		} else {
 			setMenuOpen(true);
 		}

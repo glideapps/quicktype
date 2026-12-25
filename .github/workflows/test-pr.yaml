@@ -115,6 +115,7 @@ jobs:
                     - fsharp,schema-fsharp
                     - lean
                     - schema-lean
+                    - zig,schema-zig
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
@@ -128,6 +129,7 @@ jobs:
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
                     - protobuf,schema-protobuf
+                    - gleam,schema-gleam
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -238,6 +240,12 @@ jobs:
               if: ${{ contains(matrix.fixture, 'protobuf') }}
               run: pip3 install grpcio-tools==1.86.1
 
+            - name: Install Zig
+              if: ${{ contains(matrix.fixture, 'zig') }}
+              run: |
+                  pip3 install ziglang==0.17.1
+                  python3 -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))' >> $GITHUB_PATH
+
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}
               run: |
@@ -267,7 +275,7 @@ jobs:
             - name: Install Python Dependencies
               if: ${{ contains(matrix.fixture, 'python') }}
               run: |
-                  pip3.15 install mypy python-dateutil types-python-dateutil
+                  pip3.15 install mypy pydantic python-dateutil types-python-dateutil
             - name: Install flow
               if: ${{ contains(matrix.fixture, 'flow') }}
               run: |
@@ -319,6 +327,15 @@ jobs:
               with:
                   elixir-version: "1.15.7"
                   otp-version: "26.0"
+
+            - name: Install Gleam
+              if: ${{ contains(matrix.fixture, 'gleam') }}
+              uses: erlef/setup-beam@v1
+              with:
+                  # gleam_json delegates to OTP's built-in json module, which
+                  # requires OTP 27 or newer.
+                  otp-version: "27.0"
+                  gleam-version: "1.19.2"
 
             - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:

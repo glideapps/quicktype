@@ -7,6 +7,7 @@ export * from "./Dart/index.js";
 export * from "./Elixir/index.js";
 export * from "./Elm/index.js";
 export * from "./FSharp/index.js";
+export * from "./Gleam/index.js";
 export * from "./Golang/index.js";
 export * from "./Haskell/index.js";
 export * from "./Java/index.js";
@@ -31,6 +32,7 @@ export * from "./Swift/index.js";
 export * from "./TypeScriptFlow/index.js";
 export * from "./TypeScriptEffectSchema/index.js";
 export * from "./TypeScriptZod/index.js";
+export * from "./Zig/index.js";
 
 export {
     all as defaultTargetLanguages,

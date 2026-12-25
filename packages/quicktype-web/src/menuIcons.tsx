@@ -24,6 +24,7 @@ import {
 	siElixir,
 	siElm,
 	siFsharp,
+	siGleam,
 	siGo,
 	siHaskell,
 	siJavascript,
@@ -40,6 +41,7 @@ import {
 	siScala,
 	siSwift,
 	siTypescript,
+	siZig,
 	siZod,
 } from "simple-icons";
 
@@ -98,6 +100,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	elm: logo(siElm),
 	flow: lucide(Waves),
 	fs: logo(siFsharp),
+	gleam: logo(siGleam),
 	go: logo(siGo),
 	haskell: logo(siHaskell),
 	java: logo(java),
@@ -122,6 +125,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	typescript: logo(siTypescript),
 	"typescript-effect-schema": logo(siEffect),
 	"typescript-zod": logo(siZod),
+	zig: logo(siZig),
 };
 
 const sourceTypeIcons: Record<SourceType, ReactNode> = {

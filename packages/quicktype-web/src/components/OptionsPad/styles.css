@@ -84,6 +84,31 @@
 	font-weight: 500;
 }
 
+.unused-options > summary {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 0;
+	cursor: pointer;
+	list-style: none;
+}
+
+.unused-options > summary::-webkit-details-marker {
+	display: none;
+}
+
+.unused-options > summary:hover {
+	color: var(--panel-fg);
+}
+
+.unused-options[open] > summary {
+	margin-bottom: 10px;
+}
+
+.unused-options[open] > summary svg {
+	transform: rotate(90deg);
+}
+
 .instruments .qt-input,
 .instruments .qt-select-trigger {
 	background: var(--panel-input-bg);
@@ -101,14 +126,6 @@
 
 .instruments .qt-tab-list {
 	border-bottom-color: var(--panel-border);
-}
-
-.instruments-header {
-	display: none;
-}
-
-.options-backdrop {
-	display: none;
 }
 
 /* Leave the generated code readable while the panel is open. The input pane
@@ -135,81 +152,18 @@
 	}
 }
 
-/* On narrow screens the panel becomes a bottom sheet */
+/* On narrow screens the options are a tab of their own, whether or not the
+   panel is open in wide windows */
 @media (max-width: 800px) {
-	.instruments {
-		position: fixed;
-		z-index: 20;
-		left: 0;
-		right: 0;
-		bottom: 0;
+	.app .instruments {
+		display: none;
+	}
+
+	.app.mobile-options .instruments {
+		display: flex;
+		flex: 1 1 0%;
 		width: auto;
 		max-width: none;
-		max-height: 75vh;
-		padding: 0 16px calc(20px + env(safe-area-inset-bottom));
-		border: 1px solid var(--panel-border);
-		border-bottom: 0;
-		border-radius: 14px 14px 0 0;
-		box-shadow: 0 -8px 32px var(--color-shadow);
-		animation: qt-sheet-in 180ms ease-out;
-	}
-
-	.instruments-header {
-		position: sticky;
-		top: 0;
-		z-index: 1;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin: 0 -16px 8px;
-		padding: 10px 8px 8px 16px;
-		background: var(--panel-bg);
-		border-bottom: 1px solid var(--panel-border);
-	}
-
-	.instruments-header::before {
-		content: "";
-		position: absolute;
-		top: 6px;
-		left: 50%;
-		width: 36px;
-		height: 4px;
-		border-radius: 2px;
-		background: var(--color-border-strong);
-		transform: translateX(-50%);
-	}
-
-	.instruments-title {
-		font-size: 14px;
-		font-weight: 600;
-	}
-
-	.options-backdrop {
-		display: block;
-		position: fixed;
-		z-index: 19;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.35);
-		animation: qt-fade-in 180ms ease-out;
-	}
-}
-
-@keyframes qt-sheet-in {
-	from {
-		transform: translateY(24px);
-		opacity: 0;
-	}
-	to {
-		transform: none;
-		opacity: 1;
-	}
-}
-
-@keyframes qt-fade-in {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
+		padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
 	}
 }

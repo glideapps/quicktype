@@ -78,21 +78,30 @@ export abstract class TargetLanguage<
         leadingComments: Comment[] | undefined,
         rendererOptions: RendererOptions<Lang>,
         indentation?: string,
+        traceTypes = false,
     ): MultiFileRenderResult {
         if (indentation === undefined) {
             indentation = this.defaultIndentation;
         }
 
-        const renderContext = { typeGraph, leadingComments };
+        const renderContext = { typeGraph, leadingComments, traceTypes };
         const renderer = this.makeRenderer(renderContext, rendererOptions);
         if (renderer instanceof ConvenienceRenderer) {
             renderer.setAlphabetizeProperties(alphabetizeProperties);
         }
 
         const renderResult = renderer.render(givenOutputFilename);
-        return mapMap(renderResult.sources, (s) =>
-            serializeRenderResult(s, renderResult.names, defined(indentation)),
-        );
+        return mapMap(renderResult.sources, (s) => {
+            const serialized = serializeRenderResult(
+                s,
+                renderResult.names,
+                defined(indentation),
+                traceTypes,
+            );
+            return traceTypes && renderer instanceof ConvenienceRenderer
+                ? renderer.traceTypes(serialized)
+                : serialized;
+        });
     }
 
     protected get defaultIndentation(): string {

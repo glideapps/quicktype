@@ -36,6 +36,7 @@ import type {
     MultiFileRenderResult,
     TargetLanguage,
 } from "./TargetLanguage.js";
+import { type TypeTrace, combineTraces } from "./TypeTrace.js";
 import { TypeBuilder } from "./Type/TypeBuilder.js";
 import type { StringTypeMapping } from "./Type/TypeBuilderUtils.js";
 import { TypeGraph } from "./Type/TypeGraph.js";
@@ -118,6 +119,8 @@ export interface NonInferenceOptions<Lang extends LanguageName = LanguageName> {
     outputFilename: string;
     /** Options for the target language's renderer */
     rendererOptions: Partial<RendererOptions<Lang>>;
+    /** Report where the output has the code for each type, as the `trace` of each file */
+    traceTypes: boolean;
 }
 
 export interface QuicktypeTiming {
@@ -138,6 +141,7 @@ const defaultOptions: NonInferenceOptions = {
     onTiming: undefined,
     leadingComments: undefined,
     rendererOptions: {},
+    traceTypes: false,
     indentation: undefined,
     outputFilename: "stdout",
     debugPrintGraph: false,
@@ -623,6 +627,7 @@ class Run implements RunContext {
                 this._options.leadingComments,
                 this._options.rendererOptions,
                 this._options.indentation,
+                this._options.traceTypes,
             );
         });
     }
@@ -676,6 +681,7 @@ export function combineRenderResults(
 
     let lines: string[] = [];
     let annotations: Annotation[] = [];
+    const traces: Array<{ offset: number; trace: TypeTrace }> = [];
     for (const [filename, srr] of result) {
         const offset = lines.length + 2;
         lines = lines.concat([`// ${filename}`, ""], srr.lines);
@@ -685,9 +691,15 @@ export function combineRenderResults(
                 span: offsetSpan(ann.span, offset),
             })),
         );
+        if (srr.trace !== undefined) {
+            traces.push({ trace: srr.trace, offset });
+        }
     }
 
-    return { lines, annotations };
+    const trace = combineTraces(traces);
+    return trace === undefined
+        ? { lines, annotations }
+        : { lines, annotations, trace };
 }
 
 /**
