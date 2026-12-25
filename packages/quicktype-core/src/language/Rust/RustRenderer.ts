@@ -369,7 +369,10 @@ export class RustRenderer extends ConvenienceRenderer {
                 u,
                 nonNulls,
                 blankLines,
-                null,
+                // Serde tries the variants in order, and it also reads structs
+                // from arrays, so arrays must come first.
+                (name, t) =>
+                    t.kind === "array" ? "" : this.sourcelikeToString(name),
                 (fieldName, t) => {
                     const rustType = this.breakCycle(t, true);
                     this.emitLine([fieldName, "(", rustType, "),"]);

@@ -1,0 +1,5 @@
+{
+    "digits": [1, "2"],
+    "booleans": [true, "false"],
+    "array-or-object": [[1], { "a": 1 }]
+}
