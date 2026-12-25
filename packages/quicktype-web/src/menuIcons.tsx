@@ -1,5 +1,6 @@
 import {
 	Anvil,
+	BadgeCheck,
 	Binary,
 	Braces,
 	Brackets,
@@ -103,6 +104,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	"javascript-prop-types": logo(siReact),
 	julia: logo(siJulia),
 	kotlin: logo(siKotlin),
+	lean: lucide(BadgeCheck),
 	objc: lucide(Brackets),
 	php: logo(siPhp),
 	pike: lucide(Fish),
