@@ -1,6 +1,6 @@
 /**
- * Highlights OpenAPI documents in the input editor. Ace's YAML mode leaves
- * paths and `$ref` without color, and knows nothing about OpenAPI.
+ * Highlights OpenAPI documents, both as input and as output. Ace's YAML mode
+ * leaves paths and `$ref` without color, and knows nothing about OpenAPI.
  *
  * JSON is YAML in flow style, so this handles both. It keeps track of where a
  * line is in the document, to tell the keywords of OpenAPI from the names

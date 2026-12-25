@@ -129,6 +129,7 @@ jobs:
                     - elm,schema-elm
                     - protobuf,schema-protobuf
                     - gleam,schema-gleam
+                    - openapi,schema-openapi,openapi-3.0,schema-openapi-3.0
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
