@@ -187,7 +187,7 @@ class SourcePad extends React.Component<Props, State> {
 	private onEditorLoad = (editor: Ace.Editor) => {
 		this.editor = editor;
 		this.syncAceTheme();
-		editor.renderer.setPadding(12);
+		editor.renderer.setPadding(20);
 		editor.renderer.setScrollMargin(8, 8, 0, 0);
 		// The editor is sized by flexbox and the draggable split handle, so
 		// ace has to be told whenever its container changes size.
@@ -675,14 +675,14 @@ class SourcePad extends React.Component<Props, State> {
 			>
 				<div className="controls">
 					<label className="qt-label top-level">
-						Name
+						name
 						<input
 							ref={(r) => {
 								this.nameEntry = r as HTMLInputElement;
 							}}
 							className="qt-input"
 							type="text"
-							placeholder="Name"
+							placeholder="name"
 							readOnly={embedded}
 							value={this.selectedName}
 							onChange={(e) => (this.selectedName = e.target.value)}
@@ -704,17 +704,17 @@ class SourcePad extends React.Component<Props, State> {
 						<Button
 							icon="folder-open"
 							aria-label="Load a sample"
-							title="Load a sample"
+							title="load a sample"
 							text={browser.mobile ? this.sourceState.sample : undefined}
 						/>
 					</Popover>
 				</div>
 				<div className="tree-container">
 					<div className="tree-controls">
-						<Button icon="plus" text="Type" onClick={this.addSource} />
+						<Button icon="plus" text="type" onClick={this.addSource} />
 						<Button
 							icon="plus"
-							text="Sample"
+							text="sample"
 							className="disabled"
 							onClick={this.addSample}
 						/>

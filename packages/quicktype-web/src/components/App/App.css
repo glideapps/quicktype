@@ -21,8 +21,7 @@
 
 .app.dragging .drop-target {
 	opacity: 1;
-	background: var(--color-accent-soft);
-	box-shadow: inset 0 0 0 2px var(--color-accent);
+	box-shadow: inset 0 0 0 4px var(--color-signal);
 }
 
 .main {
@@ -39,10 +38,6 @@
 /* Inset the panes from the edge of the screen. Phones need the width, and
    embedded pages draw their own border. */
 @media (min-width: 801px) {
-	.app.framed {
-		background: var(--color-surface);
-	}
-
 	.app.framed .nav {
 		padding: 0 var(--frame-gap);
 		border-bottom: 0;
@@ -52,8 +47,11 @@
 		width: auto;
 		max-width: none;
 		margin: 0 var(--frame-gap) var(--frame-gap);
-		border: 1px solid var(--color-border);
-		border-radius: 10px;
+	}
+
+	.app.framed .sidebar,
+	.app.framed .output {
+		border-radius: var(--radius-plate);
 	}
 }
 
@@ -64,7 +62,7 @@
 	height: 100%;
 	position: relative;
 	overflow: hidden;
-	background: var(--output-bg);
+	background: var(--screen-bg);
 }
 
 .progress-toast {

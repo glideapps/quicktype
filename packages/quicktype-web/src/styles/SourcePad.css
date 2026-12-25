@@ -8,7 +8,7 @@
 	min-height: 0;
 	overflow: hidden;
 	background: var(--editor-bg);
-	color: var(--sidebar-fg);
+	color: var(--color-fg);
 }
 
 .sidebar .controls {
@@ -17,12 +17,12 @@
 	flex-direction: row;
 	align-items: flex-end;
 	gap: 8px;
-	padding: 12px 16px;
+	padding: 14px 20px 16px;
 }
 
 .sidebar .qt-label {
 	margin: 0;
-	color: var(--sidebar-muted);
+	color: var(--color-fg-secondary);
 }
 
 .sidebar .controls .top-level {
@@ -30,9 +30,20 @@
 	min-width: 0;
 }
 
+/* As tall as the name field next to it */
+.sidebar .controls .qt-btn {
+	height: 36px;
+}
+
+@media (pointer: coarse) {
+	.sidebar .controls .qt-btn {
+		height: 40px;
+	}
+}
+
 .json-error-marker {
 	position: absolute;
-	background: rgba(209, 52, 56, 0.18);
+	background: color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
 .tree-container {
@@ -42,7 +53,7 @@
 	overflow: auto;
 	padding: 4px 0;
 	border-top: 1px solid var(--color-border);
-	background: var(--sidebar-bg);
+	background: var(--editor-bg);
 }
 
 .multisource .tree-container {

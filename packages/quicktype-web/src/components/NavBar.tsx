@@ -11,6 +11,7 @@ import * as analytics from "../analytics";
 import type { RootState } from "../types";
 import { setLanguage, setLayout, setSourceState } from "../actions";
 import { languageOptions } from "../languageOptions";
+import { lowercase } from "../lowercase";
 import { sourceTypeIcon } from "../menuIcons";
 import { type SourceType, sourceTypes } from "../quicktype";
 import { samplesForSourceType } from "../samples";
@@ -56,7 +57,7 @@ const OptionsToggle = ({
 		minimal={true}
 		icon="sliders"
 		aria-label="Options"
-		title="Options"
+		title="options"
 		tabIndex={0}
 		aria-pressed={displayOptions}
 		className={displayOptions ? "nav-icon nav-active" : "nav-icon"}
@@ -80,7 +81,7 @@ const ConnectedOptionsToggle = connect(
 
 const sourceTypeOptions = sourceTypes.map((t) => ({
 	value: t,
-	label: t,
+	label: lowercase(t),
 	icon: sourceTypeIcon(t),
 }));
 
@@ -176,13 +177,13 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 						icon="plug"
 						minimal={true}
 						className="no-mobile nav-connect"
-						title="Connect your agent"
+						title="connect your agent"
 						onClick={() => {
 							sendEvent("connect agent", "open");
 							setConnectOpen(true);
 						}}
 					>
-						Agents
+						agents
 					</Button>
 					<ConnectAgentDialog
 						open={connectOpen}
@@ -193,7 +194,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 						minimal={true}
 						className="no-mobile nav-icon"
 						aria-label="Share"
-						title="Share"
+						title="share"
 						onClick={() => {
 							composeTweet(output || "", language, "https://app.quicktype.io");
 						}}
@@ -211,7 +212,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 						minimal={true}
 						className="nav-icon"
 						aria-label="About"
-						title="About"
+						title="about"
 						onClick={() => {
 							sendEvent("about", "open");
 							setAboutOpen(true);

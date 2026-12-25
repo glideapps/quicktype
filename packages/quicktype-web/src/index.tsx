@@ -6,6 +6,7 @@ import type { Store } from "redux";
 import App from "./components/App";
 import * as analytics from "./analytics";
 import { configureStore } from "./store";
+import "@fontsource-variable/inter-tight";
 import "./styles/index.css";
 import { subscribeTheme } from "./theme";
 import type { RootState } from "./types";

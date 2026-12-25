@@ -198,7 +198,7 @@ class App extends React.Component<AppProps, AppState> {
 			const message = this.getGenerateRequest();
 			this.receipt = message.receipt;
 			this.setState({ rendering: true, generateError: undefined });
-			this.displayProgressToast("Analyzing sample data...");
+			this.displayProgressToast("analyzing sample data...");
 			// Let the placeholder paint before we block on quicktype.
 			await new Promise<void>((resolve) => {
 				setTimeout(resolve, 0);
@@ -671,7 +671,7 @@ class App extends React.Component<AppProps, AppState> {
 		}
 
 		this.displayProgressToast(
-			files.length === 1 ? `Reading ${files[0].name}...` : "Reading files...",
+			files.length === 1 ? `reading ${files[0].name}...` : "reading files...",
 		);
 		try {
 			const sample = await samples.fromFiles(files);

@@ -1,5 +1,6 @@
 import { Menu, MenuItem } from "../ui";
 
+import { lowercase } from "../lowercase";
 import { samples, samplesForSourceType } from "../samples";
 import type { SourceType } from "../quicktype";
 
@@ -13,7 +14,7 @@ export default function SampleMenu({ onPickSample }: Props) {
 			{samples.map(([sourceType]) =>
 				sourceType === undefined ? null : (
 					<div key={sourceType}>
-						<MenuItem disabled={true} text={sourceType} />
+						<MenuItem disabled={true} text={lowercase(sourceType)} />
 						{(samplesForSourceType(sourceType) || []).map((sample) => (
 							<MenuItem
 								icon="document"

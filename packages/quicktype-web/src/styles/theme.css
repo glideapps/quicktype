@@ -1,112 +1,102 @@
+/* A gray chassis holds a white input plate and a black glass output screen.
+   Controls are flat and square. Text is one light sans-serif, sized rather than
+   bolded. Orange marks the one thing to do next: copying the code. */
 :root {
-	--font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
-		Helvetica, Arial, sans-serif;
+	--font-sans: "Inter Tight Variable", "Helvetica Neue", Helvetica, Arial,
+		sans-serif;
 	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
 		monospace;
-	--radius: 6px;
-	--radius-sm: 4px;
-	--nav-height: 52px;
-	--frame-gap: 12px;
+	--weight-thin: 200;
+	--weight-light: 300;
+
+	/* Controls are square. Only plates and screens have rounded corners. */
+	--radius: 0;
+	--radius-sm: 0;
+	--radius-plate: 8px;
+	--nav-height: 60px;
+	--frame-gap: 16px;
+	/* The gap between two plates, the same width everywhere */
+	--seam: 8px;
 	--sidebar-width: 480px;
 	--instruments-width: 336px;
 
-	--color-bg: #ffffff;
-	--color-surface: #fafafa;
+	--color-bg: #f5f5f5;
+	--color-surface: #e5e5e5;
 	--color-raised: #ffffff;
-	--color-fg: #171717;
-	--color-fg-secondary: #525252;
-	--color-muted: #8a8a8a;
-	--color-border: #e5e5e5;
-	--color-border-strong: #d4d4d4;
+	--color-fg: #0f0e12;
+	--color-fg-secondary: #4d4d4d;
+	--color-muted: #626262;
+	--color-border: #cccccc;
+	--color-border-strong: #b2b2b2;
 	--color-input-bg: #ffffff;
-	--color-hover: rgba(0, 0, 0, 0.04);
-	--color-active: rgba(0, 0, 0, 0.07);
-	--color-selection: rgba(0, 0, 0, 0.06);
-	--color-accent: #0f9d8f;
-	--color-accent-hover: #0c877b;
-	--color-accent-soft: rgba(15, 157, 143, 0.12);
-	--color-accent-ink: #0a6d63;
-	--color-focus: rgba(15, 157, 143, 0.45);
-	--color-primary-bg: #171717;
-	--color-primary-fg: #ffffff;
-	--color-primary-hover: #333333;
-	--color-danger: #d13438;
-	--color-success: #1f9d55;
-	--color-warning: #c27a12;
-	--color-shadow: rgba(0, 0, 0, 0.08);
+	--color-hover: rgba(15, 14, 18, 0.06);
+	--color-active: rgba(15, 14, 18, 0.12);
+	--color-selection: rgba(15, 14, 18, 0.12);
+	--color-focus: #0f0e12;
+	--color-primary-bg: #0f0e12;
+	--color-primary-fg: #f5f5f5;
+	--color-signal: #f05a24;
+	--color-signal-fg: #0f0e12;
+	--color-link: #0067ab;
+	--color-danger: #b81d13;
+	--color-success: #006837;
+	--color-shadow: rgba(0, 0, 0, 0.14);
 
-	--sidebar-bg: #fafafa;
-	--sidebar-input-bg: #ffffff;
-	--sidebar-fg: #171717;
-	--sidebar-muted: #8a8a8a;
 	--editor-bg: #ffffff;
-	--editor-fg: #171717;
-	--output-bg: #ffffff;
-	--output-fg: #171717;
-	--output-placeholder: #8a8a8a;
-	--panel-bg: #fafafa;
-	--panel-fg: #171717;
-	--panel-border: #e5e5e5;
-	--panel-input-bg: #ffffff;
-	--panel-muted: #8a8a8a;
+	--editor-fg: #0f0e12;
+	/* The screen is black glass in both color schemes. */
+	--screen-bg: #0f0e12;
+	--screen-fg: #f5f5f5;
+	--screen-muted: #8c8c90;
+	--screen-line: #d9d8d3;
 
-	--hljs-keyword: #a626a4;
-	--hljs-title: #4078f2;
-	--hljs-attr: #986801;
-	--hljs-string: #50a14f;
-	--hljs-built-in: #c18401;
-	--hljs-comment: #9a9a9a;
-	--hljs-name: #e45649;
+	/* Names are blue, and types and values are ochre, in the input and in the
+	   output. The highlighter marks property names in only some languages. */
+	--code-name: #0067ab;
+	--code-value: #85602f;
+	--code-keyword: #6a6a6a;
+	--code-comment: #767676;
 }
 
 html[data-theme="dark"] {
-	--color-bg: #0f0f0f;
-	--color-surface: #141414;
-	--color-raised: #1c1c1c;
-	--color-fg: #e5e5e5;
-	--color-fg-secondary: #b3b3b3;
-	--color-muted: #7d7d7d;
-	--color-border: #262626;
-	--color-border-strong: #333333;
-	--color-input-bg: #191919;
-	--color-hover: rgba(255, 255, 255, 0.05);
-	--color-active: rgba(255, 255, 255, 0.09);
-	--color-selection: rgba(255, 255, 255, 0.08);
-	--color-accent: #2dbfae;
-	--color-accent-hover: #4ccdbe;
-	--color-accent-soft: rgba(45, 191, 174, 0.14);
-	--color-accent-ink: #7ee0d4;
-	--color-focus: rgba(45, 191, 174, 0.5);
-	--color-primary-bg: #e5e5e5;
-	--color-primary-fg: #0f0f0f;
-	--color-primary-hover: #ffffff;
-	--color-danger: #f0605f;
-	--color-success: #3fb968;
-	--color-warning: #e0a03a;
+	--color-bg: #1d1c21;
+	--color-surface: #29282d;
+	--color-raised: #1d1c21;
+	--color-fg: #f5f5f5;
+	--color-fg-secondary: #b2b2b2;
+	--color-muted: #a1a1a5;
+	--color-border: #414046;
+	--color-border-strong: #5c5b62;
+	--color-input-bg: #1d1c21;
+	--color-hover: rgba(255, 255, 255, 0.07);
+	--color-active: rgba(255, 255, 255, 0.13);
+	--color-selection: rgba(255, 255, 255, 0.16);
+	--color-focus: #f5f5f5;
+	--color-primary-bg: #f5f5f5;
+	--color-primary-fg: #0f0e12;
+	--color-link: #7fb2dd;
+	--color-danger: #ff7a6e;
+	--color-success: #5cc08d;
 	--color-shadow: rgba(0, 0, 0, 0.5);
 
-	--sidebar-bg: #141414;
-	--sidebar-input-bg: #191919;
-	--sidebar-fg: #e5e5e5;
-	--sidebar-muted: #7d7d7d;
-	--editor-bg: #0f0f0f;
-	--editor-fg: #e5e5e5;
-	--output-bg: #0f0f0f;
-	--output-fg: #e5e5e5;
-	--output-placeholder: #7d7d7d;
-	--panel-bg: #141414;
-	--panel-fg: #e5e5e5;
-	--panel-border: #262626;
-	--panel-input-bg: #191919;
-	--panel-muted: #7d7d7d;
+	--editor-bg: #1d1c21;
+	--editor-fg: #f5f5f5;
 
-	--hljs-keyword: #c586c0;
-	--hljs-title: #dcdcaa;
-	--hljs-attr: #9cdcfe;
-	--hljs-string: #ce9178;
-	--hljs-built-in: #4ec9b0;
-	--hljs-comment: #6a9955;
-	--hljs-name: #569cd6;
+	--code-name: #7fb2dd;
+	--code-value: #d0a468;
+	--code-keyword: #a2a3a5;
+	--code-comment: #8c8c90;
+}
+
+/* Everything on the screen uses the screen's own tone of each color. */
+.output {
+	--color-selection: rgba(255, 255, 255, 0.2);
+	--color-border-strong: #4d4d4d;
+	--color-danger: #ff7a6e;
+	--code-name: #7fb2dd;
+	--code-value: #d0a468;
+	--code-keyword: #a2a3a5;
+	--code-comment: #8c8c90;
 }
 
 html,
@@ -116,13 +106,13 @@ body,
 	width: 100%;
 	max-width: 100%;
 	height: 100%;
-	background: var(--color-bg);
 	color: var(--color-fg);
 }
 
 /* Shows through in the system's status bar area when installed, so match the
    toolbar. */
 html,
-body {
+body,
+.app {
 	background: var(--color-surface);
 }

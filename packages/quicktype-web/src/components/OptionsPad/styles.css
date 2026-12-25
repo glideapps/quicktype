@@ -6,15 +6,11 @@
 	max-width: calc(100% - 320px);
 	min-height: 0;
 	overflow: auto;
-	padding: 10px 14px 16px;
-	background: var(--panel-bg);
-	color: var(--panel-fg);
-	font-size: 14px;
+	padding: 4px 4px 16px 16px;
+	background: var(--color-surface);
+	color: var(--color-fg);
+	font-size: 15px;
 	color-scheme: inherit;
-
-	/* Focused controls are neutral here, like the checkboxes */
-	--color-accent: var(--color-fg);
-	--color-focus: var(--color-fg-secondary);
 }
 
 .instruments.hidden {
@@ -27,7 +23,7 @@
 
 .instruments .qt-label {
 	margin-bottom: 14px;
-	color: var(--panel-fg);
+	color: var(--color-fg);
 	line-height: 1.4;
 }
 
@@ -40,40 +36,20 @@
 .option-help {
 	display: block;
 	color: var(--color-fg-secondary);
-	font-weight: 400;
 	text-wrap: pretty;
 }
 
 .option-group + .option-group {
 	margin-top: 18px;
 	padding-top: 16px;
-	border-top: 1px solid var(--panel-border);
+	border-top: 1px solid var(--color-border-strong);
 }
 
 .option-group-title {
 	margin: 0 0 10px;
 	color: var(--color-fg-secondary);
-	font-size: 13px;
-	font-weight: 500;
-}
-
-.instruments .qt-input,
-.instruments .qt-select-trigger {
-	background: var(--panel-input-bg);
-	border-color: var(--panel-border);
-	color: var(--panel-fg);
-}
-
-.instruments .qt-select-trigger:hover {
-	background: var(--color-hover);
-}
-
-.instruments .qt-tab {
-	color: var(--panel-muted);
-}
-
-.instruments .qt-tab-list {
-	border-bottom-color: var(--panel-border);
+	font-size: 14px;
+	font-weight: inherit;
 }
 
 .instruments-header {
@@ -120,9 +96,9 @@
 		max-width: none;
 		max-height: 75vh;
 		padding: 0 16px calc(20px + env(safe-area-inset-bottom));
-		border: 1px solid var(--panel-border);
+		border: 1px solid var(--color-border-strong);
 		border-bottom: 0;
-		border-radius: 14px 14px 0 0;
+		border-radius: var(--radius-plate) var(--radius-plate) 0 0;
 		box-shadow: 0 -8px 32px var(--color-shadow);
 		animation: qt-sheet-in 180ms ease-out;
 	}
@@ -136,8 +112,8 @@
 		justify-content: space-between;
 		margin: 0 -16px 8px;
 		padding: 10px 8px 8px 16px;
-		background: var(--panel-bg);
-		border-bottom: 1px solid var(--panel-border);
+		background: var(--color-surface);
+		border-bottom: 1px solid var(--color-border-strong);
 	}
 
 	.instruments-header::before {
@@ -153,9 +129,8 @@
 	}
 
 	.instruments-title {
-		font-size: 14px;
-		font-weight: 600;
-	}
+		font-size: 15px;
+		}
 
 	.options-backdrop {
 		display: block;

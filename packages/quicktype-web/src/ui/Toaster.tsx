@@ -2,6 +2,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { lowercase } from "../lowercase";
 import { Icon, type IconName } from "./icons";
 import { Intent } from "./intent";
 
@@ -61,7 +62,11 @@ function ToastViewport() {
 					className={`qt-toast qt-toast-${toast.intent ?? Intent.NONE} ${toast.className ?? ""}`}
 				>
 					<Icon icon={toast.icon} />
-					<div className="qt-toast-message">{toast.message}</div>
+					<div className="qt-toast-message">
+						{typeof toast.message === "string"
+							? lowercase(toast.message)
+							: toast.message}
+					</div>
 				</div>
 			))}
 		</div>

@@ -1,31 +1,30 @@
 .split-handle {
 	position: relative;
 	z-index: 2;
-	flex: 0 0 1px;
-	width: 1px;
+	flex: 0 0 var(--seam);
+	width: var(--seam);
 	height: 100%;
-	background: var(--color-border);
 	cursor: col-resize;
 	touch-action: none;
 	outline: none;
 }
 
-/* Wider invisible hit area so the 1px line is easy to grab */
+/* Wider invisible hit area so the seam is easy to grab */
 .split-handle::before {
 	content: "";
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	left: -5px;
-	right: -5px;
+	left: -3px;
+	right: -3px;
 }
 
 .split-handle-bar {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	left: -1px;
-	width: 3px;
+	left: calc(50% - 1px);
+	width: 2px;
 	background: transparent;
 	transition: background-color 120ms ease 160ms;
 	pointer-events: none;
@@ -34,7 +33,7 @@
 .split-handle:hover .split-handle-bar,
 .split-handle.dragging .split-handle-bar,
 .split-handle:focus-visible .split-handle-bar {
-	background: var(--color-accent);
+	background: var(--color-fg);
 	transition-delay: 0ms;
 }
 

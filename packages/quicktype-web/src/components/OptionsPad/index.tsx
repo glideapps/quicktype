@@ -26,6 +26,7 @@ import {
 	textForOption,
 	type OptionText,
 } from "../../optionText";
+import { lowercase } from "../../lowercase";
 import { defined } from "../../util";
 import type { RootState, OptionsPadState, LanguageOptions } from "../../types";
 import {
@@ -44,7 +45,7 @@ interface OptionsPadProps {
 
 /// Shows the parts of the text in `backticks` as code.
 const TextWithCode = ({ text }: { text: string }) =>
-	text
+	lowercase(text)
 		.split("`")
 		.map((part, i) =>
 			i % 2 === 1 ? <code key={`${i}-${part}`}>{part}</code> : part,
@@ -155,7 +156,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 				// Leave numbers untouched (e.g. "4.1" for Swift version)
 				return option;
 			}
-			return _.startCase(option);
+			return _.lowerCase(option);
 		}
 
 		// Enum options
@@ -171,7 +172,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 						onValueChange={(value) => this.setOption(def, value)}
 						options={Object.keys(def.values ?? {}).map((key) => ({
 							value: key,
-							label: text.values?.[key] ?? enumOptionToLabel(key),
+							label: lowercase(text.values?.[key] ?? enumOptionToLabel(key)),
 						}))}
 					/>
 				</Field>
@@ -277,10 +278,10 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 		return (
 			<div>
 				{isSchema ? null : (
-					<OptionGroup title="Reading JSON">{inferenceOptions}</OptionGroup>
+					<OptionGroup title="reading JSON">{inferenceOptions}</OptionGroup>
 				)}
 				{options.length === 0 ? null : (
-					<OptionGroup title={`More ${this.targetLanguage.displayName} options`}>
+					<OptionGroup title={`more ${this.targetLanguage.displayName} options`}>
 						{options.map(this.componentForOption)}
 					</OptionGroup>
 				)}
@@ -307,7 +308,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 			<div className={classNames("instruments", this.props.className)}>
 				{/* Only shown on narrow screens, where the panel is a bottom sheet */}
 				<div className="instruments-header">
-					<span className="instruments-title">Options</span>
+					<span className="instruments-title">options</span>
 					<Button
 						minimal={true}
 						icon="close"
@@ -319,9 +320,9 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 				</div>
 				<Tabs defaultValue="language">
 					<TabList>
-						<Tab value="language">Language</Tab>
+						<Tab value="language">language</Tab>
 						{isSchema && options.secondary.length === 0 ? null : (
-							<Tab value="other">Other</Tab>
+							<Tab value="other">other</Tab>
 						)}
 					</TabList>
 					<TabPanel value="language">

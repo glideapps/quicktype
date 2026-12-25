@@ -5,8 +5,8 @@ import "../styles/PaneSwitch.css";
 type Pane = "input" | "output";
 
 const PANES: { value: Pane; label: string }[] = [
-	{ value: "input", label: "Input" },
-	{ value: "output", label: "Output" },
+	{ value: "input", label: "input" },
+	{ value: "output", label: "output" },
 ];
 
 /// Segmented control that picks which pane is visible in the single-pane

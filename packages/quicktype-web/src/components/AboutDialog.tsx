@@ -49,7 +49,7 @@ function Version() {
 					className="about-release"
 					href={`${REPO_URL}/releases/tag/v${version}`}
 				>
-					Version {version}
+					version {version}
 				</Link>
 			) : null}
 			<div className="about-build">
@@ -90,8 +90,8 @@ export default function AboutDialog({
 		>
 			<Version />
 			<p className="about-intro">
-				Generate types and converters from JSON, JSON Schema, and TypeScript.
-				Free and open source.
+				generate types and converters from JSON, JSON Schema, and TypeScript.
+				free and open source.
 			</p>
 			<ul className="about-creators" aria-label="Created by">
 				{CREATORS.map(({ name, avatar, url }) => (
@@ -99,16 +99,16 @@ export default function AboutDialog({
 						<Link className="about-creator" href={url}>
 							<img src={avatar} alt="" width={48} height={48} />
 							<span className="about-creator-name">{name}</span>
-							<span className="about-creator-role">Co-founder, Glide</span>
+							<span className="about-creator-role">co-founder, Glide</span>
 						</Link>
 					</li>
 				))}
 			</ul>
 			<footer className="about-footer">
-				<Link href={`${REPO_URL}/releases`}>Release notes</Link>
-				<Link href={`${REPO_URL}/issues/new`}>Report an issue</Link>
-				<Link href="/privacy/">Privacy</Link>
-				<Link href="/terms/">Terms</Link>
+				<Link href={`${REPO_URL}/releases`}>release notes</Link>
+				<Link href={`${REPO_URL}/issues/new`}>report an issue</Link>
+				<Link href="/privacy/">privacy</Link>
+				<Link href="/terms/">terms</Link>
 			</footer>
 		</Dialog>
 	);

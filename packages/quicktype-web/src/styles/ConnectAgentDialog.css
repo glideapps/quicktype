@@ -10,10 +10,10 @@
 .connect-agent code {
 	padding: 1px 5px;
 	border-radius: var(--radius-sm);
-	background: var(--color-surface);
+	background: var(--color-input-bg);
 	border: 1px solid var(--color-border);
 	font-family: var(--font-mono);
-	font-size: 12px;
+	font-size: 13px;
 }
 
 .qt-steps {
@@ -43,7 +43,6 @@
 	border-radius: 50%;
 	color: var(--color-muted);
 	font-size: 11px;
-	font-weight: 600;
 	line-height: 1;
 }
 
@@ -66,14 +65,14 @@
 .qt-snippet-label {
 	margin-bottom: 4px;
 	color: var(--color-muted);
-	font-size: 12px;
+	font-size: 13px;
 }
 
 .qt-snippet-box {
 	position: relative;
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius);
-	background: var(--color-surface);
+	background: var(--color-input-bg);
 }
 
 .qt-snippet-code {
@@ -81,7 +80,7 @@
 	padding: 10px 48px 10px 12px;
 	overflow: auto;
 	font-family: var(--font-mono);
-	font-size: 12px;
+	font-size: 13px;
 	line-height: 1.5;
 	white-space: pre;
 	tab-size: 2;
@@ -103,16 +102,11 @@
 	height: 28px;
 	padding: 0;
 	color: var(--color-fg-secondary);
-	background: var(--color-surface);
+	background: var(--color-input-bg);
 }
 
 .qt-snippet-box .qt-snippet-copy svg {
 	flex: 0 0 auto;
-}
-
-.qt-snippet-box .qt-snippet-copy:hover {
-	color: var(--color-fg);
-	background: var(--color-hover);
 }
 
 .connect-agent-footer {
@@ -123,16 +117,14 @@
 	padding-top: 14px;
 	border-top: 1px solid var(--color-border);
 	color: var(--color-muted);
-	font-size: 12px;
+	font-size: 13px;
 }
 
 .connect-agent-footer a {
-	color: var(--color-fg-secondary);
+	color: var(--color-link);
 	text-decoration: none;
-	border-bottom: 1px solid var(--color-border-strong);
 }
 
 .connect-agent-footer a:hover {
-	color: var(--color-fg);
-	border-bottom-color: var(--color-fg);
+	opacity: 0.7;
 }

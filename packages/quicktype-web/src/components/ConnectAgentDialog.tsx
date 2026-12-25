@@ -104,12 +104,12 @@ export default function ConnectAgentDialog({
 		<Dialog
 			open={open}
 			onClose={onClose}
-			title="Connect your agent to quicktype"
+			title="connect your agent to quicktype"
 			className="connect-agent"
 		>
 			<p className="connect-agent-intro">
 				quicktype lets agents understand data the way humans do: by its shape,
-				or type. Hand it any amount of JSON and it returns the types, so your
+				or type. hand it any amount of JSON and it returns the types, so your
 				agent sees the structure without spending context on the data itself.
 			</p>
 
@@ -117,14 +117,14 @@ export default function ConnectAgentDialog({
 				<TabList>
 					<Tab value="cursor">Cursor</Tab>
 					<Tab value="claude-code">Claude Code</Tab>
-					<Tab value="other">Other clients</Tab>
+					<Tab value="other">other clients</Tab>
 				</TabList>
 
 				<TabPanel value="cursor">
 					<ol className="qt-steps">
 						<Step n={1}>
 							<div className="connect-agent-row">
-								<span>Install with one click, then approve in Cursor.</span>
+								<span>install with one click, then approve in Cursor.</span>
 								<Button
 									className="qt-btn-primary"
 									icon="external-link"
@@ -133,12 +133,12 @@ export default function ConnectAgentDialog({
 										window.open(CURSOR_INSTALL_URL, "_blank");
 									}}
 								>
-									Add to Cursor
+									add to Cursor
 								</Button>
 							</div>
 						</Step>
 						<Step n={2}>
-							Or add it by hand to <code>.cursor/mcp.json</code> in your
+							or add it by hand to <code>.cursor/mcp.json</code> in your
 							project, or <code>~/.cursor/mcp.json</code> for every project.
 							<Snippet code={CURSOR_CONFIG} what="Cursor config" />
 						</Step>
@@ -148,11 +148,11 @@ export default function ConnectAgentDialog({
 				<TabPanel value="claude-code">
 					<ol className="qt-steps">
 						<Step n={1}>
-							Run this once in your terminal.
+							run this once in your terminal.
 							<Snippet code={CLAUDE_CODE_COMMAND} what="command" wrap={true} />
 						</Step>
 						<Step n={2}>
-							Start a new Claude Code session and run <code>/mcp</code> to
+							start a new Claude Code session and run <code>/mcp</code> to
 							confirm <code>quicktype</code> is connected.
 						</Step>
 					</ol>
@@ -161,8 +161,8 @@ export default function ConnectAgentDialog({
 				<TabPanel value="other">
 					<ol className="qt-steps">
 						<Step n={1}>
-							Add a remote MCP server (streamable HTTP transport) with this
-							URL. No authentication is required.
+							add a remote MCP server (streamable HTTP transport) with this
+							URL. no authentication is required.
 							<Snippet code={MCP_SERVER_URL} what="server URL" wrap={true} />
 						</Step>
 					</ol>
@@ -172,7 +172,7 @@ export default function ConnectAgentDialog({
 			<footer className="connect-agent-footer">
 				<Icon icon="cloud" size={14} />
 				<span>
-					Hosted at{" "}
+					hosted at{" "}
 					<a
 						href={MCP_SITE_URL}
 						target="_blank"

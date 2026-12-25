@@ -4,7 +4,7 @@
 
 :focus-visible {
 	outline: 2px solid var(--color-focus);
-	outline-offset: 1px;
+	outline-offset: 2px;
 }
 
 /* Buttons */
@@ -14,7 +14,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	height: 28px;
+	height: 32px;
 	margin: 0;
 	padding: 0 10px;
 	border: 1px solid var(--color-border);
@@ -22,23 +22,21 @@
 	background: var(--color-input-bg);
 	color: var(--color-fg);
 	font: inherit;
-	font-size: 14px;
+	font-size: 15px;
 	line-height: 1;
 	white-space: nowrap;
 	cursor: pointer;
 	transition:
-		background-color 80ms ease,
-		border-color 80ms ease,
-		color 80ms ease;
+		opacity 80ms ease,
+		background-color 80ms ease;
 }
 
 .qt-btn:hover {
-	background: var(--color-hover);
-	border-color: var(--color-border-strong);
+	opacity: 0.7;
 }
 
 .qt-btn:active {
-	background: var(--color-active);
+	opacity: 0.5;
 }
 
 .qt-btn:disabled {
@@ -49,13 +47,6 @@
 .qt-btn-minimal {
 	border-color: transparent;
 	background: transparent;
-	color: var(--color-fg-secondary);
-}
-
-.qt-btn-minimal:hover {
-	border-color: transparent;
-	background: var(--color-hover);
-	color: var(--color-fg);
 }
 
 .qt-btn-fill {
@@ -66,17 +57,6 @@
 	background: var(--color-primary-bg);
 	border-color: var(--color-primary-bg);
 	color: var(--color-primary-fg);
-	font-weight: 500;
-}
-
-.qt-btn-primary:hover {
-	background: var(--color-primary-hover);
-	border-color: var(--color-primary-hover);
-	color: var(--color-primary-fg);
-}
-
-.qt-btn-primary:active {
-	background: var(--color-primary-hover);
 }
 
 /* Labels & inputs */
@@ -84,25 +64,23 @@
 .qt-label {
 	display: block;
 	margin-bottom: 12px;
-	color: var(--color-muted);
-	font-size: 13px;
-	font-weight: 500;
+	color: var(--color-fg);
+	font-size: 15px;
 }
 
 .qt-input {
 	display: block;
 	width: 100%;
-	height: 28px;
+	height: 36px;
 	box-sizing: border-box;
-	margin-top: 4px;
-	padding: 0 8px;
+	margin-top: 6px;
+	padding: 0 10px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius);
 	background: var(--color-input-bg);
 	color: var(--color-fg);
 	font: inherit;
-	font-size: 14px;
-	font-weight: 400;
+	font-size: 15px;
 	transition: border-color 80ms ease;
 }
 
@@ -116,7 +94,7 @@
 
 .qt-input:focus {
 	outline: none;
-	border-color: var(--color-accent);
+	border-color: var(--color-focus);
 }
 
 .qt-input:disabled {
@@ -131,16 +109,15 @@
 	justify-content: space-between;
 	gap: 8px;
 	width: 100%;
-	height: 28px;
-	margin-top: 4px;
-	padding: 0 6px 0 8px;
+	height: 36px;
+	margin-top: 6px;
+	padding: 0 8px 0 10px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius);
 	background: var(--color-input-bg);
 	color: var(--color-fg);
 	font: inherit;
-	font-size: 14px;
-	font-weight: 400;
+	font-size: 15px;
 	cursor: pointer;
 	transition:
 		background-color 80ms ease,
@@ -168,7 +145,6 @@
 	gap: 4px;
 	border-color: transparent;
 	background: transparent;
-	font-weight: 500;
 }
 
 .qt-select-trigger.qt-select-ghost:hover,
@@ -206,9 +182,9 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 5px 8px;
+	padding: 7px 10px;
 	border-radius: var(--radius-sm);
-	font-size: 14px;
+	font-size: 15px;
 	cursor: pointer;
 	outline: none;
 }
@@ -218,7 +194,12 @@
 }
 
 .qt-select-item[data-state="checked"] {
-	font-weight: 500;
+	background: var(--color-primary-bg);
+	color: var(--color-primary-fg);
+}
+
+.qt-select-item[data-state="checked"][data-highlighted] {
+	opacity: 0.7;
 }
 
 .qt-select-item-icon {
@@ -246,7 +227,7 @@
 	gap: 10px;
 	margin: 0 0 12px;
 	color: var(--color-fg);
-	font-size: 14px;
+	font-size: 15px;
 	line-height: 20px;
 	cursor: pointer;
 }
@@ -254,9 +235,9 @@
 .qt-checkbox-box {
 	position: relative;
 	flex: 0 0 auto;
-	width: 16px;
-	height: 16px;
-	margin-top: 2px;
+	width: 18px;
+	height: 18px;
+	margin-top: 1px;
 }
 
 .qt-checkbox-input {
@@ -266,7 +247,7 @@
 	width: 100%;
 	height: 100%;
 	margin: 0;
-	border: 1px solid var(--color-muted);
+	border: 1.5px solid var(--color-muted);
 	border-radius: var(--radius-sm);
 	background: var(--color-input-bg);
 	cursor: inherit;
@@ -313,7 +294,7 @@
 .qt-checkbox-help {
 	display: block;
 	color: var(--color-fg-secondary);
-	font-size: 13px;
+	font-size: 15px;
 	line-height: 18px;
 	text-wrap: pretty;
 }
@@ -326,31 +307,29 @@
 
 .qt-tab-list {
 	display: flex;
-	gap: 12px;
-	border-bottom: 1px solid var(--color-border);
+	flex-wrap: wrap;
+	gap: 0 18px;
 }
 
+/* A row of words, where the current one is black */
 .qt-tab {
-	margin: 0 0 -1px;
-	padding: 6px 2px 7px;
+	margin: 0;
+	padding: 6px 0;
 	border: 0;
-	border-bottom: 1px solid transparent;
 	background: transparent;
 	color: var(--color-muted);
 	font: inherit;
-	font-size: 13.5px;
-	font-weight: 500;
+	font-size: 20px;
 	cursor: pointer;
-	transition: color 80ms ease;
+	transition: opacity 80ms ease;
 }
 
 .qt-tab:hover {
-	color: var(--color-fg);
+	opacity: 0.7;
 }
 
 .qt-tab[data-state="active"] {
 	color: var(--color-fg);
-	border-bottom-color: var(--color-fg);
 }
 
 .qt-tab-panel {
@@ -405,10 +384,7 @@
 .qt-menu-heading {
 	padding: 8px 8px 3px;
 	color: var(--color-muted);
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.02em;
-	text-transform: uppercase;
+	font-size: 15px;
 }
 
 .qt-menu-item {
@@ -417,13 +393,13 @@
 	gap: 8px;
 	width: 100%;
 	margin: 0;
-	padding: 5px 8px;
+	padding: 7px 10px;
 	border: 0;
 	border-radius: var(--radius-sm);
 	background: transparent;
 	color: var(--color-fg);
 	font: inherit;
-	font-size: 14px;
+	font-size: 15px;
 	text-align: left;
 	cursor: pointer;
 }
@@ -440,7 +416,7 @@
 
 .qt-tree {
 	color: var(--color-fg);
-	font-size: 14px;
+	font-size: 15px;
 }
 
 .qt-tree-node {
@@ -489,7 +465,7 @@
 	overflow: hidden;
 	height: 3px;
 	margin-top: 8px;
-	border-radius: 2px;
+	border-radius: 0;
 	background: var(--color-border);
 }
 
@@ -497,7 +473,7 @@
 	width: 40%;
 	height: 100%;
 	border-radius: inherit;
-	background: var(--color-accent);
+	background: var(--color-signal);
 	animation: qt-progress-slide 1.2s ease-in-out infinite;
 }
 
@@ -518,8 +494,8 @@
 	margin: auto;
 	padding: 0;
 	border: 1px solid var(--color-border);
-	border-radius: 10px;
-	background: var(--color-bg);
+	border-radius: var(--radius-plate);
+	background: var(--color-surface);
 	color: var(--color-fg);
 	box-shadow: 0 16px 48px var(--color-shadow);
 	overflow: hidden;
@@ -568,31 +544,26 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 14px 14px 14px 20px;
-	border-bottom: 1px solid var(--color-border);
+	padding: 18px 14px 0 24px;
 }
 
 .qt-dialog-title {
 	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
+	font-size: 27px;
+	font-weight: var(--weight-thin);
+	letter-spacing: -0.02em;
+	line-height: 30px;
 }
 
 .qt-dialog-close {
-	width: 28px;
+	width: 32px;
 	padding: 0;
-	color: var(--color-fg-secondary);
-}
-
-.qt-dialog-close:hover {
-	color: var(--color-fg);
 }
 
 .qt-dialog-content {
 	overflow: auto;
-	padding: 18px 20px 20px;
-	font-size: 14px;
+	padding: 18px 24px 24px;
+	font-size: 15px;
 	line-height: 1.5;
 }
 
@@ -612,15 +583,22 @@
 .qt-toast {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
-	padding: 9px 12px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	background: var(--color-raised);
-	color: var(--color-fg);
-	font-size: 14px;
-	line-height: 1.4;
+	gap: 10px;
+	padding: 12px 16px;
+	border: 2px solid var(--screen-line);
+	border-radius: var(--radius-plate);
+	background: var(--screen-bg);
+	color: var(--screen-fg);
+	font-size: 15px;
+	line-height: 1.35;
 	box-shadow: 0 4px 16px var(--color-shadow);
+
+	/* The screen's own tones */
+	--color-muted: #a2a3a5;
+	--color-success: #5cc08d;
+	--color-warning: #fab413;
+	--color-danger: #ff7a6e;
+	--color-border: #4d4d4d;
 }
 
 .qt-toast > svg {

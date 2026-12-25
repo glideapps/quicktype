@@ -45,7 +45,7 @@
 	}
 
 	.output-overlay {
-		left: 12px;
+		left: 16px;
 		bottom: calc(16px + env(safe-area-inset-bottom));
 	}
 
@@ -62,7 +62,7 @@
 	.qt-btn,
 	.qt-input,
 	.qt-select-trigger {
-		height: 36px;
+		height: 40px;
 	}
 
 	.qt-select-item,
@@ -89,9 +89,7 @@
 	}
 
 	.output-overlay .qt-btn {
-		height: 40px;
-		padding: 0 16px;
-		font-size: 14px;
+		height: 48px;
 	}
 
 	.split-handle::before {

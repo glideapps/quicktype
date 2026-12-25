@@ -32,7 +32,7 @@ const DownloadButton = ({ sourceType, minimal, onClick }: ActionProps) => (
 		icon="download"
 		onClick={() => onClick(sourceType)}
 	>
-		Download Code
+		download code
 	</Button>
 );
 
@@ -55,7 +55,7 @@ const CopyButton = ({ sourceType, minimal, onClick }: ActionProps) => (
 		icon="copy"
 		onClick={() => onClick(sourceType)}
 	>
-		Copy Code
+		copy code
 	</Button>
 );
 

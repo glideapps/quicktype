@@ -7,33 +7,28 @@
 		display: flex;
 		flex: 0 0 auto;
 		justify-content: center;
-		padding: 8px 12px;
+		padding: 0 10px 10px;
 		background: var(--color-surface);
-		border-bottom: 1px solid var(--color-border);
 	}
 
 	.pane-switch-control {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		width: 100%;
-		max-width: 360px;
-		padding: 3px;
 		border: 1px solid var(--color-border);
-		border-radius: 8px;
-		background: var(--color-bg);
+		background: var(--color-raised);
 	}
 
 	.pane-switch-option {
-		height: 32px;
+		height: 38px;
 		margin: 0;
 		padding: 0 12px;
 		border: 0;
-		border-radius: 6px;
+		border-radius: 0;
 		background: transparent;
 		color: var(--color-muted);
 		font: inherit;
-		font-size: 14px;
-		font-weight: 500;
+		font-size: 16px;
 		cursor: pointer;
 		transition:
 			background-color 120ms ease,
@@ -41,7 +36,7 @@
 	}
 
 	.pane-switch-option.active {
-		background: var(--color-active);
-		color: var(--color-fg);
+		background: var(--color-primary-bg);
+		color: var(--color-primary-fg);
 	}
 }

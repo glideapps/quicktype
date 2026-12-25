@@ -12,8 +12,9 @@ body {
 	margin: 0;
 	padding: 0;
 	font-family: var(--font-sans);
-	font-size: 14px;
-	line-height: 1.4;
+	font-size: 15px;
+	font-weight: var(--weight-light);
+	line-height: 1.35;
 	-webkit-font-smoothing: antialiased;
 	text-rendering: optimizeLegibility;
 	-moz-osx-font-smoothing: grayscale;
@@ -39,7 +40,6 @@ body {
 
 *::-webkit-scrollbar-thumb {
 	background: var(--color-border-strong);
-	border-radius: 999px;
 }
 
 *::-webkit-scrollbar-corner {
@@ -78,19 +78,19 @@ body {
 
 /* Match the JSON input colors to the generated-code palette */
 #source.ace_editor .ace_variable {
-	color: var(--hljs-attr);
+	color: var(--code-name);
 }
 
 #source.ace_editor .ace_string {
-	color: var(--hljs-string);
+	color: var(--code-value);
 }
 
 #source.ace_editor .ace_constant.ace_numeric {
-	color: var(--hljs-built-in);
+	color: var(--code-value);
 }
 
 #source.ace_editor .ace_constant.ace_language {
-	color: var(--hljs-keyword);
+	color: var(--code-keyword);
 }
 
 #source.ace_editor .ace_paren,
