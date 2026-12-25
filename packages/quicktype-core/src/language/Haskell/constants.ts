@@ -62,4 +62,6 @@ export const forbiddenNames = [
     "Result",
     "Series",
     "Error",
+    "Zero",
+    "One",
 ] as const;

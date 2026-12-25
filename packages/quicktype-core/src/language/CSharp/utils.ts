@@ -21,6 +21,7 @@ import {
     type PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -40,6 +41,8 @@ export function needTransformerForType(
     t: Type,
 ): "automatic" | "manual" | "nullable" | "none" {
     if (t instanceof UnionType) {
+        // The renderers make converters for these.
+        if (discriminatedUnionForType(t) !== undefined) return "none";
         const maybeNullable = nullableFromUnion(t);
         if (maybeNullable === null) return "automatic";
         if (needTransformerForType(maybeNullable) === "manual")

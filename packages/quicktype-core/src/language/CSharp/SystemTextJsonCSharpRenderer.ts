@@ -38,6 +38,7 @@ import {
     EnumType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -54,6 +55,9 @@ import {
 
 export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
     private readonly _enumExtensionsNames = new Map<Name, Name>();
+
+    /** The names of the converters for discriminated unions. */
+    private readonly _unionConverterNames = new Map<UnionType, Name>();
 
     private readonly _needHelpers: boolean;
 
@@ -159,6 +163,17 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
         t: Type,
         name: Name,
     ): DependencyName[] {
+        if (t instanceof UnionType) {
+            if (discriminatedUnionForType(t) === undefined) return [];
+            const converterName = new DependencyName(
+                namingFunction,
+                name.order + 30,
+                (lookup) => `${lookup(name)}_converter`,
+            );
+            this._unionConverterNames.set(t, converterName);
+            return [converterName];
+        }
+
         if (!(t instanceof EnumType)) return [];
 
         const extensionsName = new DependencyName(
@@ -529,6 +544,10 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                     this.emitLine("Converters =");
                     this.emitLine("{");
                     this.indent(() => {
+                        for (const converter of this._unionConverterNames.values()) {
+                            this.emitLine(this.converterObject(converter), ",");
+                        }
+
                         for (const [t, converter] of this
                             .typesWithNamedTransformations) {
                             if (
@@ -1327,6 +1346,94 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
         );
     }
 
+    private emitDiscriminatedUnionConverter(
+        converterName: Name,
+        u: UnionType,
+    ): void {
+        const { property, values } = defined(discriminatedUnionForType(u));
+        const unionName = this.nameForNamedType(u);
+        this.emitType(
+            undefined,
+            AccessModifier.Internal,
+            "class",
+            converterName,
+            ["JsonConverter<", unionName, ">"],
+            () => {
+                this.emitCanConvert(["t == typeof(", unionName, ")"]);
+                this.ensureBlankLine();
+                this.emitReadJson(() => {
+                    this.emitLine(
+                        "var value = JsonElement.ParseValue(ref reader);",
+                    );
+                    this.emitLine(
+                        'switch (value.GetProperty("',
+                        utf16StringEscape(property),
+                        '").GetString())',
+                    );
+                    this.emitBlock(() => {
+                        values.forEach((value, o) => {
+                            this.emitLine(
+                                'case "',
+                                utf16StringEscape(value),
+                                '":',
+                            );
+                            this.indent(() => {
+                                this.emitLine(
+                                    "return new ",
+                                    unionName,
+                                    " { ",
+                                    this.nameForUnionMember(u, o),
+                                    " = JsonSerializer.Deserialize<",
+                                    this.csType(o),
+                                    ">(value.GetRawText(), options) };",
+                                );
+                            });
+                        });
+                    });
+                    this.emitThrow("JsonException", [
+                        '"Cannot unmarshal type ',
+                        unionName,
+                        '"',
+                    ]);
+                }, unionName);
+                this.ensureBlankLine();
+                this.emitWriteJson(
+                    "value",
+                    () => {
+                        values.forEach((_, o) => {
+                            const member = [
+                                "value.",
+                                this.nameForUnionMember(u, o),
+                            ];
+                            this.emitLine("if (", member, " != null)");
+                            this.emitBlock(() => {
+                                this.emitLine(
+                                    this.serializeValueCode(member),
+                                    ";",
+                                );
+                                this.emitLine("return;");
+                            });
+                        });
+                        this.emitThrow("NotSupportedException", [
+                            '"Cannot marshal type ',
+                            unionName,
+                            '"',
+                        ]);
+                    },
+                    unionName,
+                );
+                this.ensureBlankLine();
+                this.emitLine(
+                    "public static readonly ",
+                    converterName,
+                    " Singleton = new ",
+                    converterName,
+                    "();",
+                );
+            },
+        );
+    }
+
     protected emitRequiredHelpers(): void {
         if (this._needHelpers) {
             this.forEachTopLevel("leading-and-interposing", (t, n) =>
@@ -1342,6 +1449,10 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
             this.forEachTransformation("leading-and-interposing", (n, t) =>
                 this.emitTransformation(n, t),
             );
+            for (const [u, name] of this._unionConverterNames) {
+                this.ensureBlankLine();
+                this.emitDiscriminatedUnionConverter(name, u);
+            }
             if (this._options.dateTimeOnlyConverters) {
                 this.emitDateTimeOnlyConverters();
             }

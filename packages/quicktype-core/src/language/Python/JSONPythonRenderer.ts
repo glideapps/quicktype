@@ -28,7 +28,12 @@ import {
     UnionMemberMatchTransformer,
     transformationForType,
 } from "../../Transformers.js";
-import type { ClassType, Type, UnionType } from "../../Type/index.js";
+import {
+    type ClassType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
+} from "../../Type/index.js";
 import { matchType } from "../../Type/TypeUtils.js";
 
 import { PythonRenderer } from "./PythonRenderer.js";
@@ -46,6 +51,7 @@ export type ConverterFunction =
     | "to-class"
     | "dict"
     | "union"
+    | "tagged-union"
     | "from-date"
     | "from-time"
     | "from-datetime"
@@ -480,6 +486,12 @@ export class JSONPythonRenderer extends PythonRenderer {
     assert False`);
     }
 
+    protected emitTaggedUnionConverter(): void {
+        this.emitMultiline(`def from_tagged_union(tag, fs, x):
+    assert isinstance(x, dict)
+    return fs[x[tag]](x)`);
+    }
+
     protected emitFromDateConverter(): void {
         this.emitBlock(
             [
@@ -641,6 +653,11 @@ export class JSONPythonRenderer extends PythonRenderer {
 
             case "union": {
                 this.emitUnionConverter();
+                return;
+            }
+
+            case "tagged-union": {
+                this.emitTaggedUnionConverter();
                 return;
             }
 
@@ -950,6 +967,30 @@ export class JSONPythonRenderer extends PythonRenderer {
                     value: undefined,
                 }),
             (unionType) => {
+                const discriminated = discriminatedUnionForType(unionType);
+                if (discriminated !== undefined) {
+                    const { property, values } = discriminated;
+                    const entries: Sourcelike[] = Array.from(
+                        values,
+                        ([c, tag]) => [
+                            this.string(tag),
+                            ": ",
+                            this.nameForNamedType(c),
+                            ".from_dict",
+                        ],
+                    );
+                    return compose(value, (v) => [
+                        this.conv("tagged-union"),
+                        "(",
+                        this.string(property),
+                        ", {",
+                        arrayIntercalate(", ", entries),
+                        "}, ",
+                        v,
+                        ")",
+                    ]);
+                }
+
                 // FIXME: handle via transformers
                 const deserializers = this.unionMembers(unionType).map(
                     (m) => makeLambda(this.deserializer(identity, m)).source,

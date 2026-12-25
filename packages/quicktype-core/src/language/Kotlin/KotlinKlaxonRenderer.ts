@@ -19,6 +19,7 @@ import {
     type PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -617,6 +618,7 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
         });
         this.emitLine("})");
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlock("companion object", () => {
             if (isTopLevel) {
                 this.emitLine(
@@ -626,6 +628,24 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
                 );
                 this.ensureBlankLine();
             }
+            if (discriminated !== undefined) {
+                const { property, values } = discriminated;
+                this.emitBlock(
+                    [
+                        "public fun fromJson(jv: JsonValue): ",
+                        unionName,
+                        ` = when (jv.obj?.get("${stringEscape(property)}"))`,
+                    ],
+                    () => {
+                        this.emitDiscriminatedUnionCases(u, values, (o) => [
+                            this.unionMemberFromJsonValue(o, "jv"),
+                            "!!",
+                        ]);
+                    },
+                );
+                return;
+            }
+
             this.emitLine(
                 "public fun fromJson(jv: JsonValue): ",
                 unionName,

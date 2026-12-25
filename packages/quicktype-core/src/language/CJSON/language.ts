@@ -192,6 +192,10 @@ export class CJSONTargetLanguage extends TargetLanguage<
      * @param untypedOptionValues
      * @return cJSON renderer
      */
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "cjson">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

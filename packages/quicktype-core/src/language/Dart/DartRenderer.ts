@@ -25,6 +25,7 @@ import {
     EnumType,
     type Type,
     type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     directlyReachableSingleNamedType,
@@ -308,7 +309,9 @@ export class DartRenderer extends ConvenienceRenderer {
             (unionType) => {
                 const maybeNullable = nullableFromUnion(unionType);
                 if (maybeNullable === null) {
-                    return "dynamic";
+                    return discriminatedUnionForType(unionType) === undefined
+                        ? "dynamic"
+                        : withNullable(this.nameForNamedType(unionType));
                 }
 
                 return withNullable(this.dartType(maybeNullable, withIssues));
@@ -384,7 +387,7 @@ export class DartRenderer extends ConvenienceRenderer {
 
     protected mapClass(
         isNullable: boolean,
-        classType: ClassType,
+        classType: ClassType | UnionType,
         dynamic: Sourcelike,
     ): Sourcelike {
         if (isNullable && !this._options.requiredProperties) {
@@ -518,7 +521,9 @@ export class DartRenderer extends ConvenienceRenderer {
             (unionType) => {
                 const maybeNullable = nullableFromUnion(unionType);
                 if (maybeNullable === null) {
-                    return dynamic;
+                    return discriminatedUnionForType(unionType) === undefined
+                        ? dynamic
+                        : this.mapClass(isNullable, unionType, dynamic);
                 }
 
                 return this.fromDynamicExpression(
@@ -570,6 +575,11 @@ export class DartRenderer extends ConvenienceRenderer {
         t: Type,
         ...dynamic: Sourcelike[]
     ): Sourcelike {
+        const callToJson = (named: Type): Sourcelike =>
+            (named.isNullable || isNullable) &&
+            !this._options.requiredProperties
+                ? [dynamic, "?.", this.toJson, "()"]
+                : [dynamic, ".", this.toJson, "()"];
         return matchType<Sourcelike>(
             t,
             (_anyType) => dynamic,
@@ -589,16 +599,7 @@ export class DartRenderer extends ConvenienceRenderer {
                         "x",
                     ),
                 ),
-            (_classType) => {
-                if (
-                    (_classType.isNullable || isNullable) &&
-                    !this._options.requiredProperties
-                ) {
-                    return [dynamic, "?.", this.toJson, "()"];
-                }
-
-                return [dynamic, ".", this.toJson, "()"];
-            },
+            callToJson,
             (mapType) =>
                 this.mapMap(
                     mapType.isNullable || isNullable,
@@ -621,7 +622,9 @@ export class DartRenderer extends ConvenienceRenderer {
             (unionType) => {
                 const maybeNullable = nullableFromUnion(unionType);
                 if (maybeNullable === null) {
-                    return dynamic;
+                    return discriminatedUnionForType(unionType) === undefined
+                        ? dynamic
+                        : callToJson(unionType);
                 }
 
                 return this.toDynamicExpression(
@@ -827,6 +830,73 @@ export class DartRenderer extends ConvenienceRenderer {
         this.emitLine("};");
     }
 
+    /** The discriminated unions that the class is a member of. */
+    private implementsClause(c: ClassType): Sourcelike {
+        const unions = Array.from(this.namedUnions).filter((u) =>
+            discriminatedUnionForType(u)?.values.has(c),
+        );
+        return unions.map((u, i) => [
+            i === 0 ? " implements " : ", ",
+            this.nameForNamedType(u),
+        ]);
+    }
+
+    protected emitDiscriminatedUnionDefinition(
+        u: UnionType,
+        unionName: Name,
+    ): void {
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated === undefined) return;
+
+        this.ensureBlankLine();
+        this.emitDescription(this.descriptionForType(u));
+        this.emitBlock(["sealed class ", unionName], () => {
+            if (this._options.justTypes) return;
+
+            // The code that packages generate always calls these methods.
+            const usesPackage =
+                this._options.useFreezed || this._options.useJsonAnnotation;
+            const fromJson = usesPackage ? "fromJson" : this.fromJson;
+            const toJson = usesPackage ? "toJson" : this.toJson;
+            if (this._options.codersInClass && !usesPackage) {
+                this._emitStringJsonEncoderDecoder(unionName);
+                this.ensureBlankLine();
+            }
+
+            const property = stringEscape(discriminated.property);
+            this.emitLine(
+                "factory ",
+                unionName,
+                ".",
+                fromJson,
+                '(Map<String, dynamic> json) => switch (json["',
+                property,
+                '"]) {',
+            );
+            this.indent(() => {
+                discriminated.values.forEach((value, o) => {
+                    this.emitLine(
+                        '"',
+                        stringEscape(value),
+                        '" => ',
+                        this.nameForNamedType(o),
+                        ".",
+                        fromJson,
+                        "(json),",
+                    );
+                });
+                this.emitLine(
+                    '_ => throw FormatException("Cannot decode ',
+                    unionName,
+                    '"),',
+                );
+            });
+            this.emitLine("};");
+            this.ensureBlankLine();
+            this.emitLine("Map<String, dynamic> ", toJson, "();");
+        });
+    }
+
     protected emitClassDefinition(c: ClassType, className: Name): void {
         this.emitDescription(this.descriptionForType(c));
         if (this._options.useHive) {
@@ -839,7 +909,7 @@ export class DartRenderer extends ConvenienceRenderer {
             this.emitLine("@JsonSerializable()");
         }
 
-        this.emitBlock(["class ", className], () => {
+        this.emitBlock(["class ", className, this.implementsClause(c)], () => {
             if (c.getProperties().size === 0) {
                 this._emitEmptyConstructor(className);
             } else {
@@ -889,7 +959,13 @@ export class DartRenderer extends ConvenienceRenderer {
 
         this.emitLine("@freezed");
         this.emitBlock(
-            ["abstract class ", className, " with _$", className],
+            [
+                "abstract class ",
+                className,
+                " with _$",
+                className,
+                this.implementsClause(c),
+            ],
             () => {
                 if (c.getProperties().size === 0) {
                     this.emitLine(
@@ -1057,9 +1133,8 @@ export class DartRenderer extends ConvenienceRenderer {
                     ? this.emitFreezedClassDefinition(c, n)
                     : this.emitClassDefinition(c, n),
             (e, n) => this.emitEnumDefinition(e, n),
-            (_e, _n) => {
-                // We don't support this yet.
-            },
+            // We don't support other unions yet.
+            (u, n) => this.emitDiscriminatedUnionDefinition(u, n),
         );
 
         if (this._needEnumValues) {

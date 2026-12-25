@@ -139,6 +139,10 @@ export class PythonTargetLanguage extends TargetLanguage<
         return t.kind === "integer-string" || t.kind === "bool-string";
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "python">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

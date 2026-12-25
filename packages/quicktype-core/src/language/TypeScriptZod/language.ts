@@ -54,6 +54,10 @@ export class TypeScriptZodTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "typescript-zod">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

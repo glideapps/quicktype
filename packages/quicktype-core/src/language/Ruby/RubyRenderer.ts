@@ -22,6 +22,7 @@ import {
     MapType,
     type Type,
     type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -684,6 +685,32 @@ export class RubyRenderer extends ConvenienceRenderer {
                 const memberNames = Array.from(u.getChildren()).map((member) =>
                     this.nameForUnionMember(u, member),
                 );
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated !== undefined) {
+                    const { property, values } = discriminated;
+                    this.emitLine("d = Types::Hash[d]");
+                    this.emitLine('case d["', stringEscape(property), '"]');
+                    values.forEach((value, o) => {
+                        const name = this.nameForUnionMember(u, o);
+                        this.emitLine('when "', stringEscape(value), '"');
+                        this.indent(() => {
+                            this.emitLine(
+                                "return new(",
+                                name,
+                                ": ",
+                                this.fromDynamic(o, "d"),
+                                memberNames
+                                    .filter((n) => n !== name)
+                                    .map((n) => [", ", n, ": nil"]),
+                                ")",
+                            );
+                        });
+                    });
+                    this.emitLine("end");
+                    this.emitLine('raise "Invalid union"');
+                    return;
+                }
+
                 this.forEachUnionMember(
                     u,
                     u.getChildren(),

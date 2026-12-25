@@ -87,8 +87,8 @@ pub enum Payment {
     });
 
     test("languages without support merge the members", async () => {
-        const output = await generate("go", inlineMembers);
-        expect(output).toMatch(/type Payment struct \{/);
-        expect(output).toMatch(/LastFour\s+\*string/);
+        const output = await generate("objective-c", inlineMembers);
+        expect(output).toMatch(/@interface QTPayment/);
+        expect(output).toMatch(/NSString \*lastFour;/);
     });
 });

@@ -3,6 +3,7 @@ import { iterableFirst } from "collection-utils";
 import { discriminatorTypeAttributeKind } from "../attributes/Discriminator.js";
 import { stringTypesTypeAttributeKind } from "../attributes/StringTypes.js";
 import { defined } from "../support/Support.js";
+import { followTargetType } from "../Transformers.js";
 
 import { EnumType, ObjectType, type Type, UnionType } from "./Type.js";
 
@@ -21,6 +22,8 @@ export interface DiscriminatedUnion {
 
 /** The result is `undefined` unless there is only one possible string. */
 function onlyStringValue(t: Type): string | undefined {
+    // If the target language transforms enums, they are strings here.
+    t = followTargetType(t);
     if (t instanceof UnionType && t.members.size === 1) {
         return onlyStringValue(defined(iterableFirst(t.members)));
     }

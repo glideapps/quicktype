@@ -136,6 +136,7 @@ export const CSharpLanguage: Language = {
     skipDiffViaSchema: ["34702.json"],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -195,6 +196,7 @@ export const CSharpLanguageSystemTextJson: Language = {
     skipDiffViaSchema: ["34702.json"],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -257,6 +259,7 @@ export const JavaLanguage: Language = {
     diffViaSchema: false,
     skipDiffViaSchema: [],
     allowMissingNull: false,
+    // No "discriminated-union", because missing properties are not an error.
     features: ["enum", "union", "uuid", "date-time", "integer"],
     output: "src/main/java/io/quicktype/TopLevel.java",
     topLevel: "TopLevel",
@@ -311,6 +314,7 @@ export const PythonLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -464,7 +468,7 @@ export const CrystalLanguage: Language = {
         "127a1.json",
     ],
     allowMissingNull: true,
-    features: ["union", "no-defaults", "integer"],
+    features: ["discriminated-union", "union", "no-defaults", "integer"],
     output: "TopLevel.cr",
     topLevel: "TopLevel",
     skipJSON: [
@@ -542,6 +546,7 @@ export const RubyLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -581,6 +586,7 @@ export const GoLanguage: Language = {
         "e8b04.json",
     ],
     allowMissingNull: false,
+    // No "discriminated-union", because missing properties are not an error.
     features: ["enum", "union", "integer"],
     output: "quicktype.go",
     topLevel: "TopLevel",
@@ -639,6 +645,7 @@ export const CJSONLanguage: Language = {
     ],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "minmax",
         "minmaxInteger",
         "minmaxitems",
@@ -786,6 +793,7 @@ export const CPlusPlusLanguage: Language = {
     ],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "minmax",
         "minmaxInteger",
         "minmaxlength",
@@ -859,6 +867,7 @@ export const ElmLanguage: Language = {
     ],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -923,7 +932,15 @@ export const SwiftLanguage: Language = {
         "fcca3.json",
     ],
     allowMissingNull: true,
-    features: ["enum", "union", "no-defaults", "date-time", "uuid", "integer"],
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "date-time",
+        "uuid",
+        "integer",
+    ],
     output: "quicktype.swift",
     topLevel: "TopLevel",
     skipJSON: [
@@ -1084,6 +1101,7 @@ export const JavaScriptLanguage: Language = {
     skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1124,6 +1142,7 @@ export const JavaScriptPropTypesLanguage: Language = {
     diffViaSchema: false,
     skipDiffViaSchema: [],
     allowMissingNull: false,
+    // No "discriminated-union", because missing properties are not an error.
     features: [
         "enum",
         "union",
@@ -1158,6 +1177,7 @@ export const FlowLanguage: Language = {
     skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1215,7 +1235,15 @@ export const Scala3Language: Language = {
         "af2d1.json",
     ],
     allowMissingNull: true,
-    features: ["enum", "union", "no-defaults", "integer", "date-time", "uuid"],
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "integer",
+        "date-time",
+        "uuid",
+    ],
     output: "TopLevel.scala",
     topLevel: "TopLevel",
     skipJSON: [],
@@ -1253,6 +1281,7 @@ export const Scala3UpickleLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1363,6 +1392,7 @@ export const KotlinLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1452,6 +1482,7 @@ export const KotlinJacksonLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1496,7 +1527,13 @@ export const KotlinXLanguage: Language = {
     allowMissingNull: true,
     // No "union": the kotlinx renderer emits unions as `JsonElement`, which
     // round-trips but accepts any value, so mistyped members aren't rejected.
-    features: ["enum", "no-defaults", "date-time", "integer"],
+    features: [
+        "discriminated-union",
+        "enum",
+        "no-defaults",
+        "date-time",
+        "integer",
+    ],
     output: "TopLevel.kt",
     topLevel: "TopLevel",
     skipJSON: [],
@@ -1549,6 +1586,7 @@ export const DartLanguage: Language = {
     ],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "integer",
         "uuid",
         "no-defaults",
@@ -1608,6 +1646,7 @@ export const PikeLanguage: Language = {
         "0cffa.json",
     ],
     allowMissingNull: true,
+    // No "discriminated-union", because the values of properties are not decoded.
     features: [
         "strict-optional",
         "enum",
@@ -1696,7 +1735,14 @@ export const HaskellLanguage: Language = {
         "e8b04.json",
     ],
     allowMissingNull: false,
-    features: ["enum", "union", "no-defaults", "integer", "strict-optional"],
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "integer",
+        "strict-optional",
+    ],
     output: "QuickType.hs",
     topLevel: "QuickType",
     skipJSON: [],
@@ -1717,6 +1763,7 @@ export const PHPLanguage: Language = {
     skipDiffViaSchema: [],
     allowMissingNull: true,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1756,6 +1803,7 @@ export const TypeScriptZodLanguage: Language = {
     skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1793,6 +1841,7 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     skipDiffViaSchema: [],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "union",
         "no-defaults",
@@ -1856,6 +1905,7 @@ export const ElixirLanguage: Language = {
     ],
     allowMissingNull: false,
     features: [
+        "discriminated-union",
         "enum",
         "no-defaults",
         "strict-optional",

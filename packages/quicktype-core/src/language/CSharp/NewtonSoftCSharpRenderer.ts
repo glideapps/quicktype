@@ -38,6 +38,7 @@ import {
     EnumType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -55,6 +56,9 @@ import {
 
 export class NewtonsoftCSharpRenderer extends CSharpRenderer {
     private readonly _enumExtensionsNames = new Map<Name, Name>();
+
+    /** The names of the converters for discriminated unions. */
+    private readonly _unionConverterNames = new Map<UnionType, Name>();
 
     private readonly _needHelpers: boolean;
 
@@ -148,6 +152,17 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
         t: Type,
         name: Name,
     ): DependencyName[] {
+        if (t instanceof UnionType) {
+            if (discriminatedUnionForType(t) === undefined) return [];
+            const converterName = new DependencyName(
+                namingFunction,
+                name.order + 30,
+                (lookup) => `${lookup(name)}_converter`,
+            );
+            this._unionConverterNames.set(t, converterName);
+            return [converterName];
+        }
+
         if (!(t instanceof EnumType)) return [];
 
         const extensionsName = new DependencyName(
@@ -512,6 +527,10 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                     this.emitLine("Converters =");
                     this.emitLine("{");
                     this.indent(() => {
+                        for (const converter of this._unionConverterNames.values()) {
+                            this.emitLine(this.converterObject(converter), ",");
+                        }
+
                         for (const [t, converter] of this
                             .typesWithNamedTransformations) {
                             if (
@@ -1198,6 +1217,96 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
         );
     }
 
+    private emitDiscriminatedUnionConverter(
+        converterName: Name,
+        u: UnionType,
+    ): void {
+        const { property, values } = defined(discriminatedUnionForType(u));
+        const unionName = this.nameForNamedType(u);
+        this.emitType(
+            undefined,
+            AccessModifier.Internal,
+            "class",
+            converterName,
+            "JsonConverter",
+            () => {
+                this.emitCanConvert([
+                    "t == typeof(",
+                    unionName,
+                    ") || t == typeof(",
+                    unionName,
+                    "?)",
+                ]);
+                this.ensureBlankLine();
+                this.emitReadJson(() => {
+                    this.emitLine(
+                        "if (reader.TokenType == JsonToken.Null && t == typeof(",
+                        unionName,
+                        "?)) return null;",
+                    );
+                    this.emitLine(
+                        "var value = Newtonsoft.Json.Linq.JObject.Load(reader);",
+                    );
+                    this.emitLine(
+                        'switch (value.Value<string>("',
+                        utf16StringEscape(property),
+                        '"))',
+                    );
+                    this.emitBlock(() => {
+                        values.forEach((value, o) => {
+                            this.emitLine(
+                                'case "',
+                                utf16StringEscape(value),
+                                '":',
+                            );
+                            this.indent(() => {
+                                this.emitLine(
+                                    "return new ",
+                                    unionName,
+                                    " { ",
+                                    this.nameForUnionMember(u, o),
+                                    " = value.ToObject<",
+                                    this.csType(o),
+                                    ">(serializer) };",
+                                );
+                            });
+                        });
+                    });
+                    this.emitThrow(['"Cannot unmarshal type ', unionName, '"']);
+                });
+                this.ensureBlankLine();
+                this.emitWriteJson("untypedValue", () => {
+                    this.emitLine("if (untypedValue == null)");
+                    this.emitBlock(() => {
+                        this.emitLine("serializer.Serialize(writer, null);");
+                        this.emitLine("return;");
+                    });
+                    this.emitLine("var value = (", unionName, ")untypedValue;");
+                    values.forEach((_, o) => {
+                        const member = [
+                            "value.",
+                            this.nameForUnionMember(u, o),
+                        ];
+                        this.emitLine("if (", member, " != null)");
+                        this.emitBlock(() => {
+                            this.emitLine(this.serializeValueCode(member), ";");
+                            this.emitLine("return;");
+                        });
+                    });
+                    this.emitThrow(['"Cannot marshal type ', unionName, '"']);
+                });
+                this.ensureBlankLine();
+                this.emitLine(
+                    "public static readonly ",
+                    converterName,
+                    " Singleton = new ",
+                    converterName,
+                    "();",
+                );
+            },
+        );
+    }
+
     protected emitRequiredHelpers(): void {
         if (this._needHelpers) {
             this.forEachTopLevel("leading-and-interposing", (t, n) =>
@@ -1213,6 +1322,10 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
             this.forEachTransformation("leading-and-interposing", (n, t) =>
                 this.emitTransformation(n, t),
             );
+            for (const [u, name] of this._unionConverterNames) {
+                this.ensureBlankLine();
+                this.emitDiscriminatedUnionConverter(name, u);
+            }
         }
     }
 

@@ -18,6 +18,7 @@ import {
     ArrayType,
     type ClassProperty,
     type ClassType,
+    type DiscriminatedUnion,
     type EnumType,
     MapType,
     type ObjectType,
@@ -478,6 +479,23 @@ export class KotlinRenderer extends ConvenienceRenderer {
 
             this.emitUnionDefinitionMethods(u, nonNulls, maybeNull, unionName);
         });
+    }
+
+    /** The cases that make a member of the union from its discriminator. */
+    protected emitDiscriminatedUnionCases(
+        u: UnionType,
+        values: DiscriminatedUnion["values"],
+        decode: (o: ObjectType) => Sourcelike,
+    ): void {
+        const table: Sourcelike[][] = [];
+        values.forEach((value, o) => {
+            table.push([
+                [`"${stringEscape(value)}"`],
+                [" -> ", this.nameForUnionMember(u, o), "(", decode(o), ")"],
+            ]);
+        });
+        table.push([["else"], [" -> throw IllegalArgumentException()"]]);
+        this.emitTable(table);
     }
 
     protected emitUnionDefinitionMethods(

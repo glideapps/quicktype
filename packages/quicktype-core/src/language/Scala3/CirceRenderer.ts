@@ -5,13 +5,15 @@ import {
     nullableFromUnion,
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
-import type {
-    ArrayType,
-    ClassType,
-    EnumType,
-    MapType,
-    Type,
-    UnionType,
+import {
+    type ArrayType,
+    type ClassType,
+    type DiscriminatedUnion,
+    type EnumType,
+    type MapType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 
 import { stringEscape, utf16StringEscape } from "../../support/Strings.js";
@@ -275,6 +277,38 @@ export class CirceRenderer extends Scala3Renderer {
         ]);
     }
 
+    private emitDiscriminatedUnionDecoder(
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            "given Decoder[",
+            unionName,
+            "] = Decoder.instance { cursor =>",
+        );
+        this.indent(() => {
+            this.emitLine(
+                `cursor.get[String]("${stringEscape(property)}").flatMap {`,
+            );
+            this.indent(() => {
+                values.forEach((value, o) => {
+                    this.emitLine(
+                        `case "${stringEscape(value)}" => cursor.as[`,
+                        this.scalaType(o),
+                        "]",
+                    );
+                });
+                this.emitLine(
+                    'case other => scala.Left(DecodingFailure("invalid ',
+                    unionName,
+                    ': " + other, cursor.history))',
+                );
+            });
+            this.emitLine("}");
+        });
+        this.emitLine("}");
+    }
+
     protected emitUnionDefinition(u: UnionType, unionName: Name): void {
         this.emitDescription(this.descriptionForType(u));
 
@@ -319,17 +353,22 @@ export class CirceRenderer extends Scala3Renderer {
                 ]);
             }
 
-            this.emitLine(["given Decoder[", unionName, "] = {"]);
-            this.indent(() => {
-                this.emitLine(["List[Decoder[", unionName, "]]("]);
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated !== undefined) {
+                this.emitDiscriminatedUnionDecoder(unionName, discriminated);
+            } else {
+                this.emitLine(["given Decoder[", unionName, "] = {"]);
                 this.indent(() => {
-                    sourceLikeTypes.forEach((t) => {
-                        this.emitLine(["Decoder[", t[0], "].widen,"]);
+                    this.emitLine(["List[Decoder[", unionName, "]]("]);
+                    this.indent(() => {
+                        sourceLikeTypes.forEach((t) => {
+                            this.emitLine(["Decoder[", t[0], "].widen,"]);
+                        });
                     });
+                    this.emitLine(").reduceLeft(_ or _)");
                 });
-                this.emitLine(").reduceLeft(_ or _)");
-            });
-            this.emitLine(["}"]);
+                this.emitLine(["}"]);
+            }
 
             this.ensureBlankLine();
 

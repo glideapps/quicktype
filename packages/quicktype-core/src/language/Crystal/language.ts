@@ -22,6 +22,10 @@ export class CrystalTargetLanguage extends TargetLanguage<
         return INT64_RANGE;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer(renderContext: RenderContext): CrystalRenderer {
         return new CrystalRenderer(this, renderContext);
     }
