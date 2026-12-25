@@ -1,0 +1,22 @@
+{
+    "contact": {
+        "number": "555"
+    },
+    "backup": null,
+    "assets": [],
+    "tree": {
+        "left": {
+            "leaf": "a"
+        }
+    },
+    "filter": {
+        "suffix": ".ts"
+    },
+    "shape": {
+        "square": {
+            "x": 1,
+            "y": 2,
+            "side": 3
+        }
+    }
+}

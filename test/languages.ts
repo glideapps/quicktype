@@ -41,6 +41,7 @@ export type LanguageFeature =
     | "enum"
     | "union"
     | "discriminated-union"
+    | "untagged-union"
     | "no-defaults"
     | "strict-optional"
     | "date-time"
@@ -91,6 +92,7 @@ export const JSONSchemaLanguage: Language = {
     features: [
         "enum",
         "union",
+        "untagged-union",
         "no-defaults",
         "strict-optional",
         "date-time",
@@ -400,6 +402,7 @@ export const PythonLanguage: Language = {
     allowMissingNull: true,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1197,6 +1200,7 @@ export const TypeScriptLanguage: Language = {
         "enum",
         "union",
         "discriminated-union",
+        "untagged-union",
         "no-defaults",
         "strict-optional",
         "date-time",
@@ -1246,6 +1250,7 @@ export const JavaScriptLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1323,6 +1328,7 @@ export const FlowLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1837,6 +1843,7 @@ export const TypeScriptZodLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1877,6 +1884,7 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",

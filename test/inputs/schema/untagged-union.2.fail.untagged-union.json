@@ -1,0 +1,24 @@
+{
+    "contact": {
+        "number": "555"
+    },
+    "backup": null,
+    "assets": [
+        {
+            "note": "neither"
+        }
+    ],
+    "tree": {
+        "leaf": "a"
+    },
+    "filter": {
+        "suffix": ".ts"
+    },
+    "shape": {
+        "square": {
+            "x": 1,
+            "y": 2,
+            "side": 3
+        }
+    }
+}

@@ -36,6 +36,11 @@ import type {
     MultiFileRenderResult,
     TargetLanguage,
 } from "./TargetLanguage.js";
+import {
+    areObjectsDistinct,
+    discriminatedUnionForMembers,
+} from "./Type/DiscriminatedUnion.js";
+import type { Type } from "./Type/Type.js";
 import { type TypeTrace, combineTraces } from "./TypeTrace.js";
 import { TypeBuilder } from "./Type/TypeBuilder.js";
 import type { StringTypeMapping } from "./Type/TypeBuilderUtils.js";
@@ -313,6 +318,17 @@ class Run implements RunContext {
 
         const debugPrintReconstitution = this.debugPrintReconstitution;
         const { supportsDiscriminatedUnions } = targetLanguage;
+        const { supportsUntaggedUnions, rejectsUnknownProperties } =
+            targetLanguage;
+        const keepsObjectsApart =
+            supportsDiscriminatedUnions || supportsUntaggedUnions
+                ? (members: Iterable<Type>): boolean =>
+                      (supportsDiscriminatedUnions &&
+                          discriminatedUnionForMembers(members) !==
+                              undefined) ||
+                      (supportsUntaggedUnions &&
+                          areObjectsDistinct(members, rejectsUnknownProperties))
+                : undefined;
 
         if (
             typeBuilder.didAddForwardingIntersection ||
@@ -349,7 +365,7 @@ class Run implements RunContext {
                             stringTypeMapping,
                             conflateNumbers,
                             true,
-                            supportsDiscriminatedUnions,
+                            keepsObjectsApart,
                             debugPrintReconstitution,
                         );
                     });
@@ -380,7 +396,7 @@ class Run implements RunContext {
                     stringTypeMapping,
                     conflateNumbers,
                     false,
-                    supportsDiscriminatedUnions,
+                    keepsObjectsApart,
                     debugPrintReconstitution,
                 );
             });
@@ -445,7 +461,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
-                supportsDiscriminatedUnions,
+                keepsObjectsApart,
                 debugPrintReconstitution,
             );
         });
@@ -495,7 +511,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
-                supportsDiscriminatedUnions,
+                keepsObjectsApart,
                 debugPrintReconstitution,
             );
         });

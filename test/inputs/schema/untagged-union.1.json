@@ -1,0 +1,49 @@
+{
+    "contact": {
+        "address": "a@example.com"
+    },
+    "backup": {
+        "number": "555",
+        "extension": 7
+    },
+    "other": {
+        "number": "556"
+    },
+    "assets": [
+        {
+            "id": 1,
+            "note": "first"
+        },
+        {
+            "externalId": "x-1"
+        },
+        {
+            "externalId": "x-2",
+            "note": "third"
+        }
+    ],
+    "tree": {
+        "left": {
+            "leaf": "a"
+        },
+        "right": {
+            "left": {
+                "leaf": "b"
+            },
+            "right": {
+                "leaf": "c"
+            }
+        }
+    },
+    "filter": {
+        "from": 1,
+        "to": 5
+    },
+    "shape": {
+        "circle": {
+            "x": 1,
+            "y": 2,
+            "radius": 3
+        }
+    }
+}

@@ -20,6 +20,7 @@ import {
     type Type,
     UnionType,
     discriminatedUnionForType,
+    isUnionOfObjects,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 import {
@@ -103,10 +104,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
     /** Whether a union is spelled out as `a | b` instead of by name. */
     private inlinesUnion(u: UnionType): boolean {
         if (nullableFromUnion(u) !== null) return true;
-        return (
-            !this._tsFlowOptions.declareUnions &&
-            discriminatedUnionForType(u) === undefined
-        );
+        return !this._tsFlowOptions.declareUnions && !isUnionOfObjects(u);
     }
 
     /** Whether we write the value of an enum instead of declaring a type. */
