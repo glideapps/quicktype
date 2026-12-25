@@ -70,26 +70,13 @@ export function stringEscape(s: string): string {
 // - The UTC offset must be "Z" or a nonzero "±hh:mm": zero offsets
 //   format back as "Z", and java.time rejects offsets beyond ±18:00.
 // - Lowercase "t"/"z" format back in uppercase.
-// - February 29 only exists in leap years; java.time refuses to parse
-//   it in other years (the default recognizer always allows it).
 //
 // Anything rejected here simply stays a plain string. This only affects
 // inference from JSON samples — JSON Schema's "format": "date-time" is
 // mapped regardless.
 const KOTLIN_TIME = /^(\d\d):(\d\d):(\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$/;
 
-function isLeapYear(year: number): boolean {
-    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-}
-
 export class KotlinDateTimeRecognizer extends DefaultDateTimeRecognizer {
-    public isDate(str: string): boolean {
-        if (!super.isDate(str)) return false;
-
-        const [year, month, day] = str.split("-").map(Number);
-        return month !== 2 || day !== 29 || isLeapYear(year);
-    }
-
     public isTime(str: string): boolean {
         const matches = KOTLIN_TIME.exec(str);
         if (matches === null) return false;
