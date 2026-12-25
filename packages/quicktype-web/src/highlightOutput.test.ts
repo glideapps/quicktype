@@ -16,6 +16,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("C#")).toBe("csharp");
 		expect(highlightLanguage("fs")).toBe("fsharp");
 		expect(highlightLanguage("F#")).toBe("fsharp");
+		expect(highlightLanguage("lean")).toBe("lean");
 		expect(highlightLanguage("OCaml")).toBe("ocaml");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("swift")).toBe("swift");
@@ -189,6 +190,15 @@ describe("generated code", () => {
 		expect(html).toContain(
 			'<span class="hljs-title function_">cJSON_ParsePerson</span>',
 		);
+	});
+
+	it("colors the types in Lua annotations, but not other comments", async () => {
+		const html = highlightOutput(await generate("lua"), "lua");
+		expect(html).toContain(
+			'---<span class="hljs-keyword">@field</span> <span class="hljs-attr">home</span> <span class="hljs-title class_">Home</span>',
+		);
+		expect(html).toContain('---| <span class="hljs-string">&quot;cat&quot;</span>');
+		expect(html).toMatch(/<span class="hljs-comment">-- To read and write JSON/);
 	});
 
 	it("does not lose its place at a union in Ruby", () => {

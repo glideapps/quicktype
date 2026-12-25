@@ -88,6 +88,14 @@ type Person =
 `);
     });
 
+    test("Lua: only annotations", async () => {
+        const output = await linesFor("lua", { "just-types": true });
+        expect(output).toBe(`---@class Person
+---@field name string
+---@field age integer
+`);
+    });
+
     test("OCaml: a record, no helpers", async () => {
         const output = await linesFor("ocaml", { "just-types": true });
         expect(output).toBe(`type person = {
@@ -108,6 +116,23 @@ class Person < T::Struct
   const :name, String
   const :age, Integer
 end
+`);
+    });
+
+    test("Lean: plain structures, no conversions or proofs", async () => {
+        const output = await linesFor("lean", { "just-types": true });
+        expect(output).toBe(`import Lean.Data.Json
+
+namespace QuickType
+
+open Lean (Json JsonNumber)
+
+structure Person where
+  name : String
+  age : Int
+  deriving BEq, Repr
+
+end QuickType
 `);
     });
 

@@ -11,6 +11,7 @@ The schema puts comment-closing text in both an object `description` and a prope
 
 - `*/` and `/*` for C-style block comments (the opener matters for Kotlin and Scala 3, whose block comments nest)
 - `{-` and `-}` for Elm/Haskell comments
+- `/-` and `-/` for Lean comments
 - `(*`, `*)` and `{|` for OCaml comments, which nest and contain string literals
 - `"""` on its own line for Python/Elixir docstrings/heredocs
 - `</summary> & <br>` for C# XML doc comments

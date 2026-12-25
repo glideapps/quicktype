@@ -1,10 +1,10 @@
 {
   "type": "object",
-  "description": "Nested block comment openers:\n{-\n/*\n(*\nThis text must remain inside the generated documentation comment.",
+  "description": "Nested block comment openers:\n{-\n/-\n/*\n(*\nThis text must remain inside the generated documentation comment.",
   "properties": {
     "value": {
       "type": "string",
-      "description": "Nested property block comment openers:\n{-\n/*\n(*\nThis text must remain inside the generated property documentation comment."
+      "description": "Nested property block comment openers:\n{-\n/-\n/*\n(*\nThis text must remain inside the generated property documentation comment."
     }
   },
   "required": ["value"],

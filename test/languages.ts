@@ -317,6 +317,30 @@ export const FSharpLanguage: Language = {
     sourceFiles: ["src/language/FSharp/index.ts"],
 };
 
+export const LeanLanguage: Language = {
+    name: "lean",
+    base: "test/fixtures/lean",
+    // Compiling checks the proofs. Unfinished proofs are warnings, which are
+    // errors here, and `CheckProofs.lean` makes sure that nothing was assumed.
+    compileCommand:
+        "lean -DwarningAsError=true -DautoImplicit=false -o TopLevel.olean TopLevel.lean && LEAN_PATH=. lean CheckProofs.lean",
+    runCommand(sample: string) {
+        return `LEAN_PATH=. lean --run main.lean "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: ["keywords.json", "nst-test-suite.json"],
+    allowMissingNull: true,
+    features: ["enum", "union", "no-defaults", "strict-optional", "integer"],
+    output: "TopLevel.lean",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Lean/index.ts"],
+};
+
 export const OCamlLanguage: Language = {
     name: "ocaml",
     base: "test/fixtures/ocaml",
@@ -661,6 +685,44 @@ export const SorbetLanguage: Language = {
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "Quick::Type" }]],
     sourceFiles: ["src/language/Sorbet/index.ts"],
+};
+
+export const LuaLanguage: Language = {
+    name: "lua",
+    base: "test/fixtures/lua",
+    // Checks the annotations, and that `main.lua` uses the code correctly.
+    compileCommand: 'lua-language-server --check="$PWD" --checklevel=Hint',
+    runCommand(sample: string) {
+        return `lua5.4 main.lua "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "keywords.json",
+        "combinations2.json",
+        "nst-test-suite.json",
+        "recursive.json",
+        "combinations3.json",
+        "bug427.json",
+        "bug863.json",
+        "kitchen-sink.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "TopLevel.lua",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Lua/index.ts"],
 };
 
 export const GoLanguage: Language = {

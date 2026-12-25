@@ -1,5 +1,6 @@
 import {
 	Anvil,
+	BadgeCheck,
 	Binary,
 	Braces,
 	Brackets,
@@ -27,6 +28,7 @@ import {
 	siHaskell,
 	siJavascript,
 	siKotlin,
+	siLua,
 	siOcaml,
 	siOpenapiinitiative,
 	siPhp,
@@ -102,6 +104,8 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	javascript: logo(siJavascript),
 	"javascript-prop-types": logo(siReact),
 	kotlin: logo(siKotlin),
+	lean: lucide(BadgeCheck),
+	lua: logo(siLua),
 	objc: lucide(Brackets),
 	ocaml: logo(siOcaml),
 	php: logo(siPhp),
