@@ -90,6 +90,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
         const itemType = this.sourceFor(arrayType.items);
         if (
             (arrayType.items instanceof UnionType &&
+                !this._tsFlowOptions.declareUnions &&
                 this.inlinesUnion(arrayType.items)) ||
             arrayType.items instanceof ArrayType
         ) {
