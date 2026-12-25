@@ -61,16 +61,21 @@
 }
 
 .output-code.hljs .hljs-attr,
+.output-code.hljs .hljs-property,
+.output-code.hljs .hljs-symbol,
+.output-code.hljs .hljs-variable,
 .output-code.hljs .hljs-literal,
 .output-code.hljs .hljs-number,
 .output-code.hljs .hljs-meta {
 	color: var(--hljs-attr);
 }
 
-.output-code.hljs .hljs-string {
+.output-code.hljs .hljs-string,
+.output-code.hljs .hljs-regexp {
 	color: var(--hljs-string);
 }
 
+.output-code.hljs .hljs-char.escape_,
 .output-code.hljs .hljs-built_in {
 	color: var(--hljs-built-in);
 }
