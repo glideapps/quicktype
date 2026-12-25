@@ -2,6 +2,7 @@
     "$schema": "http://json-schema.org/draft-06/schema#",
     "type": "object",
     "properties": {
+        "value": { "$ref": "#/definitions/Value" },
         "values": {
             "type": "array",
             "items": { "$ref": "#/definitions/Value" }
@@ -10,7 +11,7 @@
             "oneOf": [{ "$ref": "#/definitions/Quoted" }, { "type": "boolean" }]
         }
     },
-    "required": ["values", "either"],
+    "required": ["value", "values", "either"],
     "definitions": {
         "Value": {
             "type": "string",

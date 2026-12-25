@@ -1,4 +1,5 @@
 {
-    "values": ["single  quote"],
+    "value": "single  quote",
+    "values": [],
     "either": true
 }
