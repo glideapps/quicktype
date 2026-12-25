@@ -1,0 +1,746 @@
+import classNames from "classnames";
+import download from "downloadjs";
+import { hashCode } from "hashcode";
+import JSZip from "jszip";
+import _, { debounce } from "lodash";
+import * as React from "react";
+import type { Store } from "redux";
+
+import { languageNamed, type Options } from "quicktype-core";
+
+import { setLayout, setSourceState, setUserState } from "../../actions";
+import * as analytics from "../../analytics";
+import { generateFiles } from "../../generate";
+import {
+	type AsyncSerializedRenderResult,
+	type Files,
+	SourceType,
+} from "../../quicktype";
+import * as samples from "../../samples";
+import * as signal from "../../signals";
+import * as storage from "../../storage";
+import { sendTips } from "../../tips";
+import type {
+	RootState,
+	SourcePadState,
+	GenerateRequest,
+} from "../../types";
+import { defined } from "../../util";
+import NavBar from "../NavBar";
+import OptionsPad from "../OptionsPad";
+import OutputEditor from "../OutputEditor";
+import SourcePad from "../SourcePad";
+import Toaster, { type ToastProps } from "../Toaster";
+import SplitHandle from "../SplitHandle";
+import PaneSwitch from "../PaneSwitch";
+import { Intent, ProgressBar } from "../../ui";
+import {
+	isNarrowScreen,
+	OPTIONS_AUTO_HIDE_MAX_WIDTH,
+} from "../../layout";
+import "./App.css";
+
+import "ace-builds/src-noconflict/ext-searchbox";
+
+// If the state store starts changing faster than this, we debounce rendering
+// This keeps rendering instantaneous for atomic state changes (changing a toggle)
+// but throttles rendering if state is updating continuously (e.g. user is typing)
+const minimumStoreUpdateInterval = 600;
+
+interface AppState {
+	output?: Files;
+	rendering: boolean;
+	generateError?: string;
+	dragEntered: boolean;
+	dragging: boolean;
+	sidebarWidth: number;
+	optionsWidth: number;
+	resizing: boolean;
+	/// Which pane is shown in the single-pane (narrow screen) layout.
+	mobilePane: MobilePane;
+}
+
+type MobilePane = "input" | "output";
+
+interface AppProps {
+	store: Store<RootState>;
+}
+
+const PROGRESS_TOAST_WAIT = 700;
+const PROGRESS_TOAST_MIN_DURATION = 1200;
+
+type PaneSpec = {
+	storageKey: string;
+	defaultWidth: number;
+	minWidth: number;
+};
+
+const SIDEBAR_PANE: PaneSpec = {
+	storageKey: "sidebar width",
+	defaultWidth: 480,
+	minWidth: 280,
+};
+
+const OPTIONS_PANE: PaneSpec = {
+	storageKey: "options width",
+	defaultWidth: 336,
+	minWidth: 240,
+};
+
+// Keep at least this much room for the output pane when dragging.
+const OUTPUT_MIN_WIDTH = 360;
+
+function loadPaneWidth(pane: PaneSpec): number {
+	const saved = storage.load<number>(pane.storageKey);
+	if (typeof saved !== "number" || !Number.isFinite(saved)) {
+		return pane.defaultWidth;
+	}
+	return Math.max(pane.minWidth, Math.round(saved));
+}
+
+function getValidFiles(ev: React.DragEvent<HTMLDivElement>): File[] {
+	function isValidFile(name: string): boolean {
+		return [".ts", ".json", ".schema"].some((ext) =>
+			name.toLowerCase().endsWith(ext),
+		);
+	}
+
+	const { items, files } = ev.dataTransfer;
+	if (items) {
+		// Use DataTransferItemList interface to access the file(s)
+		return _(items)
+			.map((item) => item.getAsFile())
+			.filter((f) => f !== null && isValidFile(f.name))
+			.value() as File[];
+	}
+
+	if (files) {
+		// Use DataTransfer interface to access the file(s)
+		return _(files)
+			.filter((f) => f !== null && isValidFile(f.name))
+			.value();
+	}
+
+	return [];
+}
+
+function sendEvent(name: string, label?: string, value?: number) {
+	analytics.sendEvent("App", name, label, value);
+}
+
+class App extends React.Component<AppProps, AppState> {
+	progressToast?: { id: string; time: Date };
+	progressToastTimer?: any;
+	dragEnterCount: number;
+	asyncRenderErrorToastKey?: string;
+	/// Set after a paste on a phone so we flip to the output pane once the
+	/// generated code is ready.
+	switchToOutputWhenRendered = false;
+	lastWindowWidth = typeof window === "undefined" ? 0 : window.innerWidth;
+
+	receipt: number | undefined;
+	lastStoreUpdate = Date.now();
+	generateSeq = 0;
+
+	get storeState(): RootState {
+		return this.props.store.getState();
+	}
+
+	get flattenedOutput(): string | undefined {
+		const files = this.state.output;
+		if (files === undefined) {
+			return undefined;
+		}
+		const names = Object.keys(files);
+		if (names.length === 0) {
+			return undefined;
+		}
+		const linesOf = (file: unknown): string[] => {
+			if (file && typeof file === "object" && Array.isArray((file as { lines?: unknown }).lines)) {
+				return (file as { lines: unknown[] }).lines.map((line) =>
+					typeof line === "string" ? line : String(line),
+				);
+			}
+			if (typeof file === "string") {
+				return file.split("\n");
+			}
+			return [];
+		};
+		if (names.length === 1) {
+			const lines = linesOf(files[names[0]]);
+			return lines.length === 0 ? undefined : lines.join("\n");
+		}
+		const combined = names.flatMap((name) => [
+			`// ${name}`,
+			"",
+			...linesOf(files[name]),
+		]);
+		return combined.length === 0 ? undefined : combined.join("\n");
+	}
+
+	get jsonSizeBytes(): number {
+		const encoder = new TextEncoder();
+		return _.sumBy(this.source.sources, (source) =>
+			_.sumBy(
+				source.samples,
+				(sample) => encoder.encode(sample.source).byteLength,
+			),
+		);
+	}
+
+	renderAsync = debounce(() => {
+		void this.runGenerate();
+	}, 10);
+
+	private async runGenerate() {
+		const seq = ++this.generateSeq;
+		try {
+			const message = this.getGenerateRequest();
+			this.receipt = message.receipt;
+			this.setState({ rendering: true, generateError: undefined });
+			this.displayProgressToast("Analyzing sample data...");
+			// Let the placeholder paint before we block on quicktype.
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, 0);
+			});
+			if (seq !== this.generateSeq) {
+				return;
+			}
+			const { result, error } = await generateFiles(message);
+			if (seq !== this.generateSeq) {
+				return;
+			}
+			this.onAsyncRenderResult({
+				receipt: message.receipt,
+				result,
+				error,
+			});
+		} catch (error) {
+			if (seq !== this.generateSeq) {
+				return;
+			}
+			this.dismissProgressToast();
+			const message =
+				error instanceof Error
+					? error.message
+					: "Couldn't generate types from the current input.";
+			this.setState({ rendering: false, generateError: message });
+			Toaster.show({
+				message,
+				intent: Intent.DANGER,
+				icon: "error",
+			});
+		}
+	}
+
+	renderAsyncDebounced = debounce(this.renderAsync, minimumStoreUpdateInterval);
+
+	constructor(props: AppProps) {
+		super(props);
+
+		this.props.store.subscribe(() => {
+			this.forceUpdate();
+
+			// We watch for all state changes, but only render if the receipt will change
+			const { receipt } = this.getGenerateRequest();
+			if (receipt !== this.receipt) {
+				const elapsedSinceLastStateChange = Date.now() - this.lastStoreUpdate;
+				if (elapsedSinceLastStateChange < minimumStoreUpdateInterval) {
+					// Throttle rendering if state is changing continuously
+					this.renderAsyncDebounced();
+				} else {
+					// Update instantly otherwise
+					// (We could throttle all rendering but this makes quicktype feel really snappy)
+					this.renderAsync();
+				}
+			}
+
+			this.lastStoreUpdate = Date.now();
+		});
+
+		this.dragEnterCount = 0;
+		this.state = {
+			rendering: true,
+			dragEntered: false,
+			dragging: false,
+			sidebarWidth: loadPaneWidth(SIDEBAR_PANE),
+			optionsWidth: loadPaneWidth(OPTIONS_PANE),
+			resizing: false,
+			mobilePane: "input",
+		};
+	}
+
+	private setMobilePane = (mobilePane: MobilePane) => {
+		if (mobilePane !== this.state.mobilePane) {
+			sendEvent("mobile pane", mobilePane);
+			this.setState({ mobilePane });
+		}
+	};
+
+	private hideOptions() {
+		if (this.storeState.layout.displayOptions) {
+			this.props.store.dispatch(setLayout({ displayOptions: false }));
+		}
+	}
+
+	private get showOptions(): boolean {
+		return !embedded && this.storeState.layout.displayOptions;
+	}
+
+	private get sidebarMaxWidth(): number {
+		const optionsWidth = this.showOptions ? this.state.optionsWidth : 0;
+		return Math.max(
+			SIDEBAR_PANE.minWidth,
+			window.innerWidth - optionsWidth - OUTPUT_MIN_WIDTH,
+		);
+	}
+
+	private get optionsMaxWidth(): number {
+		return Math.max(
+			OPTIONS_PANE.minWidth,
+			window.innerWidth - this.state.sidebarWidth - OUTPUT_MIN_WIDTH,
+		);
+	}
+
+	private setSidebarWidth = (sidebarWidth: number) => {
+		if (sidebarWidth === this.state.sidebarWidth) {
+			return;
+		}
+		this.setState({ sidebarWidth });
+		if (!this.state.resizing) {
+			storage.save(SIDEBAR_PANE.storageKey, sidebarWidth);
+		}
+	};
+
+	private setOptionsWidth = (optionsWidth: number) => {
+		if (optionsWidth === this.state.optionsWidth) {
+			return;
+		}
+		this.setState({ optionsWidth });
+		if (!this.state.resizing) {
+			storage.save(OPTIONS_PANE.storageKey, optionsWidth);
+		}
+	};
+
+	private setSidebarResizing = (resizing: boolean) => {
+		this.setState({ resizing });
+		if (!resizing) {
+			storage.save(SIDEBAR_PANE.storageKey, this.state.sidebarWidth);
+			sendEvent("resize sidebar", undefined, this.state.sidebarWidth);
+		}
+	};
+
+	private setOptionsResizing = (resizing: boolean) => {
+		this.setState({ resizing });
+		if (!resizing) {
+			storage.save(OPTIONS_PANE.storageKey, this.state.optionsWidth);
+			sendEvent("resize options", undefined, this.state.optionsWidth);
+		}
+	};
+
+	componentDidMount() {
+		const { store } = this.props;
+		const { userState, optionsPad } = store.getState();
+
+		sendTips(store.getState());
+		store.dispatch(
+			setUserState({
+				...userState,
+				visits: userState.visits + 1,
+			}),
+		);
+
+		signal.subscribe("DownloadOutput", () => this.downloadSource());
+		signal.subscribe("SourcePasted", () => {
+			if (isNarrowScreen()) {
+				this.switchToOutputWhenRendered = true;
+			}
+		});
+
+		analytics.sendUserLanguage(optionsPad.language);
+
+		// Store updates usually kick this off (visit increment). Call it
+		// here too so a matching initial receipt cannot skip generation.
+		this.renderAsync();
+
+		// The options column doesn't fit on narrow windows; start collapsed
+		// there and collapse again whenever the window shrinks past the
+		// threshold (but leave it alone for e.g. phone keyboard resizes).
+		if (window.innerWidth < OPTIONS_AUTO_HIDE_MAX_WIDTH) {
+			this.hideOptions();
+		}
+		window.addEventListener("resize", () => {
+			const width = window.innerWidth;
+			if (
+				width < OPTIONS_AUTO_HIDE_MAX_WIDTH &&
+				this.lastWindowWidth >= OPTIONS_AUTO_HIDE_MAX_WIDTH
+			) {
+				this.hideOptions();
+			}
+			this.lastWindowWidth = width;
+		});
+	}
+
+	render() {
+		const output = this.flattenedOutput;
+		const numberOfOutputFiles =
+			this.state.output === undefined ? 0 : _.size(this.state.output);
+		const showOptions = this.showOptions;
+
+		return (
+			<div
+				className={classNames("app", `mobile-${this.state.mobilePane}`, {
+					dragging: this.state.dragging,
+					resizing: this.state.resizing,
+				})}
+				onDrop={this.drop}
+				onDragEnter={(e) => this.dragEnter(e)}
+				onDragLeave={(e) => this.dragLeave(e)}
+				onDragExit={(e) => this.dragLeave(e)}
+				onDragOver={(e) => this.dragOver(e)}
+				onDragEnd={(e) => this.dragEnd(e)}
+			>
+				{this.state.dragEntered ? <div className="drop-target" /> : null}
+				<NavBar
+					language={this.storeState.optionsPad.language}
+					output={output}
+					numberOfOutputFiles={numberOfOutputFiles}
+				/>
+				<PaneSwitch
+					value={this.state.mobilePane}
+					onChange={this.setMobilePane}
+				/>
+				<div
+					className="main"
+					style={
+						{
+							"--sidebar-width": `${this.state.sidebarWidth}px`,
+							"--instruments-width": `${this.state.optionsWidth}px`,
+						} as React.CSSProperties
+					}
+				>
+					<SourcePad store={this.props.store} />
+					<SplitHandle
+						aria-label="Resize input pane"
+						value={this.state.sidebarWidth}
+						min={SIDEBAR_PANE.minWidth}
+						max={this.sidebarMaxWidth}
+						defaultValue={SIDEBAR_PANE.defaultWidth}
+						onChange={this.setSidebarWidth}
+						onDraggingChange={this.setSidebarResizing}
+					/>
+					<OutputEditor
+						store={this.props.store}
+						rendering={this.state.rendering}
+						source={output}
+						numberOfOutputFiles={numberOfOutputFiles}
+						error={this.state.generateError}
+						jsonSizeBytes={this.jsonSizeBytes}
+						language={this.storeState.optionsPad.language}
+						languageOptions={
+							this.storeState.optionsPad.options[
+								this.storeState.optionsPad.language
+							]
+						}
+						sourceType={this.storeState.sourcePad.sourceType}
+					/>
+					{showOptions ? (
+						<SplitHandle
+							aria-label="Resize options panel"
+							inverted={true}
+							value={this.state.optionsWidth}
+							min={OPTIONS_PANE.minWidth}
+							max={this.optionsMaxWidth}
+							defaultValue={OPTIONS_PANE.defaultWidth}
+							onChange={this.setOptionsWidth}
+							onDraggingChange={this.setOptionsResizing}
+						/>
+					) : null}
+					{showOptions ? (
+						// Only visible on narrow screens, where the options panel
+						// is a bottom sheet; tapping outside dismisses it.
+						<div
+							className="options-backdrop"
+							onClick={() => this.hideOptions()}
+						/>
+					) : null}
+					<OptionsPad
+						store={this.props.store}
+						className={classNames({ hidden: !showOptions })}
+					/>
+				</div>
+			</div>
+		);
+	}
+
+	private async downloadSource() {
+		const files = this.state.output;
+		const [{ topLevelName }] = this.storeState.sourcePad.sources;
+		const language = defined(
+			languageNamed(this.storeState.optionsPad.language),
+		);
+
+		if (files === undefined) {
+			return;
+		}
+
+		const filenames = Object.getOwnPropertyNames(files);
+
+		if (filenames.length === 1) {
+			const filename = filenames[0];
+			const file = files[filename];
+			download(
+				file.lines.join("\n"),
+				filename === "stdout"
+					? `${topLevelName}.${language.extension}`
+					: filename,
+				"text/plain",
+			);
+		} else {
+			sendEvent("download zip");
+			const name = `${topLevelName} ${language.displayName} (quicktype)`;
+			const zip = new JSZip();
+			const folder = zip.folder(name);
+			for (const filename of filenames) {
+				const source = files[filename].lines.join("\n");
+				folder?.file(filename, source);
+			}
+			const data = await zip.generateAsync({ type: "blob" });
+			download(data, `${name}.zip`, "application/zip");
+
+			Toaster.show({
+				message: "Downloaded zip file with source",
+				intent: Intent.SUCCESS,
+				icon: "tick",
+				timeout: 3500,
+			});
+		}
+	}
+
+	private getGenerateRequest(): GenerateRequest {
+		const { optionsPad, sourcePad } = this.storeState;
+		const lang = optionsPad.language;
+		const languageOptions = optionsPad.options[lang];
+		const options: Partial<Options> = {
+			lang,
+			...languageOptions,
+			leadingComments: sourcePad.leadingComments,
+			fixedTopLevels: sourcePad.sourceType === SourceType.Postman,
+		};
+		const sourceType = this.source.sourceType;
+		const sources = this.source.sources;
+		return {
+			options,
+			sourceType,
+			sources,
+			receipt: hashCode().value([options, sourceType, sources]),
+		};
+	}
+
+	private clearPendingProgressToast() {
+		if (this.progressToastTimer !== undefined) {
+			clearInterval(this.progressToastTimer);
+			this.progressToastTimer = undefined;
+		}
+	}
+
+	private dismissProgressToast() {
+		this.clearPendingProgressToast();
+		if (this.progressToast) {
+			Toaster.dismiss(this.progressToast.id);
+			this.progressToast = undefined;
+		}
+	}
+
+	private displayProgressToast(message: string) {
+		this.clearPendingProgressToast();
+
+		const props: ToastProps = {
+			className: "progress-toast",
+			message: (
+				<div className="progress">
+					{message}
+					<ProgressBar />
+				</div>
+			),
+			timeout: 60 * 1000,
+		};
+
+		this.progressToastTimer = setTimeout(() => {
+			this.progressToastTimer = undefined;
+
+			if (this.progressToast) {
+				Toaster.show(props, this.progressToast.id);
+			} else {
+				this.progressToast = { id: Toaster.show(props), time: new Date() };
+			}
+		}, PROGRESS_TOAST_WAIT);
+	}
+
+	private onAsyncRenderResult({
+		receipt,
+		result,
+		error,
+	}: AsyncSerializedRenderResult) {
+		if (this.receipt !== receipt) {
+			return;
+		}
+
+		this.clearPendingProgressToast();
+
+		if (this.progressToast) {
+			const { id, time } = this.progressToast;
+			this.progressToast = undefined;
+
+			setTimeout(() => {
+				// Keep the toast on screen for at least a second so it doesn't flash
+				const elapsedSincePresented = new Date().getTime() - time.getTime();
+				const dismissDelay =
+					elapsedSincePresented > PROGRESS_TOAST_MIN_DURATION
+						? 0
+						: PROGRESS_TOAST_MIN_DURATION - elapsedSincePresented;
+				setTimeout(() => Toaster.dismiss(id), dismissDelay);
+			}, 200 /* wait for output editor to fade in to avoid stuttering*/);
+		}
+
+		// Always clear the loading flag, including on errors. Leaving it
+		// true kept the output pane dimmed/empty after a failed generate.
+		this.setState({
+			rendering: false,
+			generateError: error?.message,
+			...(result !== undefined ? { output: result } : {}),
+		});
+
+		if (result !== undefined) {
+			this.asyncRenderErrorToastKey = undefined;
+			if (this.switchToOutputWhenRendered) {
+				this.switchToOutputWhenRendered = false;
+				this.setMobilePane("output");
+			}
+		} else if (error !== undefined) {
+			this.switchToOutputWhenRendered = false;
+			if (error.errorMessageKind !== undefined) {
+				sendEvent("render error", error.errorMessageKind);
+			}
+			const props: ToastProps = {
+				message: error.message,
+				intent: Intent.DANGER,
+				icon: "error",
+				timeout: 30000,
+			};
+			if (this.asyncRenderErrorToastKey !== undefined) {
+				Toaster.show(props, this.asyncRenderErrorToastKey);
+			} else {
+				Toaster.show(props);
+			}
+		}
+	}
+
+	get source(): SourcePadState {
+		return this.props.store.getState().sourcePad;
+	}
+
+	private dragOver = (ev: React.DragEvent<HTMLDivElement>) => {
+		ev.preventDefault();
+
+		if (!this.state.dragging) {
+			this.setState({ dragging: true });
+		}
+
+		ev.dataTransfer.dropEffect = "copy";
+	};
+
+	private drop = async (ev: React.DragEvent<HTMLDivElement>) => {
+		ev.preventDefault();
+		this.clearDragging();
+
+		const files = getValidFiles(ev);
+		if (files.length === 0) {
+			Toaster.show({
+				message: "Please drop JSON files",
+				icon: "info-sign",
+			});
+			return;
+		}
+
+		this.displayProgressToast(
+			files.length === 1 ? `Reading ${files[0].name}...` : "Reading files...",
+		);
+		try {
+			const sample = await samples.fromFiles(files);
+			sendEvent("drop", sample.sourceType, sample.sources.length);
+
+			if (
+				sample.sourceType === SourceType.Postman &&
+				!sample.sources.some((s) => s.samples.length > 0)
+			) {
+				Toaster.show({
+					intent: Intent.WARNING,
+					message: "Postman collection must contain sample JSON responses",
+					timeout: 8 * 1000,
+				});
+				return;
+			}
+
+			this.props.store.dispatch(
+				setSourceState({
+					sample: sample.name,
+					sources: sample.sources,
+					sourceType: sample.sourceType,
+					leadingComments: sample.leadingComments,
+					expandedNodes: [],
+					selectedNode: 0,
+				}),
+			);
+		} catch (e) {
+			Toaster.show({
+				message: "Couldn't read files",
+				intent: Intent.DANGER,
+			});
+			return;
+		} finally {
+			setTimeout(() => this.dismissProgressToast(), 600);
+		}
+	};
+
+	private clearDragging() {
+		this.dragEnterCount = 0;
+		this.setState({ dragging: false }, () => {
+			setTimeout(() => this.setState({ dragEntered: false }), 300);
+		});
+	}
+
+	private dragEnd(ev: React.DragEvent<HTMLDivElement>) {
+		// Remove all of the drag data
+		const dt = ev.dataTransfer;
+		if (dt.items) {
+			// Use DataTransferItemList interface to remove the drag data
+			for (let i = 0; i < dt.items.length; i++) {
+				dt.items.remove(i);
+			}
+		} else {
+			// Use DataTransfer interface to remove the drag data
+			ev.dataTransfer.clearData();
+		}
+
+		this.clearDragging();
+	}
+
+	private dragEnter = (ev: React.DragEvent<HTMLDivElement>) => {
+		if (this.dragEnterCount === 0) {
+			this.setState({ dragEntered: true }, () => {
+				this.setState({ dragging: true });
+			});
+		}
+		this.dragEnterCount += 1;
+	};
+
+	private dragLeave = (ev: React.DragEvent<HTMLDivElement>) => {
+		this.dragEnterCount -= 1;
+		if (this.dragEnterCount === 0) {
+			this.setState({ dragging: false });
+		}
+	};
+}
+
+export default App;

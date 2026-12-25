@@ -1,0 +1,114 @@
+/* Narrow screens: one pane at a time, switched with the PaneSwitch bar. */
+@media (max-width: 800px) {
+	.no-mobile {
+		display: none !important;
+	}
+
+	.main {
+		flex-direction: column;
+	}
+
+	.sidebar {
+		flex: 1 1 0%;
+		width: 100% !important;
+		min-width: 0;
+		max-width: none;
+	}
+
+	.sidebar .controls {
+		padding: 8px 10px;
+	}
+
+	.output {
+		flex: 1 1 0%;
+		height: auto;
+	}
+
+	.app.mobile-output .sidebar,
+	.app.mobile-output .split-handle,
+	.app.mobile-input .output {
+		display: none;
+	}
+
+	/* Let long comment lines wrap while code stays on one line and
+	   scrolls horizontally. */
+	.output-code,
+	#output {
+		width: auto;
+		min-width: 0;
+		padding-bottom: 88px;
+	}
+
+	.output-code.hljs .hljs-comment {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	#source.ace_editor,
+	#output {
+		font-size: 13px !important;
+	}
+
+	.output-overlay {
+		left: 12px;
+		bottom: calc(16px + env(safe-area-inset-bottom));
+	}
+
+	.qt-toaster {
+		left: 12px;
+		right: 12px;
+		bottom: calc(12px + env(safe-area-inset-bottom));
+		max-width: none;
+	}
+}
+
+/* Touch devices: larger targets */
+@media (pointer: coarse) {
+	.qt-btn,
+	.qt-input,
+	.qt-select-trigger {
+		height: 36px;
+	}
+
+	.qt-select-item,
+	.qt-menu-item {
+		padding: 10px 12px;
+	}
+
+	.qt-switch {
+		margin: 12px 0;
+	}
+
+	.qt-switch-root {
+		width: 40px;
+		height: 24px;
+	}
+
+	.qt-switch-thumb {
+		width: 20px;
+		height: 20px;
+	}
+
+	.qt-switch-root[data-state="checked"] .qt-switch-thumb {
+		transform: translateX(18px);
+	}
+
+	.qt-tab {
+		padding: 10px 2px;
+	}
+
+	.qt-tree-node {
+		min-height: 32px;
+	}
+
+	.output-overlay .qt-btn {
+		height: 40px;
+		padding: 0 16px;
+		font-size: 14px;
+	}
+
+	.split-handle::before {
+		left: -10px;
+		right: -10px;
+	}
+}

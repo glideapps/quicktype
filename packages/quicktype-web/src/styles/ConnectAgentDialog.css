@@ -1,0 +1,138 @@
+.connect-agent-intro {
+	margin: 0 0 16px;
+	color: var(--color-fg-secondary);
+}
+
+.connect-agent .qt-tab-panel {
+	margin-top: 16px;
+}
+
+.connect-agent code {
+	padding: 1px 5px;
+	border-radius: var(--radius-sm);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	font-family: var(--font-mono);
+	font-size: 12px;
+}
+
+.qt-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.qt-step {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.qt-step-number {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-top: 0;
+	border: 1px solid var(--color-border);
+	border-radius: 50%;
+	color: var(--color-muted);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.qt-step-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.connect-agent-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.qt-snippet {
+	margin-top: 8px;
+}
+
+.qt-snippet-label {
+	margin-bottom: 4px;
+	color: var(--color-muted);
+	font-size: 12px;
+}
+
+.qt-snippet-box {
+	position: relative;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	background: var(--color-surface);
+}
+
+.qt-snippet-code {
+	margin: 0;
+	padding: 10px 48px 10px 12px;
+	overflow: auto;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	line-height: 1.5;
+	white-space: pre;
+	tab-size: 2;
+	color: var(--color-fg);
+}
+
+.qt-snippet-code.wrap {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* Two classes so this wins over the base .qt-btn padding regardless of
+   stylesheet load order. */
+.qt-snippet-box .qt-snippet-copy {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	color: var(--color-fg-secondary);
+	background: var(--color-surface);
+}
+
+.qt-snippet-box .qt-snippet-copy svg {
+	flex: 0 0 auto;
+}
+
+.qt-snippet-box .qt-snippet-copy:hover {
+	color: var(--color-fg);
+	background: var(--color-hover);
+}
+
+.connect-agent-footer {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 18px;
+	padding-top: 14px;
+	border-top: 1px solid var(--color-border);
+	color: var(--color-muted);
+	font-size: 12px;
+}
+
+.connect-agent-footer a {
+	color: var(--color-fg-secondary);
+	text-decoration: none;
+	border-bottom: 1px solid var(--color-border-strong);
+}
+
+.connect-agent-footer a:hover {
+	color: var(--color-fg);
+	border-bottom-color: var(--color-fg);
+}

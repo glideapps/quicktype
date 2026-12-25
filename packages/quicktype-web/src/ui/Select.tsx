@@ -1,0 +1,75 @@
+import * as SelectPrimitive from "@radix-ui/react-select";
+import classNames from "classnames";
+
+import { Icon } from "./icons";
+
+export type SelectOption = {
+	value: string;
+	label: string;
+};
+
+export function Select({
+	value,
+	onValueChange,
+	options,
+	disabled,
+	className,
+	ghost,
+	"aria-label": ariaLabel,
+}: {
+	value: string;
+	onValueChange: (value: string) => void;
+	options: SelectOption[];
+	disabled?: boolean;
+	className?: string;
+	/// Borderless, inline-sized trigger for use in toolbars.
+	ghost?: boolean;
+	"aria-label"?: string;
+}) {
+	const selected = options.find((option) => option.value === value);
+
+	return (
+		<SelectPrimitive.Root
+			value={value}
+			onValueChange={onValueChange}
+			disabled={disabled}
+		>
+			<SelectPrimitive.Trigger
+				className={classNames(
+					"qt-select-trigger",
+					ghost && "qt-select-ghost",
+					className,
+				)}
+				aria-label={ariaLabel}
+			>
+				<span className="qt-select-value">
+					{selected?.label ?? value}
+				</span>
+				<SelectPrimitive.Icon>
+					<Icon icon="chevron-down" size={14} />
+				</SelectPrimitive.Icon>
+			</SelectPrimitive.Trigger>
+			<SelectPrimitive.Portal>
+				<SelectPrimitive.Content
+					className="qt-select-content"
+					position="popper"
+					sideOffset={4}
+				>
+					<SelectPrimitive.Viewport>
+						{options.map((option) => (
+							<SelectPrimitive.Item
+								key={option.value}
+								value={option.value}
+								className="qt-select-item"
+							>
+								<SelectPrimitive.ItemText>
+									{option.label}
+								</SelectPrimitive.ItemText>
+							</SelectPrimitive.Item>
+						))}
+					</SelectPrimitive.Viewport>
+				</SelectPrimitive.Content>
+			</SelectPrimitive.Portal>
+		</SelectPrimitive.Root>
+	);
+}

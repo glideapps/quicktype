@@ -1,0 +1,120 @@
+:root {
+	--font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+		Helvetica, Arial, sans-serif;
+	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
+		monospace;
+	--radius: 6px;
+	--radius-sm: 4px;
+	--nav-height: 44px;
+	--sidebar-width: 480px;
+	--instruments-width: 336px;
+
+	--color-bg: #ffffff;
+	--color-surface: #fafafa;
+	--color-raised: #ffffff;
+	--color-fg: #171717;
+	--color-fg-secondary: #525252;
+	--color-muted: #8a8a8a;
+	--color-border: #e5e5e5;
+	--color-border-strong: #d4d4d4;
+	--color-input-bg: #ffffff;
+	--color-hover: rgba(0, 0, 0, 0.04);
+	--color-active: rgba(0, 0, 0, 0.07);
+	--color-selection: rgba(0, 0, 0, 0.06);
+	--color-accent: #0f9d8f;
+	--color-accent-hover: #0c877b;
+	--color-accent-soft: rgba(15, 157, 143, 0.12);
+	--color-accent-ink: #0a6d63;
+	--color-focus: rgba(15, 157, 143, 0.45);
+	--color-primary-bg: #171717;
+	--color-primary-fg: #ffffff;
+	--color-primary-hover: #333333;
+	--color-danger: #d13438;
+	--color-success: #1f9d55;
+	--color-warning: #c27a12;
+	--color-shadow: rgba(0, 0, 0, 0.08);
+
+	--sidebar-bg: #fafafa;
+	--sidebar-input-bg: #ffffff;
+	--sidebar-fg: #171717;
+	--sidebar-muted: #8a8a8a;
+	--editor-bg: #ffffff;
+	--editor-fg: #171717;
+	--output-bg: #ffffff;
+	--output-fg: #171717;
+	--output-placeholder: #8a8a8a;
+	--panel-bg: #fafafa;
+	--panel-fg: #171717;
+	--panel-border: #e5e5e5;
+	--panel-input-bg: #ffffff;
+	--panel-muted: #8a8a8a;
+
+	--hljs-keyword: #a626a4;
+	--hljs-title: #4078f2;
+	--hljs-attr: #986801;
+	--hljs-string: #50a14f;
+	--hljs-built-in: #c18401;
+	--hljs-comment: #9a9a9a;
+	--hljs-name: #e45649;
+}
+
+html[data-theme="dark"] {
+	--color-bg: #0f0f0f;
+	--color-surface: #141414;
+	--color-raised: #1c1c1c;
+	--color-fg: #e5e5e5;
+	--color-fg-secondary: #b3b3b3;
+	--color-muted: #7d7d7d;
+	--color-border: #262626;
+	--color-border-strong: #333333;
+	--color-input-bg: #191919;
+	--color-hover: rgba(255, 255, 255, 0.05);
+	--color-active: rgba(255, 255, 255, 0.09);
+	--color-selection: rgba(255, 255, 255, 0.08);
+	--color-accent: #2dbfae;
+	--color-accent-hover: #4ccdbe;
+	--color-accent-soft: rgba(45, 191, 174, 0.14);
+	--color-accent-ink: #7ee0d4;
+	--color-focus: rgba(45, 191, 174, 0.5);
+	--color-primary-bg: #e5e5e5;
+	--color-primary-fg: #0f0f0f;
+	--color-primary-hover: #ffffff;
+	--color-danger: #f0605f;
+	--color-success: #3fb968;
+	--color-warning: #e0a03a;
+	--color-shadow: rgba(0, 0, 0, 0.5);
+
+	--sidebar-bg: #141414;
+	--sidebar-input-bg: #191919;
+	--sidebar-fg: #e5e5e5;
+	--sidebar-muted: #7d7d7d;
+	--editor-bg: #0f0f0f;
+	--editor-fg: #e5e5e5;
+	--output-bg: #0f0f0f;
+	--output-fg: #e5e5e5;
+	--output-placeholder: #7d7d7d;
+	--panel-bg: #141414;
+	--panel-fg: #e5e5e5;
+	--panel-border: #262626;
+	--panel-input-bg: #191919;
+	--panel-muted: #7d7d7d;
+
+	--hljs-keyword: #c586c0;
+	--hljs-title: #dcdcaa;
+	--hljs-attr: #9cdcfe;
+	--hljs-string: #ce9178;
+	--hljs-built-in: #4ec9b0;
+	--hljs-comment: #6a9955;
+	--hljs-name: #569cd6;
+}
+
+html,
+body,
+#root,
+.app {
+	width: 100%;
+	max-width: 100%;
+	height: 100%;
+	background: var(--color-bg);
+	color: var(--color-fg);
+}

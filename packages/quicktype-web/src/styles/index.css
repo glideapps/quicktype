@@ -1,0 +1,113 @@
+@import "./theme.css";
+@import "tailwindcss";
+@import "./ui.css";
+/* Last so its narrow-screen and touch overrides win at equal specificity */
+@import "./mobile.css";
+
+html {
+	-ms-overflow-style: -ms-autohiding-scrollbar;
+}
+
+body {
+	margin: 0;
+	padding: 0;
+	font-family: var(--font-sans);
+	font-size: 13px;
+	line-height: 1.4;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+	background: var(--color-selection);
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+	background: var(--color-border-strong);
+	border-radius: 999px;
+}
+
+*::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+.ace_editor {
+	font-family: var(--font-mono) !important;
+	line-height: normal !important;
+}
+
+#source.ace_editor,
+#source.ace_editor .ace_scroller,
+#source.ace_editor .ace_gutter,
+#source.ace_editor .ace_gutter-active-line,
+#source.ace_editor .ace_gutter-layer {
+	background-color: var(--editor-bg) !important;
+	background-image: none !important;
+}
+
+#source.ace_editor {
+	color: var(--editor-fg);
+}
+
+#source.ace_editor .ace_marker-layer .ace_active-line {
+	background: var(--color-hover);
+}
+
+#source.ace_editor .ace_marker-layer .ace_selection {
+	background: var(--color-selection);
+}
+
+#source.ace_editor .ace_cursor {
+	color: var(--editor-fg);
+}
+
+/* Match the JSON input colors to the generated-code palette */
+#source.ace_editor .ace_variable {
+	color: var(--hljs-attr);
+}
+
+#source.ace_editor .ace_string {
+	color: var(--hljs-string);
+}
+
+#source.ace_editor .ace_constant.ace_numeric {
+	color: var(--hljs-built-in);
+}
+
+#source.ace_editor .ace_constant.ace_language {
+	color: var(--hljs-keyword);
+}
+
+#source.ace_editor .ace_paren,
+#source.ace_editor .ace_punctuation {
+	color: var(--editor-fg);
+}
+
+#source.ace_editor .ace_invalid {
+	background: transparent;
+	color: var(--color-danger);
+}
+
+.ace_editor .ace_scrollbar {
+	transition: opacity 150ms ease-in;
+	opacity: 0;
+}
+
+.ace_editor .ace_scrollbar:hover {
+	opacity: 1;
+}
