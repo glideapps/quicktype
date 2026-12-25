@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>quicktype MCP</title>
+    <style>
+        :root {
+            --bg-body: #fdfdfd;
+            --text-body: #333;
+            --text-heading: #333;
+            --border-heading: #eee;
+            --text-intro: #111;
+            --text-link: #111;
+            --bg-code: #f7f7f7;
+            --border-code: #e0e0e0;
+            --text-code: #444;
+            --shadow-code: rgba(0, 0, 0, 0.05);
+            --icon-stroke: #444;
+            --btn-opacity: 0.5;
+            --btn-hover-opacity: 1;
+            --link-color: #222;
+
+            /* Syntax Highlighting */
+            --sh-claude: #7c5295;
+            --sh-cmd: #444;
+            --sh-op: #666;
+            --sh-flag: #0969da;
+            --sh-val: #0a3069;
+            --sh-arg: #953800;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-body: #1a1a1a;
+                --text-body: #ccc;
+                --text-heading: #eee;
+                --border-heading: #333;
+                --text-intro: #eee;
+                --text-link: #fff;
+                --bg-code: #2d2d2d;
+                --border-code: #444;
+                --text-code: #ddd;
+                --shadow-code: rgba(0, 0, 0, 0.3);
+                --icon-stroke: #ccc;
+                --link-color: #ddd;
+
+                /* Syntax Highlighting - Lightened for Dark Mode */
+                --sh-claude: #c5a3db;
+                --sh-cmd: #ddd;
+                --sh-op: #999;
+                --sh-flag: #6ab0ff;
+                --sh-val: #8cb4ff;
+                --sh-arg: #ffb380;
+            }
+        }
+
+        body {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            line-height: 1.6;
+            color: var(--text-body);
+            max-width: 44em;
+            margin: 4rem auto;
+            padding: 0 1rem;
+            background-color: var(--bg-body);
+        }
+
+        h1 {
+            font-weight: normal;
+            font-size: 2.2rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.02em;
+            border-bottom: 1px solid var(--border-heading);
+            padding-bottom: 0.5rem;
+            color: var(--text-heading);
+        }
+
+        h2 {
+            font-weight: normal;
+            font-size: 1.5rem;
+            margin-top: 1.5rem;
+            letter-spacing: -0.01em;
+            display: inline-block;
+            color: var(--text-heading);
+        }
+
+        .mb-1 {
+            margin-bottom: 1rem;
+        }
+
+        .mb-025 {
+            margin-bottom: 0.25rem;
+        }
+
+        p {
+            margin-bottom: 1.2rem;
+            font-size: 1.1rem;
+        }
+
+        .intro {
+            font-size: 1.15rem;
+            font-weight: 500;
+            color: var(--text-intro);
+        }
+
+        a {
+            color: var(--text-link);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
+
+        .try-link {
+            color: var(--link-color);
+        }
+
+        .code-container {
+            position: relative;
+            background: var(--bg-code);
+            padding: 1rem;
+            border: 1px solid var(--border-code);
+            border-radius: 2px;
+            margin-bottom: 1rem;
+            box-shadow: 1px 1px 3px var(--shadow-code);
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.25rem;
+            opacity: var(--btn-opacity);
+            transition: opacity 0.2s;
+        }
+
+        .copy-btn:hover {
+            opacity: var(--btn-hover-opacity);
+        }
+
+        .copy-btn svg {
+            stroke: var(--icon-stroke);
+        }
+
+        code {
+            font-family: 'Menlo', 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            color: var(--text-code);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .sh-claude {
+            color: var(--sh-claude);
+        }
+
+        .sh-cmd {
+            color: var(--sh-cmd);
+        }
+
+        .sh-op {
+            color: var(--sh-op);
+        }
+
+        .sh-flag {
+            color: var(--sh-flag);
+        }
+
+        .sh-val {
+            color: var(--sh-val);
+        }
+
+        .sh-arg {
+            color: var(--sh-arg);
+        }
+
+        .try-section-title {
+            border-bottom: 1px solid var(--border-heading);
+            padding-bottom: 0.3rem;
+        }
+
+        .try-text {
+            margin-bottom: 3rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>mcp.quicktype.io</h1>
+
+    <p class="intro">
+        <a href="https://quicktype.io">quicktype</a>
+        lets agents understand JSON as humans do—by inferring
+        its high-level shape and purpose. The more JSON you feed an LLM, the more confused the LLM becomes; the
+        more JSON you give to quicktype, the <em>better</em> quicktype understands it.
+    </p>
+
+    <p>
+        Given JSON and a target language, quicktype infers the data's <em>type</em>,
+        and returns type definitions (e.g. schema, classes, structs, interfaces) and serializers in the target language.
+        It detects enums, identifies dates, distinguishes numeric types, unifies equivalent and near-equivalent
+        structures, adroitly names nested types, determines nullable vs non-nullable properties, discovers objects that
+        were meant to be maps,
+        preserves heterogeneous properties as union types, and more.
+    </p>
+
+    <p>
+        quicktype has written billions of lines of code that better understand data, and can help your agent do
+        the same.
+    </p>
+
+    <h2 class="mb-1">Add to Claude</h2>
+    <div class="code-container">
+        <button onclick="copyToClipboard(this)" data-code="claude mcp add \
+  --transport http \
+  quicktype \
+  https://mcp.quicktype.io/mcp" class="copy-btn" title="Copy to clipboard">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+        </button>
+        <code><span class="sh-claude">claude</span> <span class="sh-cmd">mcp add</span> <span class="sh-op">\</span>
+  <span class="sh-flag">--transport</span> <span class="sh-val">http</span> <span class="sh-op">\</span>
+  <span class="sh-arg">quicktype</span> <span class="sh-op">\</span>
+  <span class="sh-val">https://mcp.quicktype.io/mcp</span></code>
+    </div>
+
+    <h2 class="mb-025">Add to Cursor</h2>
+    <p class="mb-1">
+        <a
+            href="https://cursor.com/en-US/install-mcp?name=quicktype&config=eyJ1cmwiOiJodHRwczovL21jcC5xdWlja3R5cGUuaW8vbWNwIn0%3D">
+            <picture>
+                <source srcset="https://cursor.com/deeplink/mcp-install-light.svg" media="(prefers-color-scheme: dark)">
+                <img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add quicktype MCP server to Cursor"
+                    height="32" />
+            </picture>
+        </a>
+    </p>
+
+    <h2 class="mb-025">General MCP Client Configuration</h2>
+    <p class="mb-1">
+        To use this MCP server with other MCP clients, add the following URL to
+        your configuration:
+    </p>
+    <div class="code-container">
+        <button onclick="copyToClipboard(this)" data-code="https://mcp.quicktype.io/mcp" class="copy-btn"
+            title="Copy to clipboard">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+        </button>
+        <code>https://mcp.quicktype.io/mcp</code>
+    </div>
+
+    <h2 class="mb-1 try-section-title">Try quicktype</h2>
+    <p class="try-text">
+        Try quicktype in your browser at
+        <a href="https://app.quicktype.io" target="_blank" class="try-link">app.quicktype.io</a>
+    </p>
+
+    <script>
+        function copyToClipboard(button) {
+            const code = button.getAttribute("data-code");
+            navigator.clipboard.writeText(code).then(() => {
+                const svg = button.querySelector("svg");
+                const originalHTML = svg.innerHTML;
+                svg.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+                button.style.opacity = "1";
+                setTimeout(() => {
+                    svg.innerHTML = originalHTML;
+                    button.style.opacity = null; // Revert to CSS value
+                }, 1500);
+            });
+        }
+    </script>
+</body>
+
+</html>

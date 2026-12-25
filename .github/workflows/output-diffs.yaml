@@ -6,6 +6,7 @@ on:
             - master
     pull_request:
         paths-ignore:
+            - "packages/quicktype-mcp/**"
             - "packages/quicktype-web/**"
 
 permissions:

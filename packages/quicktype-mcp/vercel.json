@@ -1,0 +1,6 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "hono",
+    "installCommand": "cd ../.. && npm ci --workspace quicktype-core --workspace quicktype-mcp",
+    "buildCommand": "cd ../.. && npm run build:mcp"
+}

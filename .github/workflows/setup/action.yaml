@@ -25,8 +25,9 @@ runs:
               registry-url: "https://registry.npmjs.org"
 
         - name: Install Dependencies
-          # Leaves out packages/quicktype-web, so that the site's dependencies
-          # are not installed in library jobs, including the npm publish job.
+          # Leaves out packages/quicktype-web and packages/quicktype-mcp, so
+          # that the dependencies of the hosted apps are not installed in
+          # library jobs, including the npm publish job.
           run: >-
               npm ci --include-workspace-root
               --workspace packages/quicktype-core

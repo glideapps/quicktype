@@ -1,0 +1,26 @@
+{
+    "name": "quicktype-mcp",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The MCP server at mcp.quicktype.io",
+    "license": "Apache-2.0",
+    "type": "module",
+    "dependencies": {
+        "@modelcontextprotocol/server": "^2.6.0",
+        "hono": "^5.0.5",
+        "mcp-handler": "^2.6.0",
+        "posthog-node": "^6.13.4",
+        "quicktype-core": "file:../quicktype-core",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@hono/node-server": "^2.1.13",
+        "@types/node": "^22.20.8",
+        "tsx": "^4.23.16",
+        "typescript": "~7.1.2"
+    },
+    "scripts": {
+        "start": "tsx src/index.ts",
+        "build": "tsc --noEmit"
+    }
+}
