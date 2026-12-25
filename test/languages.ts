@@ -156,11 +156,15 @@ export const CSharpLanguage: Language = {
     skipSchema: [],
     // The default framework is SystemTextJson; this fixture deliberately
     // pins NewtonSoft so the Newtonsoft renderer keeps end-to-end coverage.
-    rendererOptions: { "check-required": "true", framework: "NewtonSoft" },
+    // .NET 8 can't compile the default version, which `CSharp15Language` covers.
+    rendererOptions: {
+        "check-required": "true",
+        framework: "NewtonSoft",
+        "csharp-version": "8",
+    },
     quickTestRendererOptions: [
         { "array-type": "list" },
-        // The default is csharp-version=8; these keep the older
-        // language-version code paths covered.
+        // These keep the code paths of the older language versions covered.
         { "csharp-version": "5" },
         { "csharp-version": "6" },
         // C# 12 is the newest version that .NET 8 supports.
@@ -229,11 +233,14 @@ export const CSharpLanguageSystemTextJson: Language = {
         // not exercised because this fixture doesn't declare the minmax,
         // minmaxlength, or pattern features.)
     ],
-    rendererOptions: { "check-required": "true", framework: "SystemTextJson" },
+    rendererOptions: {
+        "check-required": "true",
+        framework: "SystemTextJson",
+        "csharp-version": "8",
+    },
     quickTestRendererOptions: [
         { "array-type": "list" },
-        // The default is csharp-version=8; these keep the older
-        // language-version code paths covered.
+        // These keep the code paths of the older language versions covered.
         { "csharp-version": "5" },
         { "csharp-version": "6" },
         // C# 12 is the newest version that .NET 8 supports.

@@ -78,7 +78,7 @@ export const cSharpOptions = {
             "14": 14,
             "15": 15,
         } as const,
-        "8",
+        "15",
         "secondary",
     ),
     virtual: new BooleanOption("virtual", "Generate virtual properties", false),
