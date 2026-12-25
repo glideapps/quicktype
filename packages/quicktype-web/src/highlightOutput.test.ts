@@ -79,3 +79,14 @@ describe("Blood highlighting", () => {
 		);
 	});
 });
+
+describe("Protobuf highlighting", () => {
+	it("highlights a generated message", () => {
+		const html = highlightOutput(
+			"message Person {\n  string name = 1;\n}",
+			"protobuf",
+		);
+		expect(html).toContain('<span class="hljs-title class_">Person</span>');
+		expect(html).toContain('<span class="hljs-type">string</span>');
+	});
+});

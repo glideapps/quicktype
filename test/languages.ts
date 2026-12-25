@@ -410,6 +410,40 @@ export const BloodLanguage: Language = {
     sourceFiles: ["src/language/Blood/index.ts"],
 };
 
+export const ProtobufLanguage: Language = {
+    name: "protobuf",
+    base: "test/fixtures/protobuf",
+    compileCommand:
+        "python3 -m grpc_tools.protoc -I. --include_imports --include_source_info --descriptor_set_out=quicktype.pb quicktype.proto",
+    runCommand(sample: string) {
+        return `python3 main.py "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    // Protobuf can't tell apart an absent value from `null`.
+    allowMissingNull: true,
+    features: [
+        "enum",
+        "union",
+        "discriminated-union",
+        "no-defaults",
+        "integer",
+        "date-time",
+    ],
+    output: "quicktype.proto",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [
+        // These rely on rejecting `null` for something that can be absent.
+        "date-time.schema",
+        "optional-property.schema",
+    ],
+    skipMiscJSON: false,
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Protobuf/index.ts"],
+};
+
 export const CrystalLanguage: Language = {
     name: "crystal",
     base: "test/fixtures/crystal",

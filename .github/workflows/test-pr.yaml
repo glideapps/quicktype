@@ -120,6 +120,7 @@ jobs:
                     - scala3-upickle,schema-scala3-upickle
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
+                    - protobuf,schema-protobuf
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -201,6 +202,10 @@ jobs:
                   curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
                   sh install.sh --version 0.0.19
                   echo "$HOME/.blood/bin" >> $GITHUB_PATH
+
+            - name: Install Protobuf
+              if: ${{ contains(matrix.fixture, 'protobuf') }}
+              run: pip3 install grpcio-tools==1.86.1
 
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}
