@@ -13,7 +13,13 @@ import {
     nullableFromUnion,
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
-import type { ClassType, EnumType, Type, UnionType } from "../../Type/index.js";
+import type {
+    ClassProperty,
+    ClassType,
+    EnumType,
+    Type,
+    UnionType,
+} from "../../Type/index.js";
 
 import { keywords } from "./constants.js";
 import {
@@ -131,23 +137,62 @@ export class CrystalRenderer extends ConvenienceRenderer {
         }
     }
 
+    // `JSON::Serializable` pastes the keys of required properties into a string
+    // literal without escaping them, so keys that are not literal text there
+    // must be checked by the generated code instead.
+    private needsExplicitRequiredCheck(
+        jsonName: string,
+        prop: ClassProperty,
+    ): boolean {
+        const { type } = prop;
+        return (
+            /["\\]|#\{/.test(jsonName) &&
+            !type.isNullable &&
+            type.kind !== "any" &&
+            type.kind !== "null"
+        );
+    }
+
     protected emitStructDefinition(c: ClassType, className: Name): void {
         this.emitDescription(this.descriptionForType(c));
 
-        const structBody = (): void =>
+        const structBody = (): void => {
+            const checked: Array<[Name, string]> = [];
             this.forEachClassProperty(c, "none", (name, jsonName, prop) => {
                 this.ensureBlankLine();
                 this.emitDescription(
                     this.descriptionForClassProperty(c, jsonName),
                 );
                 this.emitRenameAttribute(name, jsonName);
+                const needsCheck = this.needsExplicitRequiredCheck(
+                    jsonName,
+                    prop,
+                );
+                if (needsCheck) checked.push([name, jsonName]);
                 this.emitLine(
-                    "property ",
+                    needsCheck ? "property! " : "property ",
                     name,
                     " : ",
                     this.crystalType(prop.type, true),
                 );
             });
+            if (checked.length === 0) return;
+
+            this.ensureBlankLine();
+            this.emitLine("protected def after_initialize");
+            this.indent(() => {
+                for (const [name, jsonName] of checked) {
+                    this.emitLine(
+                        'raise JSON::SerializableError.new("Missing JSON attribute: ',
+                        crystalStringEscape(jsonName),
+                        '", self.class.to_s, nil, 0, 0, nil) if @',
+                        name,
+                        ".nil?",
+                    );
+                }
+            });
+            this.emitLine("end");
+        };
 
         this.emitBlock(["class ", className], structBody);
     }
