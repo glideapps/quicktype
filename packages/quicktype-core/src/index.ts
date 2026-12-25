@@ -16,7 +16,11 @@ export {
     type InferenceFlags,
     type InferenceFlagName,
 } from "./Inference.js";
-export { CompressedJSON, type Value } from "./input/CompressedJSON.js";
+export {
+    CompressedJSON,
+    type NumberLiteral,
+    type Value,
+} from "./input/CompressedJSON.js";
 export {
     INT8_RANGE,
     INT16_RANGE,
@@ -74,6 +78,10 @@ export {
     checkArray,
 } from "./support/Support.js";
 export { parseJSON } from "./support/ParseJSON.js";
+export {
+    JSONSyntaxError,
+    parseJSONSamples,
+} from "./input/ForgivingJSON.js";
 export {
     splitIntoWords,
     capitalize,

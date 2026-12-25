@@ -18,7 +18,7 @@ export function sourceTypeForEdit(
 			return isOpenAPI(source) ? SourceType.OpenAPI : current;
 		case SourceType.OpenAPI:
 			// Don't change it while someone is typing.
-			return isReplacing && /^\s*[[{]/.test(source) && !isOpenAPI(source)
+			return isReplacing && /^\s*[[{/]/.test(source) && !isOpenAPI(source)
 				? SourceType.JSON
 				: current;
 		default:

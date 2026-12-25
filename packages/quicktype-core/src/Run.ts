@@ -14,6 +14,7 @@ import { inferMaps } from "./rewrites/InferMaps.js";
 import { replaceObjectType } from "./rewrites/ReplaceObjectType.js";
 import { resolveIntersections } from "./rewrites/ResolveIntersections.js";
 import type { Comment } from "./support/Comments.js";
+import { parseJSON } from "./support/ParseJSON.js";
 import { assert } from "./support/Support.js";
 
 import { gatherNames } from "./GatherNames.js";
@@ -563,7 +564,7 @@ class Run implements RunContext {
             : inputData.singleStringSchemaSource();
         if (schemaString !== undefined) {
             const lines = JSON.stringify(
-                JSON.parse(schemaString),
+                parseJSON(schemaString, "JSON Schema"),
                 undefined,
                 4,
             ).split("\n");

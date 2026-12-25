@@ -25,6 +25,7 @@ describe("sourceTypeForEdit", () => {
 
 	it("goes back to JSON only when everything is replaced", () => {
 		expect(sourceTypeForEdit(OpenAPI, '{"a": 1}', true)).toBe(JSON);
+		expect(sourceTypeForEdit(OpenAPI, '// A\n{"a": 1}', true)).toBe(JSON);
 		expect(sourceTypeForEdit(OpenAPI, '{"a": 1}', false)).toBe(OpenAPI);
 		expect(sourceTypeForEdit(OpenAPI, "open: 3.0.3", true)).toBe(OpenAPI);
 	});

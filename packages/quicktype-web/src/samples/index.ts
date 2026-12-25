@@ -3,12 +3,16 @@ import * as _ from "lodash";
 import { SourceType, type Source } from "../quicktype";
 import { isOpenAPI, sourcesFromPostmanCollection } from "quicktype-core";
 
-import welcomeJson from "./welcome.json";
-import pokedexJson from "./pokedex.json";
-import temperaturesJson from "./us-temperatures.json";
-import musicJson from "./music.json";
-import coordinateJson from "./coordinate.json";
-import pokedexSchemaJson from "./pokedex-schema.json";
+// These have comments, so we import them as text.
+import welcomeJson from "./welcome.jsonc?raw";
+import pokedexJson from "./pokedex.jsonc?raw";
+import temperaturesJson from "./temperatures.jsonc?raw";
+import nirvanaJson from "./music/nirvana.jsonc?raw";
+import radioheadJson from "./music/radiohead.jsonc?raw";
+import albumJson from "./music/album.jsonc?raw";
+import trackJson from "./music/track.jsonc?raw";
+import coordinateJson from "./coordinate.jsonc?raw";
+import pokedexSchemaJson from "./pokedex-schema.jsonc?raw";
 import personTypeScript from "./person.ts?raw";
 import playlistTypeScript from "./playlist.ts?raw";
 import ordersTypeScript from "./orders.ts?raw";
@@ -18,16 +22,6 @@ import postmanEchoJson from "./Postman Echo.postman_collection.json";
 import _wordwrap from "wordwrap";
 
 const wordwrap: (s: string) => string = _wordwrap(90);
-
-interface MultiSampleDataSample {
-	name: string;
-	data: any;
-}
-
-interface MultiSampleDataSource {
-	name: string;
-	samples: MultiSampleDataSample[];
-}
 
 type SourceData = {
 	name: string;
@@ -39,25 +33,6 @@ type SourceData = {
 function removeExtension(path: string) {
 	const i = path.lastIndexOf(".");
 	return i === -1 ? path : path.substr(0, i);
-}
-
-function sourcesFromMultiJSONData(name: string, data: any): SourceData {
-	function toSource(source: MultiSampleDataSource): Source {
-		return {
-			topLevelName: source.name,
-			samples: source.samples.map((sample) => ({
-				name: sample.name,
-				source: JSON.stringify(sample.data, null, 2),
-			})),
-		};
-	}
-
-	const sources = data as MultiSampleDataSource[];
-	return {
-		name,
-		sources: sources.map(toSource),
-		sourceType: SourceType.Multiple,
-	};
 }
 
 export function sourcesFromPostman(name: string, data: any): SourceData {
@@ -91,12 +66,10 @@ function makeSources(
 		case SourceType.Postman:
 			return sourcesFromPostman(name, data);
 		case SourceType.Multiple:
-			return sourcesFromMultiJSONData(name, data);
+			return { name, sources: data, sourceType };
 		default:
 			const topLevelName = _.upperFirst(_.camelCase(removeExtension(name)));
-			const jsonSource =
-				typeof data === "string" ? data : JSON.stringify(data, null, 2);
-			const source = { topLevelName, samples: [{ name, source: jsonSource }] };
+			const source = { topLevelName, samples: [{ name, source: data }] };
 			return { name: topLevelName, sources: [source], sourceType };
 	}
 }
@@ -176,11 +149,29 @@ export async function fromFiles(files: File[]): Promise<SourceData> {
 
 export type SampleName = string;
 
+// Makes new objects each time, because the source pad changes them.
+const makeMusicSources = (): Source[] => [
+	{
+		topLevelName: "Artist",
+		samples: [
+			{ name: "nirvana.json", source: nirvanaJson },
+			{ name: "radiohead.json", source: radioheadJson },
+		],
+	},
+	{
+		topLevelName: "Album",
+		samples: [{ name: "sample.json", source: albumJson }],
+	},
+	{
+		topLevelName: "Track",
+		samples: [{ name: "sample.json", source: trackJson }],
+	},
+];
+
 const sampleSources: Record<string, any> = {
 	"welcome.json": welcomeJson,
 	"pokedex.json": pokedexJson,
 	"temperatures.json": temperaturesJson,
-	"music.json": musicJson,
 	"coordinate.json": coordinateJson,
 	"pokedex-schema.json": pokedexSchemaJson,
 	"library.yaml": libraryOpenAPI,
@@ -222,7 +213,8 @@ export function lookupSample(name: string): SourceData | undefined {
 		return undefined;
 	}
 
-	const data = sampleSources[name];
+	const data =
+		name === "music.json" ? makeMusicSources() : sampleSources[name];
 	if (data !== undefined) {
 		return makeSources(sourceType, name, data);
 	}
