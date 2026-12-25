@@ -868,6 +868,9 @@ export const ElmLanguage: Language = {
     // Elm type aliases cannot be recursive, so all inputs that produce
     // recursive types must be skipped.
     skipJSON: [
+        // Elm's JSON encoder loses properties named `__proto__`.
+        "proto-property.json",
+
         "recursive.json", // recursion
         "direct-recursive.json", // recursion
         "bug427.json", // recursion
