@@ -27,6 +27,10 @@ those from forks need a Vercel team member to authorize them.
 If a deployment is blocked because the git author needs access, add the author
 to the `quicktype` Vercel team, then redeploy.
 
+The About panel shows the latest release tag that the build contains and how
+many commits it is ahead. `build-info.ts` reads them from git at build time, so
+a new release shows up with the next deployment after it is tagged.
+
 ## Analytics
 
 Google Analytics 4 is loaded in `index.html`. PostHog is initialized in
