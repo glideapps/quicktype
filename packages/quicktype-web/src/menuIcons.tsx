@@ -37,6 +37,13 @@ import {
 	siZod,
 } from "simple-icons";
 
+import {
+	cssColor,
+	defaultLanguageColor,
+	type IconColor,
+	languageColors,
+	sourceTypeColors,
+} from "./iconColors";
 import { SourceType } from "./quicktype";
 
 /// A single-color brand logo, drawn as one filled path.
@@ -114,12 +121,23 @@ const sourceTypeIcons: Record<SourceType, ReactNode> = {
 	[SourceType.Postman]: logo(siPostman),
 };
 
+function colored(icon: ReactNode, color: IconColor): ReactNode {
+	return (
+		<span className="colored-icon" style={{ color: cssColor(color) }}>
+			{icon}
+		</span>
+	);
+}
+
 export function sourceTypeIcon(sourceType: SourceType): ReactNode {
-	return sourceTypeIcons[sourceType];
+	return colored(sourceTypeIcons[sourceType], sourceTypeColors[sourceType]);
 }
 
 /// Languages added to quicktype-core later get a generic icon until they
-/// have an entry above.
+/// have an entry above and in `languageColors`.
 export function languageIcon(name: string): ReactNode {
-	return languageIcons[name as LanguageName] ?? lucide(Code);
+	return colored(
+		languageIcons[name as LanguageName] ?? lucide(Code),
+		languageColors[name] ?? defaultLanguageColor,
+	);
 }
