@@ -1,3 +1,4 @@
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import classNames from "classnames";
 import type { ReactNode } from "react";
 
@@ -14,6 +15,7 @@ export function Menu({
 	return <div className={classNames("qt-menu", className)}>{children}</div>;
 }
 
+/// A choice in a menu shown inside a Popover. Picking it closes the popover.
 export function MenuItem({
 	text,
 	icon,
@@ -31,9 +33,11 @@ export function MenuItem({
 		return <div className="qt-menu-heading">{text}</div>;
 	}
 	return (
-		<button type="button" className="qt-menu-item" onClick={onClick}>
-			<Icon icon={icon} size={14} color={iconColor} />
-			{text}
-		</button>
+		<PopoverPrimitive.Close asChild>
+			<button type="button" className="qt-menu-item" onClick={onClick}>
+				<Icon icon={icon} size={14} color={iconColor} />
+				{text}
+			</button>
+		</PopoverPrimitive.Close>
 	);
 }
