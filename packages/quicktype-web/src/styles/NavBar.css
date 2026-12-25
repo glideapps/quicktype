@@ -26,11 +26,11 @@
 
 .nav-logo {
 	display: block;
-	width: 104px;
-	height: 19px;
+	width: 80px;
+	height: 17px;
 	background-color: var(--color-fg);
-	-webkit-mask: url("/logo-small.svg") no-repeat left center / contain;
-	mask: url("/logo-small.svg") no-repeat left center / contain;
+	-webkit-mask: url("/wordmark.svg") no-repeat left center / contain;
+	mask: url("/wordmark.svg") no-repeat left center / contain;
 	opacity: 0.9;
 }
 
@@ -96,15 +96,6 @@
 		padding: 0 6px 0 10px;
 	}
 
-	/* Show just the round mark of the wordmark to make room for the picker:
-	   the glyph is the leftmost 25 of the SVG's 137 units. */
-	.nav-logo {
-		width: 24px;
-		height: 24px;
-		-webkit-mask: url("/logo-small.svg") no-repeat left center / auto 23px;
-		mask: url("/logo-small.svg") no-repeat left center / auto 23px;
-	}
-
 	.nav-conversion .qt-select-trigger {
 		padding: 0 2px 0 6px;
 	}
@@ -122,6 +113,28 @@
 	}
 
 	.nav-right .qt-btn-label {
+		display: none;
+	}
+}
+
+/* When space is short, shorten a long output language rather than the input
+   type, so that "JSON" stays readable. The cap leaves room for the language
+   when the input type is long too. */
+@media (max-width: 600px) {
+	.nav-conversion .qt-select-trigger {
+		flex-shrink: 0;
+		max-width: 120px;
+	}
+
+	.nav-conversion-to ~ .qt-select-trigger {
+		flex-shrink: 1;
+		max-width: none;
+	}
+}
+
+/* On phones the picker needs the width that the wordmark would take. */
+@media (max-width: 480px) {
+	.nav-logo {
 		display: none;
 	}
 }

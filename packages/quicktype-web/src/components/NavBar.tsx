@@ -11,6 +11,7 @@ import * as analytics from "../analytics";
 import type { RootState } from "../types";
 import { setLanguage, setLayout, setSourceState } from "../actions";
 import { languageOptions } from "../languageOptions";
+import { sourceTypeIcon } from "../menuIcons";
 import { type SourceType, sourceTypes } from "../quicktype";
 import { samplesForSourceType } from "../samples";
 import * as selector from "../selectors";
@@ -55,16 +56,15 @@ const OptionsToggle = ({
 		minimal={true}
 		icon="sliders"
 		aria-label="Options"
+		title="Options"
 		tabIndex={0}
 		aria-pressed={displayOptions}
-		className={displayOptions ? "nav-active" : undefined}
+		className={displayOptions ? "nav-icon nav-active" : "nav-icon"}
 		onClick={() => {
 			sendEvent(`options`, !displayOptions ? "on" : "off");
 			setDisplayOptions(!displayOptions);
 		}}
-	>
-		Options
-	</Button>
+	/>
 );
 
 const ConnectedOptionsToggle = connect(
@@ -78,7 +78,11 @@ const ConnectedOptionsToggle = connect(
 	}),
 )(OptionsToggle);
 
-const sourceTypeOptions = sourceTypes.map((t) => ({ value: t, label: t }));
+const sourceTypeOptions = sourceTypes.map((t) => ({
+	value: t,
+	label: t,
+	icon: sourceTypeIcon(t),
+}));
 
 type ConversionPickerProps = {
 	sourceType: SourceType;
@@ -169,14 +173,16 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			{embedded ? null : (
 				<div className="nav-right">
 					<Button
+						icon="plug"
 						minimal={true}
 						className="no-mobile nav-connect"
+						title="Connect your agent"
 						onClick={() => {
 							sendEvent("connect agent", "open");
 							setConnectOpen(true);
 						}}
 					>
-						Connect your agent
+						Agents
 					</Button>
 					<ConnectAgentDialog
 						open={connectOpen}
