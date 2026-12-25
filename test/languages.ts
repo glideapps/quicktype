@@ -1271,6 +1271,9 @@ export const KotlinLanguage: Language = {
     },
     diffViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "bug427.json",
         "keywords.json",
         // The two graphs disambiguate enum case names against different
@@ -1351,6 +1354,9 @@ export const KotlinJacksonLanguage: Language = {
     },
     diffViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "bug427.json",
         "keywords.json",
         "blns-object.json",
@@ -1390,6 +1396,9 @@ export const KotlinXLanguage: Language = {
     diffViaSchema: true,
     roundtripViaSchema: true,
     skipDiffViaSchema: [
+        // Kotlin infers a string for times with trailing zeros, because
+        // `OffsetDateTime` drops them, but the schema says `date-time`.
+        "real-world-values.json",
         "blns-object.json",
         "bug427.json",
         "keywords.json",
