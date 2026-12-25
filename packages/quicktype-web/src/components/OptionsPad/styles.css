@@ -84,6 +84,31 @@
 	font-weight: 500;
 }
 
+.unused-options > summary {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 0;
+	cursor: pointer;
+	list-style: none;
+}
+
+.unused-options > summary::-webkit-details-marker {
+	display: none;
+}
+
+.unused-options > summary:hover {
+	color: var(--panel-fg);
+}
+
+.unused-options[open] > summary {
+	margin-bottom: 10px;
+}
+
+.unused-options[open] > summary svg {
+	transform: rotate(90deg);
+}
+
 .instruments .qt-input,
 .instruments .qt-select-trigger {
 	background: var(--panel-input-bg);

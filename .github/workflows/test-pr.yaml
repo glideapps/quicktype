@@ -115,6 +115,7 @@ jobs:
                     - fsharp,schema-fsharp
                     - lean
                     - schema-lean
+                    - zig,schema-zig
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
@@ -232,6 +233,12 @@ jobs:
             - name: Install Protobuf
               if: ${{ contains(matrix.fixture, 'protobuf') }}
               run: pip3 install grpcio-tools==1.86.1
+
+            - name: Install Zig
+              if: ${{ contains(matrix.fixture, 'zig') }}
+              run: |
+                  pip3 install ziglang==0.17.1
+                  python3 -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))' >> $GITHUB_PATH
 
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}

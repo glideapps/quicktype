@@ -20,6 +20,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("lean")).toBe("lean");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("swift")).toBe("swift");
+		expect(highlightLanguage("zig")).toBe("zig");
 		expect(highlightLanguage("python")).toBe("python");
 	});
 

@@ -472,6 +472,38 @@ export const RustLanguage: Language = {
     sourceFiles: ["src/language/Rust/index.ts"],
 };
 
+export const ZigLanguage: Language = {
+    name: "zig",
+    base: "test/fixtures/zig",
+    compileCommand: "zig fmt --check TopLevel.zig && zig build-exe main.zig",
+    runCommand(sample: string) {
+        return `./main "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: false,
+    features: [
+        "enum",
+        "union",
+        "discriminated-union",
+        "no-defaults",
+        "integer",
+        "strict-optional",
+    ],
+    output: "TopLevel.zig",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [
+        // `std.json` also accepts the number of an enum case.
+        "enum.schema",
+        // Optional properties accept `null`.
+        "optional-property.schema",
+    ],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Zig/index.ts"],
+};
+
 export const BloodLanguage: Language = {
     name: "blood",
     base: "test/fixtures/blood",
