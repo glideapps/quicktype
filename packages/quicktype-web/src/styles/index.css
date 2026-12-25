@@ -1,3 +1,5 @@
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 @import "./theme.css";
 @import "tailwindcss";
 @import "./ui.css";
