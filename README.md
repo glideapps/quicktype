@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/quicktype.svg)](https://badge.fury.io/js/quicktype)
 [![Build status](https://github.com/glideapps/quicktype/actions/workflows/test-pr.yaml/badge.svg?branch=master)](https://github.com/glideapps/quicktype/actions/workflows/test-pr.yaml)
 
-`quicktype` generates strongly-typed models and serializers from JSON, JSON Schema, TypeScript, and [GraphQL queries](https://blog.quicktype.io/graphql-with-quicktype/), making it a breeze to work with JSON type-safely in many programming languages.
+`quicktype` generates strongly-typed models and serializers from JSON, JSON Schema, OpenAPI, TypeScript, and [GraphQL queries](https://blog.quicktype.io/graphql-with-quicktype/), making it a breeze to work with JSON type-safely in many programming languages.
 
 -   [Try `quicktype` in your browser](https://app.quicktype.io).
 -   Read ['A first look at quicktype'](http://blog.quicktype.io/first-look/) for more introduction.
@@ -14,8 +14,8 @@
 | JSON | JSON API URLs | [JSON Schema](https://app.quicktype.io/#s=coordinate) |
 | ---- | ------------- | ----------------------------------------------------- |
 
-| TypeScript | GraphQL queries |
-| ---------- | --------------- |
+| [OpenAPI](https://app.quicktype.io/#s=library.yaml) | TypeScript | GraphQL queries |
+| --------------------------------------------------- | ---------- | --------------- |
 
 ### Target Languages
 
@@ -99,6 +99,19 @@ quicktype -s schema schema.json -o src/nodejs/Models.ts
 # JSON, so different programs in your stack can communicate
 # seamlessly.
 ```
+
+### Generating code from OpenAPI
+
+If you have an [OpenAPI](https://www.openapis.org) document, `quicktype` can generate types for all schemas in it. This works with versions 2.0 (Swagger), 3.0, 3.1, and 3.2, in YAML or JSON, and the document can refer to other files:
+
+```bash
+quicktype openapi.yaml -o src/ios/Models.swift
+quicktype --src-lang openapi https://example.com/api.json -o src/android/Models.kt
+```
+
+You need `--src-lang openapi` only if the file name doesn't have `openapi` or `swagger` in it, like `openapi.yaml` or `petstore.swagger.json` do.
+
+JSON requests and responses whose schemas don't have names get types named after the operation, such as `ListPetsResponse`. `quicktype` generates types and serializers, but not a client that calls the API.
 
 ### Generating code from TypeScript
 

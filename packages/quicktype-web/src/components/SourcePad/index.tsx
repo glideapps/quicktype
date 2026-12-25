@@ -24,6 +24,7 @@ import { AceEditor } from "./style";
 
 import "ace-builds/src-noconflict/mode-json";
 import "ace-builds/src-noconflict/mode-typescript";
+import "ace-builds/src-noconflict/mode-yaml";
 import "ace-builds/src-noconflict/theme-github";
 import "ace-builds/src-noconflict/theme-github_dark";
 
@@ -31,6 +32,7 @@ import "../../styles/SourcePad.css";
 
 import * as analytics from "../../analytics";
 import { type Source, type Sample, SourceType } from "../../quicktype";
+import { sourceTypeForEdit } from "../../sourceTypeForEdit";
 import SampleMenu from "../SampleMenu";
 import Toaster from "../Toaster";
 import { lookupSample } from "../../samples";
@@ -116,12 +118,23 @@ function prettify(source: Source) {
 	return source;
 }
 
+function editorMode(sourceType: SourceType, source: string): string {
+	if (sourceType === SourceType.TypeScript) {
+		return "typescript";
+	}
+	const isYAML =
+		sourceType === SourceType.OpenAPI && !source.trimStart().startsWith("{");
+	return isYAML ? "yaml" : "json";
+}
+
 class SourcePad extends React.Component<Props, State> {
 	unsubscribe!: Unsubscribe;
 	unsubscribeTheme?: () => void;
 	editor?: Ace.Editor;
 	editorResizeObserver?: ResizeObserver;
 	nameEntry!: HTMLInputElement;
+	/// Whether the next change replaces everything
+	isReplacing = false;
 
 	sendEditEventDebounced = _.debounce(
 		() => this.sendEvent("edit source"),
@@ -204,9 +217,11 @@ class SourcePad extends React.Component<Props, State> {
 				return;
 			}
 
+			this.isReplacing = true;
 			this.sendEvent("paste");
 			signal.send("SourcePasted");
 			setImmediate(() => {
+				this.isReplacing = false;
 				// Focusing the name field on a phone would pop the keyboard
 				// right after the user pasted; leave focus alone there.
 				if (!isNarrowScreen()) {
@@ -228,8 +243,11 @@ class SourcePad extends React.Component<Props, State> {
 	}
 
 	lint(source: string): JSONLintErrorResult | undefined {
-		// quicktype reports errors in TypeScript when it generates the output.
-		const isJSON = this.sourceState.sourceType !== SourceType.TypeScript;
+		// quicktype reports errors in these when it generates the output.
+		const isJSON = !includes(
+			[SourceType.TypeScript, SourceType.OpenAPI],
+			this.sourceState.sourceType,
+		);
 		if (isJSON && this.shouldLint(source)) {
 			const lintResult = JSONLint(source);
 			if (isLintError(lintResult)) {
@@ -456,7 +474,14 @@ class SourcePad extends React.Component<Props, State> {
 			},
 			() => sample,
 		);
-		this.setSourceState({ sources, sourceType: this.sourceState.sourceType });
+		this.setSourceState({
+			sources,
+			sourceType: sourceTypeForEdit(
+				this.sourceState.sourceType,
+				sample.source,
+				this.isReplacing,
+			),
+		});
 	}
 
 	mapSources(
@@ -740,11 +765,10 @@ class SourcePad extends React.Component<Props, State> {
 				</div>
 				<AceEditor
 					onLoad={this.onEditorLoad}
-					mode={
-						this.sourceState.sourceType === SourceType.TypeScript
-							? "typescript"
-							: "json"
-					}
+					mode={editorMode(
+						this.sourceState.sourceType,
+						this.selectedSource,
+					)}
 					theme={
 						this.state.colorScheme === "dark" ? "github_dark" : "github"
 					}

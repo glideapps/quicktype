@@ -77,6 +77,24 @@ describe("generateFiles", () => {
 		expect(failed.error?.message).toMatch(/Cannot find name 'Name'/);
 	}, 15000);
 
+	it("generates Rust from OpenAPI", async () => {
+		const sample = lookupSample("library.yaml");
+		expect(sample?.sourceType).toBe(SourceType.OpenAPI);
+		const { result, error } = await generateFiles({
+			receipt: 1,
+			sourceType: SourceType.OpenAPI,
+			sources: sample?.sources ?? [],
+			options: { lang: "rust" },
+		});
+		expect(error).toBeUndefined();
+		const text = Object.values(result ?? {})
+			.flatMap((file) => file.lines)
+			.join("\n");
+		expect(text).toMatch(/pub enum Item \{/);
+		expect(text).toMatch(/pub loan: Option<Loan>/);
+		expect(text).toMatch(/pub struct SearchItemsResponse \{/);
+	}, 15000);
+
 	it.each([
 		"person.ts",
 		"playlist.ts",

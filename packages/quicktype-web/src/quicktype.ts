@@ -6,6 +6,8 @@ import {
 	type JSONSchema,
 	type Input,
 	jsonInputForTargetLanguage,
+	parseJSON,
+	schemaForOpenAPI,
 	schemaForTypeScript,
 	type LanguageName,
 } from "quicktype-core";
@@ -14,6 +16,7 @@ export enum SourceType {
 	JSON = "JSON",
 	Multiple = "Multiple JSON",
 	Schema = "JSON Schema",
+	OpenAPI = "OpenAPI",
 	TypeScript = "TypeScript",
 	Postman = "Postman v2.1",
 }
@@ -22,6 +25,7 @@ export const sourceTypes = [
 	SourceType.JSON,
 	SourceType.Multiple,
 	SourceType.Schema,
+	SourceType.OpenAPI,
 	SourceType.TypeScript,
 	SourceType.Postman,
 ];
@@ -53,7 +57,10 @@ export interface Source {
 class BrowserSchemaStore extends JSONSchemaStore {
 	async fetch(address: string): Promise<JSONSchema | undefined> {
 		const fetched = await fetch(address);
-		return fetched.json();
+		if (!fetched.ok) {
+			return undefined;
+		}
+		return parseJSON(await fetched.text(), "JSON Schema", address);
 	}
 }
 
@@ -73,6 +80,16 @@ export async function makeTypeSources(
 				});
 			}
 			input = schemaInput;
+			break;
+		case SourceType.OpenAPI:
+			const openAPIInput = new JSONSchemaInput(undefined);
+			await openAPIInput.addSource(
+				await schemaForOpenAPI(
+					sources.flatMap((s) => s.samples.map(({ source }) => ({ source }))),
+					new BrowserSchemaStore(),
+				),
+			);
+			input = openAPIInput;
 			break;
 		case SourceType.TypeScript:
 			const typeScriptInput = new JSONSchemaInput(undefined);

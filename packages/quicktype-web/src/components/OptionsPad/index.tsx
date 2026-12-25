@@ -291,7 +291,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 	render() {
 		const { sourceType } = this.props.store.getState().sourcePad;
 		const isSchema = _.includes(
-			[SourceType.Schema, SourceType.TypeScript],
+			[SourceType.Schema, SourceType.OpenAPI, SourceType.TypeScript],
 			sourceType,
 		);
 

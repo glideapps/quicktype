@@ -107,6 +107,11 @@ export { FetchingJSONSchemaStore } from "./input/FetchingJSONSchemaStore.js";
 export { JSONSchemaStore, type JSONSchema } from "./input/JSONSchemaStore.js";
 export { sourcesFromPostmanCollection } from "./input/PostmanCollection.js";
 export {
+    isOpenAPI,
+    type OpenAPISource,
+    schemaForOpenAPI,
+} from "./input/openapi/index.js";
+export {
     schemaForTypeScript,
     type TypeScriptImportResolver,
     type TypeScriptSource,

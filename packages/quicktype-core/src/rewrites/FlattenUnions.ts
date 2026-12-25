@@ -16,7 +16,12 @@ import {
     discriminatedUnionForMembers,
     discriminatedUnionForType,
 } from "../Type/DiscriminatedUnion.js";
-import { IntersectionType, type Type, UnionType } from "../Type/Type.js";
+import {
+    IntersectionType,
+    ObjectType,
+    type Type,
+    UnionType,
+} from "../Type/Type.js";
 import type { StringTypeMapping } from "../Type/TypeBuilderUtils.js";
 import type { TypeGraph } from "../Type/TypeGraph.js";
 import { type TypeRef, derefTypeRef, typeRefIndex } from "../Type/TypeRef.js";
@@ -102,6 +107,41 @@ export function flattenUnions(
         for (const t of graph.allTypesUnordered()) {
             if (t instanceof IntersectionType) t.members.forEach(addUnions);
         }
+    }
+
+    /**
+     * Whether we have to resolve intersections before we know if these are the
+     * members of a discriminated union.  That's the case if a property that
+     * could tell them apart is an intersection, for example because it's
+     * declared in more than one member of an `allOf`.
+     */
+    function mustResolveDiscriminator(
+        u: UnionType,
+        members: Iterable<Type>,
+    ): boolean {
+        if (!keepDiscriminatedUnions || unionsInIntersections.has(u)) {
+            return false;
+        }
+
+        const objects: ObjectType[] = [];
+        for (const t of members) {
+            if (t.kind === "null") continue;
+            if (!(t instanceof ObjectType)) return false;
+            objects.push(t);
+        }
+
+        if (objects.length < 2) return false;
+
+        return iterableSome(objects[0].getProperties().keys(), (name) => {
+            const types: Type[] = [];
+            for (const o of objects) {
+                const p = o.getProperties().get(name);
+                if (p === undefined || p.isOptional) return false;
+                types.push(p.type);
+            }
+
+            return types.some((t) => containsIntersection(t, new Set()));
+        });
     }
 
     /** Whether `flattenUnions` doesn't have to change a union. */
@@ -293,10 +333,14 @@ export function flattenUnions(
     ) as Set<UnionType>;
     const nonCanonicalUnions = setFilter(allUnions, (u) => !isFinished(u));
     let foundIntersection = false;
-    const groups = makeGroupsToFlatten(nonCanonicalUnions, (members) => {
+    const groups = makeGroupsToFlatten(nonCanonicalUnions, (members, u) => {
         messageAssert(members.size > 0, "IRNoEmptyUnions", {});
-        if (!iterableSome(members, (m) => m instanceof IntersectionType))
+        if (
+            !iterableSome(members, (m) => m instanceof IntersectionType) &&
+            !mustResolveDiscriminator(u, members)
+        ) {
             return true;
+        }
 
         // FIXME: This is stupid.  `flattenUnions` returns true when no more union
         // flattening is necessary, but `resolveIntersections` can introduce new

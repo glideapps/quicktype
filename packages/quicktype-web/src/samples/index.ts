@@ -1,7 +1,7 @@
 import * as _ from "lodash";
 
 import { SourceType, type Source } from "../quicktype";
-import { sourcesFromPostmanCollection } from "quicktype-core";
+import { isOpenAPI, sourcesFromPostmanCollection } from "quicktype-core";
 
 import welcomeJson from "./welcome.json";
 import pokedexJson from "./pokedex.json";
@@ -12,6 +12,7 @@ import pokedexSchemaJson from "./pokedex-schema.json";
 import personTypeScript from "./person.ts?raw";
 import playlistTypeScript from "./playlist.ts?raw";
 import ordersTypeScript from "./orders.ts?raw";
+import libraryOpenAPI from "./library.yaml?raw";
 import postmanEchoJson from "./Postman Echo.postman_collection.json";
 
 import _wordwrap from "wordwrap";
@@ -94,9 +95,7 @@ function makeSources(
 		default:
 			const topLevelName = _.upperFirst(_.camelCase(removeExtension(name)));
 			const jsonSource =
-				sourceType === SourceType.TypeScript
-					? data
-					: JSON.stringify(data, null, 2);
+				typeof data === "string" ? data : JSON.stringify(data, null, 2);
 			const source = { topLevelName, samples: [{ name, source: jsonSource }] };
 			return { name: topLevelName, sources: [source], sourceType };
 	}
@@ -140,6 +139,13 @@ export async function fromFiles(files: File[]): Promise<SourceData> {
 			sourceType: SourceType.TypeScript,
 		};
 	}
+	if (sources.every((s) => isOpenAPI(s.samples[0].source))) {
+		return {
+			name: "TopLevel",
+			sources,
+			sourceType: SourceType.OpenAPI,
+		};
+	}
 	if (files.length === 1) {
 		const file = files[0];
 		if (file.name.includes("postman_collection")) {
@@ -177,6 +183,7 @@ const sampleSources: Record<string, any> = {
 	"music.json": musicJson,
 	"coordinate.json": coordinateJson,
 	"pokedex-schema.json": pokedexSchemaJson,
+	"library.yaml": libraryOpenAPI,
 	"person.ts": personTypeScript,
 	"playlist.ts": playlistTypeScript,
 	"orders.ts": ordersTypeScript,
@@ -187,6 +194,7 @@ export const samples: [SourceType, string[]][] = [
 	[SourceType.JSON, ["welcome.json", "pokedex.json", "temperatures.json"]],
 	[SourceType.Multiple, ["music.json"]],
 	[SourceType.Schema, ["coordinate.json", "pokedex-schema.json"]],
+	[SourceType.OpenAPI, ["library.yaml"]],
 	[SourceType.TypeScript, ["person.ts", "playlist.ts", "orders.ts"]],
 	[SourceType.Postman, ["postman-echo.json"]],
 ];
