@@ -27,6 +27,7 @@ import typescript from "highlight.js/lib/languages/typescript";
 
 import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
+import lua from "./luaLanguage";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
 
@@ -61,6 +62,7 @@ hljs.registerLanguage("java", java);
 hljs.registerLanguage("javascript", javascript);
 hljs.registerLanguage("json", json);
 hljs.registerLanguage("kotlin", kotlin);
+hljs.registerLanguage("lua", lua);
 hljs.registerLanguage("objectivec", objectivec);
 hljs.registerLanguage("php", php);
 hljs.registerLanguage("pike", pike);
@@ -104,6 +106,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"json-schema": "json",
 	schema: "json",
 	kotlin: "kotlin",
+	lua: "lua",
 	objc: "objectivec",
 	"objective-c": "objectivec",
 	objectivec: "objectivec",
