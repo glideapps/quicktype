@@ -1,0 +1,9 @@
+{
+    "obj": { "a": 1 },
+    "Error": { "b": 1 },
+    "iterator": { "c": 1 },
+    "Marshal": 1,
+    "mapper": 1,
+    "klaxon": 1,
+    "optional": [{ "list": [1] }, {}]
+}
