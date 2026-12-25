@@ -1,0 +1,67 @@
+{
+    "name": "quicktype-web",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The web app at app.quicktype.io",
+    "license": "Apache-2.0",
+    "type": "module",
+    "dependencies": {
+        "@radix-ui/react-popover": "^1.4.1",
+        "@radix-ui/react-select": "^2.5.1",
+        "@radix-ui/react-switch": "^1.4.6",
+        "@radix-ui/react-tabs": "^1.2.6",
+        "@radix-ui/react-tooltip": "^1.5.1",
+        "ace-builds": "^1.45.2",
+        "classnames": "^2.5.1",
+        "downloadjs": "^1.4.7",
+        "hashcode": "^1.0.3",
+        "highlight.js": "^11.13.0",
+        "jszip": "^3.10.2",
+        "lodash": "^4.18.1",
+        "lucide-react": "^1.94.0",
+        "posthog-js": "^1.466.2",
+        "query-string": "^10.0.1",
+        "quicktype-core": "file:../quicktype-core",
+        "react": "^19.3.1",
+        "react-ace": "^15.0.0",
+        "react-dom": "^19.3.1",
+        "react-redux": "^9.3.1",
+        "redux": "^5.0.1",
+        "styled-components": "^6.7.0",
+        "wordwrap": "^1.0.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/downloadjs": "^1.4.6",
+        "@types/gtag.js": "^0.0.20",
+        "@types/lodash": "^4.17.28",
+        "@types/node": "^22.20.0",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@types/wordwrap": "^1.0.3",
+        "@vitejs/plugin-react": "^6.3.1",
+        "json-lint": "github:quicktype/jsonlint",
+        "tailwindcss": "^4.3.5",
+        "typescript": "~7.1.2",
+        "vite": "^8.4.4",
+        "vitest": "^5.1.2"
+    },
+    "scripts": {
+        "start": "vite",
+        "build": "tsc && vite build",
+        "preview": "vite preview",
+        "test": "vitest run"
+    },
+    "browserslist": {
+        "production": [
+            ">0.2%",
+            "not dead",
+            "not op_mini all"
+        ],
+        "development": [
+            "last 1 chrome version",
+            "last 1 firefox version",
+            "last 1 safari version"
+        ]
+    }
+}

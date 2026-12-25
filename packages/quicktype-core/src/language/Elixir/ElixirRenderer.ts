@@ -27,8 +27,6 @@ import { forbiddenModuleNames, reservedWords } from "./constants.js";
 import type { elixirOptions } from "./language.js";
 import {
     capitalizeFirstLetter,
-    escapeDoubleQuotes,
-    escapeNewLines,
     memberNameStyle,
     simpleNameStyle,
     stringEscape,
@@ -183,7 +181,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
         }
         if (pattern !== undefined) {
             constraints.push(
-                `Regex.match?(Regex.compile!("${escapeDoubleQuotes(pattern.replace(/\\/g, "\\\\"))}"), value)`,
+                `Regex.match?(Regex.compile!("${stringEscape(pattern)}"), value)`,
             );
         }
         return matchType<Sourcelike>(
@@ -242,7 +240,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         if (!p.isOptional) {
                             requiredAttributeArgs.push([
                                 '"',
-                                jsonName,
+                                stringEscape(jsonName),
                                 '" => _,',
                             ]);
                         }
@@ -335,7 +333,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         if (!p.isOptional) {
                             requiredAttributeArgs.push([
                                 '"',
-                                jsonName,
+                                stringEscape(jsonName),
                                 '" => _,',
                             ]);
                         }
@@ -531,12 +529,12 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
     private fromDynamic(
         t: Type,
+        // Already escaped for use in a double-quoted string literal.
         jsonName: string,
         name: Name,
         optional = false,
         allowNull = true,
     ): Sourcelike {
-        jsonName = jsonName.replace(/#/g, "\\u{23}");
         const primitive = ['m["', jsonName, '"]'];
         const checked = ["decode_", name, "(", primitive, ")"];
         const optionalChecked = allowNull
@@ -1042,11 +1040,9 @@ export class ElixirRenderer extends ConvenienceRenderer {
                                 c,
                                 "none",
                                 (name, jsonName, p) => {
-                                    jsonName = escapeDoubleQuotes(jsonName);
-                                    jsonName = escapeNewLines(jsonName);
                                     const expression = this.fromDynamic(
                                         p.type,
-                                        jsonName,
+                                        stringEscape(jsonName),
                                         name,
                                         p.isOptional,
                                         p.type.isNullable,
@@ -1143,7 +1139,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         if (this.isValidAtom(json)) {
                             this.emitLine(":", json, ",");
                         } else {
-                            this.emitLine(":", `"${json}"`, ",");
+                            this.emitLine(":", `"${stringEscape(json)}"`, ",");
                         }
                     });
                 });

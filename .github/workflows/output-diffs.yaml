@@ -5,6 +5,8 @@ on:
         branches:
             - master
     pull_request:
+        paths-ignore:
+            - "packages/quicktype-web/**"
 
 permissions:
     contents: read

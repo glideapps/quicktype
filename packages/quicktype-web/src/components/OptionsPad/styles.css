@@ -1,0 +1,143 @@
+.instruments {
+	display: flex;
+	flex: 0 0 var(--instruments-width);
+	flex-direction: column;
+	width: var(--instruments-width);
+	max-width: calc(100% - 320px);
+	min-height: 0;
+	overflow: auto;
+	padding: 10px 14px 16px;
+	background: var(--panel-bg);
+	color: var(--panel-fg);
+	font-size: 13px;
+	color-scheme: inherit;
+}
+
+.instruments.hidden {
+	display: none;
+}
+
+.instruments .qt-tabs {
+	flex: 1 1 auto;
+}
+
+.instruments .qt-switch {
+	color: var(--panel-fg);
+}
+
+.instruments .qt-label {
+	color: var(--panel-muted);
+}
+
+.instruments .qt-input,
+.instruments .qt-select-trigger {
+	background: var(--panel-input-bg);
+	border-color: var(--panel-border);
+	color: var(--panel-fg);
+}
+
+.instruments .qt-select-trigger:hover {
+	background: var(--color-hover);
+}
+
+.instruments .qt-tab {
+	color: var(--panel-muted);
+}
+
+.instruments .qt-tab-list {
+	border-bottom-color: var(--panel-border);
+}
+
+.instruments .qt-switch-label .qt-icon-help,
+.instruments .help-icon {
+	flex: 0 0 auto;
+	opacity: 0.4;
+	margin-left: 2px;
+}
+
+.instruments-header {
+	display: none;
+}
+
+.options-backdrop {
+	display: none;
+}
+
+/* On narrow screens the panel becomes a bottom sheet */
+@media (max-width: 800px) {
+	.instruments {
+		position: fixed;
+		z-index: 20;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		width: auto;
+		max-width: none;
+		max-height: 75vh;
+		padding: 0 16px calc(20px + env(safe-area-inset-bottom));
+		border: 1px solid var(--panel-border);
+		border-bottom: 0;
+		border-radius: 14px 14px 0 0;
+		box-shadow: 0 -8px 32px var(--color-shadow);
+		animation: qt-sheet-in 180ms ease-out;
+	}
+
+	.instruments-header {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin: 0 -16px 8px;
+		padding: 10px 8px 8px 16px;
+		background: var(--panel-bg);
+		border-bottom: 1px solid var(--panel-border);
+	}
+
+	.instruments-header::before {
+		content: "";
+		position: absolute;
+		top: 6px;
+		left: 50%;
+		width: 36px;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--color-border-strong);
+		transform: translateX(-50%);
+	}
+
+	.instruments-title {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.options-backdrop {
+		display: block;
+		position: fixed;
+		z-index: 19;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.35);
+		animation: qt-fade-in 180ms ease-out;
+	}
+}
+
+@keyframes qt-sheet-in {
+	from {
+		transform: translateY(24px);
+		opacity: 0;
+	}
+	to {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+@keyframes qt-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}

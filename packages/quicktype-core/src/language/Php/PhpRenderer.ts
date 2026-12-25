@@ -1767,7 +1767,7 @@ export class PhpRenderer extends ConvenienceRenderer {
                         " = new ",
                         enumName,
                         "('",
-                        jsonName,
+                        stringEscape(jsonName),
                         "');",
                     );
                 });

@@ -1,0 +1,15 @@
+{
+    "escapedText": "single ' quote",
+    "escapedTexts": [
+        "plain",
+        "single ' quote",
+        "double \" quote",
+        "back \\ slash",
+        "ends with backslash\\",
+        "php'.missing_function().'",
+        "hash #{missing_function()}",
+        "dollar ${missingFunction()} $missing",
+        "paren \\(missingFunction())"
+    ],
+    "quotedOrFlag": { "key #{missing_function()}": "escapedText" }
+}

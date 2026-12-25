@@ -1,0 +1,117 @@
+.nav {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	align-items: center;
+	flex: 0 0 auto;
+	height: var(--nav-height);
+	padding: 0 10px 0 14px;
+	background: var(--color-surface);
+	border-bottom: 1px solid var(--color-border);
+	color: var(--color-fg);
+}
+
+.nav-left,
+.nav-right,
+.nav-conversion {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+}
+
+.nav-right {
+	justify-self: end;
+}
+
+.nav-logo {
+	display: block;
+	width: 104px;
+	height: 19px;
+	background-color: var(--color-fg);
+	-webkit-mask: url("/logo-small.svg") no-repeat left center / contain;
+	mask: url("/logo-small.svg") no-repeat left center / contain;
+	opacity: 0.9;
+}
+
+.nav-logo:hover {
+	opacity: 1;
+}
+
+.nav .qt-btn {
+	padding: 5px 9px;
+	color: var(--color-fg-secondary);
+	font-size: 12.5px;
+	font-weight: 500;
+}
+
+.nav .qt-btn:hover,
+.nav .qt-btn.nav-active {
+	color: var(--color-fg);
+	background: var(--color-hover);
+}
+
+.nav .nav-connect {
+	margin-right: 6px;
+}
+
+/* "JSON to Swift" conversion picker, left-aligned after the logo */
+
+.nav-conversion {
+	margin-left: 20px;
+}
+
+.nav-conversion .qt-select-trigger {
+	height: 28px;
+	font-size: 13px;
+	color: var(--color-fg);
+}
+
+.nav-conversion-to {
+	padding: 0 2px;
+	color: var(--color-muted);
+	font-size: 13px;
+}
+
+.nav-conversion .output-action {
+	margin-left: 6px;
+}
+
+@media (max-width: 800px) {
+	.nav {
+		padding: 0 6px 0 10px;
+	}
+
+	/* Show just the round mark of the wordmark to make room for the picker:
+	   the glyph is the leftmost 25 of the SVG's 137 units. */
+	.nav-logo {
+		width: 24px;
+		height: 24px;
+		-webkit-mask: url("/logo-small.svg") no-repeat left center / auto 23px;
+		mask: url("/logo-small.svg") no-repeat left center / auto 23px;
+	}
+
+	.nav-conversion {
+		margin-left: 10px;
+	}
+
+	.nav-conversion .qt-select-trigger {
+		max-width: 38vw;
+		padding: 0 2px 0 6px;
+	}
+
+	/* The overlay button in the output pane covers copying on small screens */
+	.nav-conversion .output-action {
+		display: none;
+	}
+
+	/* Icon-only actions on the right */
+	.nav-right .qt-btn {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+	}
+
+	.nav-right .qt-btn-label {
+		display: none;
+	}
+}

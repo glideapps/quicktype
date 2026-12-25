@@ -1,0 +1,73 @@
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	flex: 0 0 var(--sidebar-width);
+	width: var(--sidebar-width);
+	max-width: calc(100% - 320px);
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--editor-bg);
+	color: var(--sidebar-fg);
+}
+
+.sidebar .controls {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: row;
+	align-items: flex-end;
+	gap: 8px;
+	padding: 10px 12px;
+}
+
+.sidebar .qt-label {
+	margin: 0;
+	color: var(--sidebar-muted);
+}
+
+.sidebar .controls .top-level {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.json-error-marker {
+	position: absolute;
+	background: rgba(209, 52, 56, 0.18);
+}
+
+.tree-container {
+	display: none;
+	flex: 0 0 200px;
+	position: relative;
+	overflow: auto;
+	padding: 4px 0;
+	border-top: 1px solid var(--color-border);
+	background: var(--sidebar-bg);
+}
+
+.multisource .tree-container {
+	display: block;
+}
+
+.tree-container .tree-controls {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	justify-content: flex-end;
+	gap: 4px;
+	padding: 4px 8px;
+}
+
+.tree-container .tree-controls .qt-btn {
+	padding: 3px 7px;
+	font-size: 12px;
+	background: transparent;
+	border-color: transparent;
+	color: var(--color-fg-secondary);
+}
+
+.tree-container .tree-controls .qt-btn:hover {
+	background: var(--color-hover);
+	color: var(--color-fg);
+}
