@@ -27,6 +27,7 @@ import typescript from "highlight.js/lib/languages/typescript";
 
 import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
+import gleam from "./gleamLanguage";
 import lean from "./leanLanguage";
 import lua from "./luaLanguage";
 import pike from "./pikeLanguage";
@@ -57,6 +58,7 @@ hljs.registerLanguage("dart", dart);
 hljs.registerLanguage("elixir", elixir);
 hljs.registerLanguage("elm", elm);
 hljs.registerLanguage("fsharp", fsharp);
+hljs.registerLanguage("gleam", gleam);
 hljs.registerLanguage("go", go);
 hljs.registerLanguage("haskell", haskell);
 hljs.registerLanguage("java", java);
@@ -97,6 +99,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"f#": "fsharp",
 	fs: "fsharp",
 	fsharp: "fsharp",
+	gleam: "gleam",
 	go: "go",
 	golang: "go",
 	haskell: "haskell",

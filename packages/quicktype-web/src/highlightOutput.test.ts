@@ -16,6 +16,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("C#")).toBe("csharp");
 		expect(highlightLanguage("fs")).toBe("fsharp");
 		expect(highlightLanguage("F#")).toBe("fsharp");
+		expect(highlightLanguage("gleam")).toBe("gleam");
 		expect(highlightLanguage("lean")).toBe("lean");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("swift")).toBe("swift");
@@ -99,6 +100,36 @@ describe("Protobuf highlighting", () => {
 		);
 		expect(html).toContain('<span class="hljs-title class_">Person</span>');
 		expect(html).toContain('<span class="hljs-type">string</span>');
+	});
+});
+
+describe("Gleam highlighting", () => {
+	it("highlights a generated decoder", () => {
+		const html = highlightOutput(
+			[
+				"/// A person",
+				"pub type Person {",
+				"  Person(name: String)",
+				"}",
+				"",
+				"pub fn person_decoder() -> decode.Decoder(Person) {",
+				'  use name <- decode.field("a \\"name\\"", decode.string)',
+				"  decode.success(Person(name:))",
+				"}",
+			].join("\n"),
+			"gleam",
+		);
+		const span = (scope: string, text: string) =>
+			`<span class="hljs-${scope}">${text}</span>`;
+		expect(html).toContain(span("comment", "/// A person"));
+		expect(html).toContain(span("keyword", "pub"));
+		expect(html).toContain(span("title class_", "Person"));
+		expect(html).toContain(span("attr", "name"));
+		expect(html).toContain(span("built_in", "String"));
+		expect(html).toContain(span("title function_", "person_decoder"));
+		expect(html).toContain(
+			span("string", "&quot;a \\&quot;name\\&quot;&quot;"),
+		);
 	});
 });
 

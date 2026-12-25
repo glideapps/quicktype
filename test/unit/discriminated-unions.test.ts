@@ -75,6 +75,18 @@ pub enum Payment {
         expect(output).not.toContain("CashPayment");
     });
 
+    test("Gleam has a type with several constructors", async () => {
+        const output = await generate("gleam", inlineMembers);
+        expect(output).toContain(`pub type Payment {
+  PaymentCard(last_four: String)
+  PaymentCash
+}`);
+        expect(output).toContain(
+            "Order(payment: Payment, refund: option.Option(Payment))",
+        );
+        expect(output.match(/pub type/g)).toHaveLength(2);
+    });
+
     test("Lua has an alias for a union of classes", async () => {
         const output = await generate("lua", inlineMembers);
         expect(output).toContain(`---@alias Payment
