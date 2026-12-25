@@ -1,8 +1,13 @@
+import { iterableSome, setUnionInto } from "collection-utils";
+
 import {
     anyTypeIssueAnnotation,
     nullTypeIssueAnnotation,
 } from "../../Annotation.js";
-import { ConvenienceRenderer } from "../../ConvenienceRenderer.js";
+import {
+    ConvenienceRenderer,
+    type ForbiddenWordsInfo,
+} from "../../ConvenienceRenderer.js";
 import { DependencyName, type Name, type Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
@@ -68,6 +73,18 @@ export class GoRenderer extends ConvenienceRenderer {
                     : ["MarshalJSON", "UnmarshalJSON"],
             includeGlobalForbidden: false,
         };
+    }
+
+    protected forbiddenForObjectProperties(c: ClassType): ForbiddenWordsInfo {
+        const names: string[] = [];
+        if (!this._options.justTypes && !this._options.justTypesAndPackage) {
+            // Go doesn't allow a field and a method with the same name.
+            if (iterableSome(this.topLevels.values(), (t) => t === c)) {
+                names.push("Marshal");
+            }
+        }
+
+        return { names, includeGlobalForbidden: false };
     }
 
     protected makeEnumCaseNamer(): Namer {
@@ -263,7 +280,7 @@ export class GoRenderer extends ConvenienceRenderer {
                 ? this.collectClassImports(t)
                 : t instanceof UnionType
                   ? this.collectUnionImports(t)
-                  : undefined;
+                  : this.collectTypeImports(t);
         this.emitPackageDefinitons(true, imports);
 
         const unmarshalName = defined(this._topLevelUnmarshalNames.get(name));
@@ -293,7 +310,6 @@ export class GoRenderer extends ConvenienceRenderer {
     private emitClass(c: ClassType, className: Name): void {
         this.startFile(className);
         const columns: Sourcelike[][] = [];
-        const usedTypes = new Set<string>();
         this.forEachClassProperty(c, "none", (name, jsonName, p) => {
             const description = this.descriptionForClassProperty(c, jsonName);
             const docStrings =
@@ -301,13 +317,13 @@ export class GoRenderer extends ConvenienceRenderer {
                     ? description.map((d) => `// ${d}`)
                     : [];
             const goType = this.propertyGoType(p);
-            const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
-                ? ",omitempty"
-                : [];
 
             docStrings.forEach((doc) => {
                 columns.push([doc]);
             });
+            const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
+                ? ",omitempty"
+                : [];
             const tags = this._options.fieldTags
                 .split(",")
                 .map((tag) => `${tag}:"${stringEscape(jsonName)}${omitEmpty}"`)
@@ -317,17 +333,9 @@ export class GoRenderer extends ConvenienceRenderer {
                 [goType, " "],
                 ["`", tags, "`"],
             ]);
-            usedTypes.add(goType.toString());
         });
 
-        this.emitPackageDefinitons(
-            false,
-            usedTypes.has("time.Time") ||
-                usedTypes.has("*,time.Time") ||
-                usedTypes.has("[],time.Time")
-                ? new Set<string>(["time"])
-                : undefined,
-        );
+        this.emitPackageDefinitons(false, this.collectClassImports(c));
         this.emitDescription(this.descriptionForType(c));
         this.emitStruct(className, columns);
         this.endFile();
@@ -451,7 +459,12 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
             ifNotMember: U,
             f: (t: Type, fieldName: Name, goType: Sourcelike) => T,
         ) => T | U = (kind, ifNotMember, f) => {
-            const maybeType = u.findMember(kind);
+            let maybeType = u.findMember(kind);
+            if (kind === "enum" && maybeType === undefined) {
+                // The helper functions treat enums and dates the same.
+                maybeType = u.findMember("date-time");
+            }
+
             if (maybeType === undefined) return ifNotMember;
             return f(
                 maybeType,
@@ -793,67 +806,40 @@ func marshalUnion(pi *int64, pf *float64, pb *bool, ps *string, haveArray bool, 
     }
 
     private collectAllImports(): Set<string> {
-        let imports = new Set<string>();
-        this.forEachObject(
-            "leading-and-interposing",
-            (c: ClassType, _className: Name) => {
-                const classImports = this.collectClassImports(c);
-                imports = new Set([...imports, ...classImports]);
-            },
+        const imports = new Set<string>();
+        this.forEachTopLevel(
+            "none",
+            (t) => setUnionInto(imports, this.collectTypeImports(t)),
+            (t) => this.namedTypeToNameForTopLevel(t) === undefined,
         );
-
-        this.forEachUnion(
-            "leading-and-interposing",
-            (u: UnionType, _unionName: Name) => {
-                const unionImports = this.collectUnionImports(u);
-                imports = new Set([...imports, ...unionImports]);
-            },
+        this.forEachObject("none", (c: ClassType) =>
+            setUnionInto(imports, this.collectClassImports(c)),
+        );
+        this.forEachUnion("none", (u: UnionType) =>
+            setUnionInto(imports, this.collectUnionImports(u)),
         );
         return imports;
     }
 
+    // The imports needed for writing down the type `t`, not for defining it.
+    private collectTypeImports(t: Type): Set<string> {
+        const goType = this.sourcelikeToString(this.goType(t));
+        return new Set(goType.includes("time.Time") ? ["time"] : []);
+    }
+
     private collectClassImports(c: ClassType): Set<string> {
-        const usedTypes = new Set<string>();
-        const mapping: Map<string, string> = new Map();
-        mapping.set("time.Time", "time");
-        mapping.set("*,time.Time", "time");
-        mapping.set("[],time.Time", "time");
-
-        this.forEachClassProperty(c, "none", (_name, _jsonName, p) => {
-            const goType = this.propertyGoType(p);
-            usedTypes.add(goType.toString());
-        });
-
         const imports = new Set<string>();
-        usedTypes.forEach((k) => {
-            const typeImport = mapping.get(k);
-            if (typeImport) {
-                imports.add(typeImport);
-            }
-        });
+        for (const p of c.getProperties().values()) {
+            setUnionInto(imports, this.collectTypeImports(p.type));
+        }
 
         return imports;
     }
 
     private collectUnionImports(u: UnionType): Set<string> {
-        const usedTypes = new Set<string>();
-        const mapping: Map<string, string> = new Map();
-        mapping.set("time.Time", "time");
-        mapping.set("*,time.Time", "time");
-
-        this.forEachUnionMember(u, null, "none", null, (_fieldName, t) => {
-            const goType = this.nullableGoType(t, true);
-            usedTypes.add(goType.toString());
-        });
-
         const imports = new Set<string>();
-        for (const k of usedTypes) {
-            const typeImport = mapping.get(k);
-            if (!typeImport) {
-                continue;
-            }
-
-            imports.add(typeImport);
+        for (const t of u.members) {
+            setUnionInto(imports, this.collectTypeImports(t));
         }
 
         return imports;
