@@ -85,7 +85,7 @@ export const cSharpOptions = {
     useRecords: new BooleanOption(
         "use-records",
         "Generate records instead of classes (C# 9+)",
-        false,
+        true,
     ),
     typeForAny: new EnumOption(
         "any-type",

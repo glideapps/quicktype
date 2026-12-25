@@ -42,10 +42,21 @@ describe("C# use-records", () => {
         expect(output).toContain("internal static partial class Converter");
     });
 
-    test("default remains partial class", async () => {
-        const output = await renderCSharp({ framework: "SystemTextJson" });
+    test("is on by default", async () => {
+        const output = await renderCSharp({});
+        expect(output).toContain("public partial record Person");
+    });
+
+    test.each([
+        { "use-records": false },
+        // Records need C# 9.
+        { "csharp-version": "8" },
+        // Records can't inherit from a class.
+        { "base-class": "EntityData" },
+    ] as const)("emits partial class with %o", async (options) => {
+        const output = await renderCSharp(options);
         expect(output).toContain("public partial class Person");
-        expect(output).not.toContain("public partial record Person");
+        expect(output).not.toContain("partial record");
     });
 
     test("avoids compiler-generated record member names", async () => {

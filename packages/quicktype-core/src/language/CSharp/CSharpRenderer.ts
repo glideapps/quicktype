@@ -71,7 +71,7 @@ export class CSharpRenderer extends ConvenienceRenderer {
             "DateTimeStyles",
             "Guid",
             "Uri",
-            ...(this._csOptions.useRecords
+            ...(this.hasRecords
                 ? ["Clone", "EqualityContract", "PrintMembers", "ToString"]
                 : []),
             // Every `union` has a `Value` property, which can't have the
@@ -88,7 +88,7 @@ export class CSharpRenderer extends ConvenienceRenderer {
             names: [
                 classNamed,
                 ...objectMemberNames,
-                ...(this._csOptions.useRecords
+                ...(this.hasRecords
                     ? ["Clone", "EqualityContract", "PrintMembers"]
                     : []),
             ],
@@ -229,12 +229,18 @@ export class CSharpRenderer extends ConvenienceRenderer {
         return undefined;
     }
 
-    /**
-     * Keyword for named object types.  Records need C# 9+; the option is
-     * independent of `--csharp-version`, which only gates older syntax.
-     */
+    /** Records need C# 9, and can't inherit from a class. */
+    private get hasRecords(): boolean {
+        return (
+            this._csOptions.useRecords &&
+            this._csOptions.version >= 9 &&
+            this._csOptions.baseclass === undefined
+        );
+    }
+
+    /** Keyword for named object types. */
     protected get objectTypeKind(): string {
-        return this._csOptions.useRecords ? "record" : "class";
+        return this.hasRecords ? "record" : "class";
     }
 
     /** C# 15 has `union` types.  Before that, unions are structs. */
@@ -363,11 +369,8 @@ export class CSharpRenderer extends ConvenienceRenderer {
 
         if (this._csOptions.virtual) propertyArray.push("virtual ");
 
-        // `init` needs C# 9.  Classes stay mutable.
-        const setter =
-            this._csOptions.useRecords && this._csOptions.version >= 9
-                ? "init"
-                : "set";
+        // Classes stay mutable.
+        const setter = this.hasRecords ? "init" : "set";
 
         return [...propertyArray, csType, " ", name, ` { get; ${setter}; }`];
     }

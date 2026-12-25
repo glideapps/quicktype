@@ -181,6 +181,7 @@ export const CSharpLanguageRecords: Language = {
     ...CSharpLanguage,
     rendererOptions: {
         ...CSharpLanguage.rendererOptions,
+        "csharp-version": "12",
         "use-records": "true",
     },
 };
@@ -281,6 +282,7 @@ export const CSharp15LanguageNewtonsoft: Language = {
     rendererOptions: {
         ...CSharpLanguage.rendererOptions,
         "csharp-version": "15",
+        "use-records": "false",
     },
 };
 
