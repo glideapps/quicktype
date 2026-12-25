@@ -345,6 +345,20 @@ const languages: Record<string, LanguageNames> = {
 		type: [String.raw`(?!NS[A-Z]|UI[A-Z])${typeName}`],
 		member: [member],
 	},
+	lua: {
+		plain: [String.raw`M(?!\w)`, String.raw`(?<=^---@param )${name}`],
+		library: [
+			// In an annotation
+			String.raw`(?<=^---[@|][^\n]*)${words("any boolean integer lightuserdata nil number string table")}`,
+		],
+		field: [
+			String.raw`(?<=^---@field )${name}`,
+			String.raw`(?<=^[ \t]+)${name}(?= = )`,
+		],
+		type: [typeName],
+		function: [call],
+		member: [member],
+	},
 	php: {
 		// highlight.js takes every return type for a class.
 		keyword: [

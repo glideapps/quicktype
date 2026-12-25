@@ -656,6 +656,44 @@ export const SorbetLanguage: Language = {
     sourceFiles: ["src/language/Sorbet/index.ts"],
 };
 
+export const LuaLanguage: Language = {
+    name: "lua",
+    base: "test/fixtures/lua",
+    // Checks the annotations, and that `main.lua` uses the code correctly.
+    compileCommand: 'lua-language-server --check="$PWD" --checklevel=Hint',
+    runCommand(sample: string) {
+        return `lua5.4 main.lua "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "keywords.json",
+        "combinations2.json",
+        "nst-test-suite.json",
+        "recursive.json",
+        "combinations3.json",
+        "bug427.json",
+        "bug863.json",
+        "kitchen-sink.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "TopLevel.lua",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [],
+    sourceFiles: ["src/language/Lua/index.ts"],
+};
+
 export const GoLanguage: Language = {
     name: "golang",
     base: "test/fixtures/golang",

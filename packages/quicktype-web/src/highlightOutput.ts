@@ -29,6 +29,7 @@ import blood from "./bloodLanguage";
 import { findNames } from "./highlightNames";
 import gleam from "./gleamLanguage";
 import lean from "./leanLanguage";
+import lua from "./luaLanguage";
 import pike from "./pikeLanguage";
 import smithy from "./smithyLanguage";
 
@@ -65,6 +66,7 @@ hljs.registerLanguage("javascript", javascript);
 hljs.registerLanguage("json", json);
 hljs.registerLanguage("kotlin", kotlin);
 hljs.registerLanguage("lean", lean);
+hljs.registerLanguage("lua", lua);
 hljs.registerLanguage("objectivec", objectivec);
 hljs.registerLanguage("php", php);
 hljs.registerLanguage("pike", pike);
@@ -110,6 +112,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	schema: "json",
 	kotlin: "kotlin",
 	lean: "lean",
+	lua: "lua",
 	objc: "objectivec",
 	"objective-c": "objectivec",
 	objectivec: "objectivec",

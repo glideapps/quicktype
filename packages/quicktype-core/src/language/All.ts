@@ -18,6 +18,7 @@ import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { LeanTargetLanguage } from "./Lean/index.js";
+import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
@@ -61,6 +62,7 @@ export const all = [
     new JSONSchemaTargetLanguage(),
     new KotlinTargetLanguage(),
     new LeanTargetLanguage(),
+    new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
