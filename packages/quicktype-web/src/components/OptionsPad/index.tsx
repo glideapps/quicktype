@@ -27,12 +27,15 @@ import {
 	textForOption,
 	type OptionText,
 } from "../../optionText";
+import * as analytics from "../../analytics";
 import { infersTypes, UnusedOptionsContext } from "../../optionEffects";
+import { canTrace } from "../../threads";
 import { defined } from "../../util";
 import type { RootState, OptionsPadState, LanguageOptions } from "../../types";
 import {
 	setLanguageOptions,
 	setInferenceFlags,
+	setShowThreads,
 } from "../../actions";
 
 import "./styles.css";
@@ -251,6 +254,9 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 	}
 
 	otherOptionsTab(options: OptionDefinition[], isSchema: boolean) {
+		const canShowThreads = canTrace(
+			this.props.store.getState().sourcePad.sourceType,
+		);
 		const inference = isSchema
 			? []
 			: _.sortBy(
@@ -266,6 +272,25 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 
 		return (
 			<div>
+				{canShowThreads ? (
+					<OptionGroup title="Display">
+						<BooleanOption
+							text={{
+								label: "Show where types come from",
+								help: "Connect each type to its JSON with a color, and say why it has its shape.",
+							}}
+							checked={this.storeState.showThreads ?? false}
+							toggle={(showThreads) => {
+								analytics.sendEvent(
+									"OptionsPad",
+									"threads",
+									showThreads ? "on" : "off",
+								);
+								this.props.store.dispatch(setShowThreads(showThreads));
+							}}
+						/>
+					</OptionGroup>
+				) : null}
 				{usedInference.length === 0 ? null : (
 					<OptionGroup title="Reading JSON">
 						{usedInference.map(this.componentForInferenceFlag)}

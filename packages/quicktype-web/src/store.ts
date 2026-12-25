@@ -5,7 +5,12 @@ import { languageNamed } from "quicktype-core";
 import * as query from "./query";
 import { migrateOptionsPadState, normalizeLanguageName } from "./languageName";
 import type { RootState } from "./types";
-import { setLanguage, setSourceState, setLanguageOptions } from "./actions";
+import {
+	setLanguage,
+	setLanguageOptions,
+	setShowThreads,
+	setSourceState,
+} from "./actions";
 import { rootState } from "./reducers/RootState";
 
 const stateKey = "state";
@@ -27,6 +32,11 @@ const overrideLanguage = (() => {
 })();
 
 const overrideSample = query.get<string>("s", "sample");
+const overrideThreads = query.get<string>("threads");
+
+function isTrue(value: string): boolean {
+	return ["true", "yes", "1"].includes(value);
+}
 
 function loadState(): RootState | undefined {
 	try {
@@ -81,7 +91,7 @@ function loadLanguageOptionsFromQuery(store: Store<RootState>) {
 
 			let value: string | boolean;
 			if (option.optionType === "boolean") {
-				value = ["true", "yes", "1"].indexOf(overrideOption) !== -1;
+				value = isTrue(overrideOption);
 			} else if (option.optionType === "enum") {
 				if (option.values?.[overrideOption]) {
 					continue;
@@ -113,6 +123,10 @@ export function configureStore(initialState: Partial<RootState> = {}) {
 	}
 
 	loadLanguageOptionsFromQuery(store);
+
+	if (overrideThreads !== undefined) {
+		store.dispatch(setShowThreads(isTrue(overrideThreads)));
+	}
 
 	store.subscribe(
 		throttle(() => {

@@ -12,6 +12,8 @@ import {
 	type LanguageName,
 } from "quicktype-core";
 
+import type { Thread } from "./threads";
+
 export enum SourceType {
 	JSON = "JSON",
 	Multiple = "Multiple JSON",
@@ -40,6 +42,8 @@ export type Files = { [filename: string]: SerializedRenderResult };
 export interface AsyncSerializedRenderResult {
 	result?: Files;
 	error?: RenderError;
+	threads?: Thread[];
+	threadSources: Source[];
 	receipt: number;
 }
 

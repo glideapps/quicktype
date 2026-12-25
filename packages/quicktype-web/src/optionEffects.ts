@@ -77,7 +77,9 @@ function makeTrials(
 	language: TargetLanguage,
 	request: GenerateRequest,
 ): Map<string, Options[]> {
-	const { options, sourceType } = request;
+	const { sourceType } = request;
+	// Tracing takes time, and doesn't change the code
+	const options: Options = { ...request.options, traceTypes: false };
 	const trials = new Map<string, Options[]>();
 	if (infersTypes(sourceType)) {
 		for (const name of inferenceFlagNames) {

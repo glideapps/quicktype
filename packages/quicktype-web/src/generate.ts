@@ -1,4 +1,8 @@
-import { quicktypeMultiFile, type QuickTypeError } from "quicktype-core";
+import {
+	combineRenderResults,
+	quicktypeMultiFile,
+	type QuickTypeError,
+} from "quicktype-core";
 
 import {
 	type BrowserSchemaStore,
@@ -6,6 +10,7 @@ import {
 	type RenderError,
 	makeTypeSources,
 } from "./quicktype";
+import { type Thread, traceThreads } from "./threads";
 import type { GenerateRequest } from "./types";
 
 function makeRenderError(error: unknown): RenderError {
@@ -27,7 +32,11 @@ function makeRenderError(error: unknown): RenderError {
 export async function generateFiles(
 	{ options, sourceType, sources }: GenerateRequest,
 	schemaStore?: BrowserSchemaStore,
-): Promise<{ result?: Files; error?: RenderError }> {
+): Promise<{
+	result?: Files;
+	error?: RenderError;
+	threads?: Thread[];
+}> {
 	try {
 		if (typeof options.lang !== "string") {
 			throw new Error("Target language must be a string");
@@ -50,7 +59,18 @@ export async function generateFiles(
 				annotations: [],
 			};
 		}
-		return { result };
+
+		const { trace } = combineRenderResults(filemap);
+		let threads: Thread[] | undefined;
+		if (trace !== undefined) {
+			try {
+				threads = traceThreads(sources, trace);
+			} catch (error) {
+				// The code is worth more than its explanation
+				console.error("Cannot trace the types", error);
+			}
+		}
+		return { result, threads };
 	} catch (error) {
 		return { error: makeRenderError(error) };
 	}

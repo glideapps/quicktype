@@ -593,10 +593,12 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
 
         // now emit ordered source
         order.forEach((i) => {
-            this.emitGatheredSource(
-                this.gatherSource(() => {
-                    this.emitObject(mapName[i], mapType[i]);
-                }),
+            this.emitTypeBlock(mapType[i], () =>
+                this.emitGatheredSource(
+                    this.gatherSource(() => {
+                        this.emitObject(mapName[i], mapType[i]);
+                    }),
+                ),
             );
         });
 
