@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "6CDaKiVOkKFDlKPt381ctwxLmSEBYQW/Y4U2BJYeQof0tCF5hdWmMCYHo1ug7r7ji2euKT+RNMl4XsnFtlUqZw==",
+  "success": true,
+  "projectFilePath": "/home/user/quicktype/test/fixtures/fsharp/test.fsproj",
+  "expectedPackageFiles": [
+    "/root/.nuget/packages/fsharp.core/8.0.102/fsharp.core.8.0.102.nupkg.sha512"
+  ],
+  "logs": []
+}

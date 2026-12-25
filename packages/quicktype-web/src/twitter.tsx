@@ -7,6 +7,7 @@ import "./styles/tweet.css";
 
 const hashtag: Record<string, string> = {
 	"C#": "csharp",
+	"F#": "fsharp",
 	"Objective-C": "objectivec",
 	"JSON Schema": "jsonschema",
 	Go: "golang",
