@@ -13,6 +13,7 @@ export * from "./Java/index.js";
 export * from "./JavaScript/index.js";
 export * from "./JavaScriptPropTypes/index.js";
 export * from "./JSONSchema/index.js";
+export * from "./Julia/index.js";
 export * from "./Kotlin/index.js";
 export * from "./Objective-C/index.js";
 export * from "./Php/index.js";

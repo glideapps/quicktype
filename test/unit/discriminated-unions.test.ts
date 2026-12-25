@@ -83,6 +83,14 @@ pub enum Payment {
         expect(output).toContain("const :refund, T.nilable(Payment)");
     });
 
+    test("Julia has a constant for a union of structs", async () => {
+        const output = await generate("julia", inlineMembers);
+        expect(output).toContain(
+            "const Payment = Union{CardPayment, CashPayment}",
+        );
+        expect(output).toContain("refund::Union{Nothing, Payment}");
+    });
+
     test("TypeScript has a union of interfaces", async () => {
         const output = await generate("typescript", inlineMembers);
         expect(output).toContain(

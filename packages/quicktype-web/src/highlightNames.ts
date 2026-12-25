@@ -335,6 +335,24 @@ const languages: Record<string, LanguageNames> = {
 		type: [typeName],
 		member: [member],
 	},
+	julia: {
+		library: [
+			words(
+				`AbstractDict AbstractVector Any ArgumentError Base BigFloat BigInt Bool Date Dates Dict
+				Float64 Int64 JSON JSONStyle Nothing Object Omit String StructStyle StructUtils Type
+				Union UUID UUIDs Vector`,
+			),
+		],
+		field: [
+			// In a struct, but not a parameter
+			String.raw`(?<=^    )${name}(?=::)`,
+			String.raw`(?<=^    )${name}(?= = )`,
+		],
+		function: [String.raw`${name}(?=\()`, String.raw`(?<=@)\w+`],
+		type: [typeName],
+		member: [member],
+		enumBody: /@enum \w+ begin([^]*?)\n(?=end\b)/g,
+	},
 	protobuf: {
 		keyword: [words("syntax message enum")],
 		plain: [String.raw`(?<=^package )\w+`, String.raw`[a-z]\w*(?=\.)`],

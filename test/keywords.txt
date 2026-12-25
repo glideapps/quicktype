@@ -23,7 +23,10 @@ atomic_commit
 atomic_noexcept
 auto
 await
+baremodule
 base
+Base
+begin
 bitand
 bitor
 BOOL
@@ -86,6 +89,7 @@ del
 delegate
 delete
 dict
+Dict
 dictionary
 didSet
 do
@@ -95,8 +99,10 @@ dynamic
 dynamic_cast
 elif
 else
+elseif
 encode_quick_type
 Encoder
+end
 enum
 EnumValues	["ready", "done", "ready", "done", "ready", "done", "ready", "done", "ready", "done"]
 Equatable
@@ -118,6 +124,7 @@ final
 finally
 fixed
 float
+Float64
 for
 foreach
 FormatException
@@ -150,9 +157,11 @@ inline
 inout
 instanceof
 int
+Int64
 IntNode
 interface
 internal
+isa
 IsoDateTimeOffsetConverter
 iterable
 is
@@ -160,6 +169,7 @@ jdec
 jenc
 jpipe
 json
+JSON
 json_converter
 json_serializer
 json_token
@@ -172,6 +182,7 @@ JsonException
 JsonGenerator
 JsonNode
 JSONNull
+JSONObject
 JsonParser
 JsonReader
 JsonTokenType
@@ -180,11 +191,13 @@ lazy
 left
 let
 list
+local
 LocalDate
 LongNode
 Locale
 lock
 long
+macro
 map
 MarshalJSON
 MapEntry
@@ -197,6 +210,8 @@ native
 new
 newtonsoft
 nil
+nothing
+Nothing
 NullNode
 NO
 noexcept
@@ -247,6 +262,7 @@ Protocol
 protocol
 public
 quicktype
+quote
 raise
 range
 readonly
@@ -331,6 +347,7 @@ ulong
 unchecked
 undefined
 union
+Union
 UnmarshalJSON
 UseSerializers
 unowned
@@ -342,6 +359,7 @@ Utf8JsonReader
 Utf8JsonWriter
 UUID
 var
+Vector
 virtual
 void
 volatile

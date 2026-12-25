@@ -102,6 +102,15 @@ end
 `);
     });
 
+    test("Julia: plain structs, no JSON package", async () => {
+        const output = await linesFor("julia", { "just-types": true });
+        expect(output).toBe(`Base.@kwdef struct Person
+    name::String
+    age::Int64
+end
+`);
+    });
+
     test("Kotlin: plain data classes, no Klaxon", async () => {
         const output = await linesFor("kotlin", { "just-types": true });
         expect(output).toContain("data class Person");

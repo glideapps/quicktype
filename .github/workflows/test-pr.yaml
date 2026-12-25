@@ -117,6 +117,7 @@ jobs:
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
                     - sorbet,schema-sorbet
+                    - julia,schema-julia
                     - php,schema-php
                     - crystal,schema-crystal
                     - scala3,schema-scala3
@@ -186,6 +187,12 @@ jobs:
               if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
                   ruby-version: "4.0"
+
+            - name: Install Julia
+              uses: julia-actions/setup-julia@v3
+              if: ${{ contains(matrix.fixture, 'julia') }}
+              with:
+                  version: "1.12"
 
             - name: Setup .NET Core SDK
               if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}

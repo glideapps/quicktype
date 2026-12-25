@@ -15,6 +15,7 @@ import { JSONSchemaTargetLanguage } from "./JSONSchema/index.js";
 import { JavaTargetLanguage } from "./Java/index.js";
 import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
+import { JuliaTargetLanguage } from "./Julia/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
@@ -56,6 +57,7 @@ export const all = [
     new JavaScriptTargetLanguage(),
     new JavaScriptPropTypesTargetLanguage(),
     new JSONSchemaTargetLanguage(),
+    new JuliaTargetLanguage(),
     new KotlinTargetLanguage(),
     new ObjectiveCTargetLanguage(),
     new PhpTargetLanguage(),
