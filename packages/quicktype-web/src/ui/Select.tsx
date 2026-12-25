@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 export type SelectOption = {
 	value: string;
 	label: string;
-	/// Shown before the label in the open menu.
+	/// Shown before the label, in the menu and in the trigger.
 	icon?: ReactNode;
 	/// Draws a line above this option.
 	separatorBefore?: boolean;
@@ -47,6 +47,9 @@ export function Select({
 				)}
 				aria-label={ariaLabel}
 			>
+				{selected?.icon && (
+					<span className="qt-select-value-icon">{selected.icon}</span>
+				)}
 				<span className="qt-select-value">
 					{selected?.label ?? value}
 				</span>

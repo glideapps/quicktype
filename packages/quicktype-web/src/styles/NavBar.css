@@ -125,3 +125,18 @@
 		display: none;
 	}
 }
+
+/* On phones, shorten a long output language rather than the input type, so that
+   "JSON" stays readable. The cap leaves room for the language when the input
+   type is long too. */
+@media (max-width: 480px) {
+	.nav-conversion .qt-select-trigger {
+		flex-shrink: 0;
+		max-width: 96px;
+	}
+
+	.nav-conversion-to ~ .qt-select-trigger {
+		flex-shrink: 1;
+		max-width: none;
+	}
+}

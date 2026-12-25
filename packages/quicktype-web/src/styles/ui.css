@@ -183,6 +183,12 @@
 	white-space: nowrap;
 }
 
+.qt-select-value-icon {
+	display: flex;
+	flex: 0 0 auto;
+	margin-right: 2px;
+}
+
 .qt-select-content {
 	z-index: 40;
 	min-width: var(--radix-select-trigger-width);
