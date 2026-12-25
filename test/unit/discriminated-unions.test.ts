@@ -75,6 +75,14 @@ pub enum Payment {
         expect(output).not.toContain("CashPayment");
     });
 
+    test("Sorbet has an alias for a union of structs", async () => {
+        const output = await generate("sorbet", inlineMembers);
+        expect(output).toContain(
+            "Payment = T.type_alias { T.any(CardPayment, CashPayment) }",
+        );
+        expect(output).toContain("const :refund, T.nilable(Payment)");
+    });
+
     test("TypeScript has a union of interfaces", async () => {
         const output = await generate("typescript", inlineMembers);
         expect(output).toContain(

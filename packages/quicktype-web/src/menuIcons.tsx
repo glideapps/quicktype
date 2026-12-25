@@ -8,6 +8,7 @@ import {
 	FileBraces,
 	Files,
 	Fish,
+	IceCreamBowl,
 	type LucideIcon,
 	Waves,
 } from "lucide-react";
@@ -110,6 +111,7 @@ const languageIcons: Partial<Record<LanguageName, ReactNode>> = {
 	scala3: logo(siScala),
 	schema: jsonSchema,
 	smithy4a: lucide(Anvil),
+	sorbet: lucide(IceCreamBowl),
 	swift: logo(siSwift),
 	typescript: logo(siTypescript),
 	"typescript-effect-schema": logo(siEffect),

@@ -120,6 +120,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	rustlang: "rust",
 	scala3: "scala",
 	smithy4a: "smithy",
+	sorbet: "ruby",
 	swift: "swift",
 	swift4: "swift",
 	ts: "typescript",

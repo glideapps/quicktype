@@ -116,6 +116,7 @@ jobs:
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
+                    - sorbet,schema-sorbet
                     - php,schema-php
                     - crystal,schema-crystal
                     - scala3,schema-scala3
@@ -182,7 +183,7 @@ jobs:
 
             - name: Install Ruby
               uses: ruby/setup-ruby@v1
-              if: ${{ contains(matrix.fixture, 'ruby') }}
+              if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
                   ruby-version: "4.0"
 
