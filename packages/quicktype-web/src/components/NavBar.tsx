@@ -17,6 +17,7 @@ import * as selector from "../selectors";
 import { composeTweet } from "../twitter";
 import { defined } from "../util";
 import OutputActionButton from "./OutputActionButton";
+import AboutDialog from "./AboutDialog";
 import ConnectAgentDialog from "./ConnectAgentDialog";
 
 enum Hyperlink {
@@ -148,6 +149,7 @@ type NavBarProps = {
 
 const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 	const [connectOpen, setConnectOpen] = useState(false);
+	const [aboutOpen, setAboutOpen] = useState(false);
 
 	return (
 		<nav className="nav">
@@ -197,6 +199,18 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 					>
 						GitHub
 					</Button>
+					<Button
+						icon="info-sign"
+						minimal={true}
+						aria-label="About"
+						onClick={() => {
+							sendEvent("about", "open");
+							setAboutOpen(true);
+						}}
+					>
+						About
+					</Button>
+					<AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
 					<ConnectedOptionsToggle />
 				</div>
 			)}
