@@ -75,6 +75,14 @@ pub enum Payment {
         expect(output).not.toContain("CashPayment");
     });
 
+    test("Lua has an alias for a union of classes", async () => {
+        const output = await generate("lua", inlineMembers);
+        expect(output).toContain(`---@alias Payment
+---| CardPayment
+---| CashPayment`);
+        expect(output).toContain("---@field refund Payment?");
+    });
+
     test("Sorbet has an alias for a union of structs", async () => {
         const output = await generate("sorbet", inlineMembers);
         expect(output).toContain(
