@@ -198,6 +198,11 @@ export class OpenAPIRenderer extends JSONSchemaRenderer {
         return definitions;
     }
 
+    // Only YAML has comments.
+    protected get commentLineStart(): string {
+        return "# ";
+    }
+
     private emitLines(lines: readonly string[]): void {
         for (const line of lines) {
             this.emitLine(line);
@@ -226,6 +231,22 @@ export class OpenAPIRenderer extends JSONSchemaRenderer {
             const json = JSON.stringify(value, undefined, 2);
             return (isJSON ? json : toYAML(JSON.parse(json))).split("\n");
         };
+
+        if (!isJSON) {
+            if (this.leadingComments !== undefined) {
+                this.emitComments(this.leadingComments);
+            } else {
+                this.emitUsageGuide(
+                    titles.map(
+                        (title) => `$ref: "#/components/schemas/${title}"`,
+                    ),
+                    [],
+                    "To use the schemas in your API",
+                );
+            }
+
+            this.ensureBlankLine();
+        }
 
         const definitions = this.makeDefinitions();
         if (definitions.size === 0) {

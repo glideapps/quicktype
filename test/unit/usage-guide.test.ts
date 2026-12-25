@@ -82,6 +82,11 @@ describe("usage guide", () => {
         expect(() => JSON.parse(lines.join("\n"))).not.toThrow();
     });
 
+    test("not in OpenAPI as JSON, which has no comments", async () => {
+        const lines = await linesFor("openapi", { format: "json" });
+        expect(() => JSON.parse(lines.join("\n"))).not.toThrow();
+    });
+
     test("PHP's closing tag stays last", async () => {
         const lines = await linesFor("php", { "with-closing": true });
         expect(lines.slice(-3)).toEqual([`// ${link}`, "?>", ""]);
