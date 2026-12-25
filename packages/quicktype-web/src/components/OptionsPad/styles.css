@@ -17,6 +17,33 @@
 	--color-focus: var(--color-fg-secondary);
 }
 
+/* The menu under the toolbar's Options button */
+.qt-popover.options-menu {
+	display: flex;
+	flex-direction: column;
+	width: 372px;
+	max-height: min(640px, var(--radix-popover-content-available-height));
+	padding: 0;
+	overflow: hidden;
+	border-radius: 10px;
+	background: var(--panel-bg);
+	font-size: 14px;
+}
+
+.options-menu .instruments {
+	flex: 0 1 auto;
+	width: 100%;
+	max-width: none;
+}
+
+.options-menu-footer {
+	display: flex;
+	flex: 0 0 auto;
+	justify-content: flex-end;
+	padding: 6px 8px;
+	border-top: 1px solid var(--panel-border);
+}
+
 .instruments.hidden {
 	display: none;
 }

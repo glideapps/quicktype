@@ -705,7 +705,6 @@ class SourcePad extends React.Component<Props, State> {
 						/>
 					</label>
 					<Popover
-						className="sample-button"
 						align={browser.mobile ? "start" : "end"}
 						content={
 							<SampleMenu
@@ -717,6 +716,7 @@ class SourcePad extends React.Component<Props, State> {
 						}
 					>
 						<Button
+							className="sample-button"
 							icon="folder-open"
 							iconColor={tints.amber}
 							aria-label="Load a sample"

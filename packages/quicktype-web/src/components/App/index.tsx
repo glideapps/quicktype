@@ -136,6 +136,8 @@ class App extends React.Component<AppProps, AppState> {
 	/// Set after a paste on a phone so we flip to the output pane once the
 	/// generated code is ready.
 	switchToOutputWhenRendered = false;
+	/// Whether the options panel was open when the window became too narrow.
+	optionsHiddenByResize = false;
 	lastWindowWidth = typeof window === "undefined" ? 0 : window.innerWidth;
 
 	receipt: number | undefined;
@@ -363,19 +365,23 @@ class App extends React.Component<AppProps, AppState> {
 		// here too so a matching initial receipt cannot skip generation.
 		this.renderAsync();
 
-		// The options column doesn't fit on narrow windows; start collapsed
-		// there and collapse again whenever the window shrinks past the
-		// threshold (but leave it alone for e.g. phone keyboard resizes).
-		if (window.innerWidth < OPTIONS_AUTO_HIDE_MAX_WIDTH) {
-			this.hideOptions();
-		}
+		// The options panel doesn't fit in narrow windows, so hide it when
+		// the window shrinks past the threshold and bring it back when it
+		// grows again (but leave it alone for e.g. phone keyboard resizes).
 		window.addEventListener("resize", () => {
 			const width = window.innerWidth;
 			if (
 				width < OPTIONS_AUTO_HIDE_MAX_WIDTH &&
 				this.lastWindowWidth >= OPTIONS_AUTO_HIDE_MAX_WIDTH
 			) {
+				this.optionsHiddenByResize = this.storeState.layout.displayOptions;
 				this.hideOptions();
+			} else if (
+				width >= OPTIONS_AUTO_HIDE_MAX_WIDTH &&
+				this.optionsHiddenByResize
+			) {
+				this.optionsHiddenByResize = false;
+				store.dispatch(setLayout({ displayOptions: true }));
 			}
 			this.lastWindowWidth = width;
 		});

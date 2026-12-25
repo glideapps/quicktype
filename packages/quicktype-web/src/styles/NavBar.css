@@ -78,16 +78,9 @@
 	font-size: 14px;
 }
 
-.nav-conversion .output-action {
+.nav-conversion .output-action,
+.nav-conversion .nav-options {
 	margin-left: 6px;
-}
-
-/* The button floating over the output already covers copying, so drop this one
-   when space is tight. Embedded pages don't have the floating button. */
-@media (max-width: 1100px) {
-	.app.framed .nav-conversion .output-action {
-		display: none;
-	}
 }
 
 @media (max-width: 800px) {
@@ -98,6 +91,11 @@
 
 	.nav-conversion .qt-select-trigger {
 		padding: 0 2px 0 6px;
+	}
+
+	.nav-conversion .nav-options {
+		margin-left: 2px;
+		padding: 0 8px;
 	}
 
 	/* The overlay button in the output pane covers copying on small screens */
@@ -132,9 +130,30 @@
 	}
 }
 
-/* On phones the picker needs the width that the wordmark would take. */
+/* On phones the picker and the options need the width that the wordmark would
+   take. */
 @media (max-width: 480px) {
-	.nav-logo {
+	.nav {
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 0;
+		padding: 0 4px;
+	}
+
+	.nav-left {
+		display: none;
+	}
+
+	.nav-conversion {
+		gap: 0;
+	}
+
+	.nav-conversion .nav-options {
+		margin-left: 0;
+	}
+}
+
+@media (max-width: 380px) {
+	.nav-conversion .nav-options > svg {
 		display: none;
 	}
 }

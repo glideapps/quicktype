@@ -6,6 +6,14 @@ export const NARROW_SCREEN_MAX_WIDTH = 800;
 /// there isn't room for three columns.
 export const OPTIONS_AUTO_HIDE_MAX_WIDTH = 1100;
 
+/// Whether the options panel fits beside the input and output.
+export function optionsPanelFits(): boolean {
+	return (
+		typeof window === "undefined" ||
+		window.innerWidth >= OPTIONS_AUTO_HIDE_MAX_WIDTH
+	);
+}
+
 export function isNarrowScreen(): boolean {
 	return (
 		typeof window !== "undefined" &&
