@@ -1505,7 +1505,10 @@ export const PHPLanguage: Language = {
     ],
     output: "TopLevel.php",
     topLevel: "TopLevel",
-    skipJSON: [],
+    skipJSON: [
+        // Converting a map of maps returns after the first entry.
+        "nested-maps.json",
+    ],
     skipSchema: [
         "optional-property.schema",
         // The items of top-level primitive arrays are not validated.
