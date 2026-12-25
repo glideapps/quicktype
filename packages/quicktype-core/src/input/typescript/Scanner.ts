@@ -8,7 +8,7 @@ export type TokenKind =
     | "end";
 
 export interface Token {
-    /** The JSDoc comment right before the token. */
+    /** The comment right before the token. */
     documentation: string | undefined;
     end: number;
     kind: TokenKind;
@@ -17,10 +17,10 @@ export interface Token {
     position: number;
     /** The value of a string, and the source text of everything else. */
     text: string;
+    /** The comment after the token, if nothing else follows on the line. */
+    trailingComment: string | undefined;
 }
 
-// These are not regular expression literals because our compile target
-// predates Unicode property escapes.
 const identifierPattern =
     /[\p{ID_Start}$_#](?:[\p{ID_Continue}$\u200c\u200d])*/uy;
 const numberPattern =
@@ -162,17 +162,36 @@ export function scan(source: string, start = 0, end = source.length): Token[] {
     let i = start;
     let onNewLine = false;
     let documentation: string | undefined;
+    // An ordinary comment only documents what comes right after it, without a
+    // blank line in between.
+    let plainComment: string | undefined;
+    let lineBreaksAfterComment = 0;
+
+    function addPlainComment(comment: string): void {
+        if (tokens.length > 0 && !onNewLine) {
+            tokens[tokens.length - 1].trailingComment = comment;
+            return;
+        }
+
+        plainComment =
+            plainComment === undefined
+                ? comment
+                : `${plainComment}\n${comment}`;
+        lineBreaksAfterComment = 0;
+    }
 
     function add(kind: TokenKind, tokenEnd: number, text?: string): void {
         tokens.push({
-            documentation,
+            documentation: documentation ?? plainComment,
             end: tokenEnd,
             kind,
             onNewLine,
             position: i,
             text: text ?? source.slice(i, tokenEnd),
+            trailingComment: undefined,
         });
         documentation = undefined;
+        plainComment = undefined;
         onNewLine = false;
         i = tokenEnd;
     }
@@ -180,14 +199,21 @@ export function scan(source: string, start = 0, end = source.length): Token[] {
     while (i < end) {
         const c = source[i];
         if (whitespacePattern.test(c)) {
-            if (c === "\n") onNewLine = true;
+            if (c === "\n") {
+                onNewLine = true;
+                lineBreaksAfterComment += 1;
+                if (lineBreaksAfterComment > 1) plainComment = undefined;
+            }
+
             i += 1;
             continue;
         }
 
         if (source.startsWith("//", i) || source.startsWith("#!", i)) {
-            const lineEnd = source.indexOf("\n", i);
-            i = lineEnd < 0 ? end : lineEnd;
+            const lineBreak = source.indexOf("\n", i);
+            const lineEnd = lineBreak < 0 ? end : Math.min(lineBreak, end);
+            if (c === "/") addPlainComment(source.slice(i, lineEnd));
+            i = lineEnd;
             continue;
         }
 
@@ -195,8 +221,9 @@ export function scan(source: string, start = 0, end = source.length): Token[] {
             const close = source.indexOf("*/", i + 2);
             if (close < 0) throw new ScannerError("Unterminated comment", i);
             const comment = source.slice(i, close + 2);
-            if (comment.includes("\n")) onNewLine = true;
             if (/^\/\*\*[^/]/.test(comment)) documentation = comment;
+            else addPlainComment(comment);
+            if (comment.includes("\n")) onNewLine = true;
             i = close + 2;
             continue;
         }

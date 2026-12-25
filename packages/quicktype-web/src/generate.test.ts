@@ -77,10 +77,14 @@ describe("generateFiles", () => {
 		expect(failed.error?.message).toMatch(/Cannot find name 'Name'/);
 	}, 15000);
 
-	it("generates several languages from the TypeScript sample", async () => {
-		const sample = lookupSample("orders.ts");
+	it.each([
+		"person.ts",
+		"playlist.ts",
+		"orders.ts",
+	])("generates several languages from the sample %s", async (name) => {
+		const sample = lookupSample(name);
 		expect(sample?.sourceType).toBe(SourceType.TypeScript);
-		for (const lang of ["csharp", "swift", "python", "typescript"] as const) {
+		for (const lang of ["blood", "csharp", "swift", "python", "typescript"] as const) {
 			const { result, error } = await generateFiles({
 				receipt: 1,
 				sourceType: SourceType.TypeScript,

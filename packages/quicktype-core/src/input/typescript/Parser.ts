@@ -234,6 +234,11 @@ class Parser {
         return token;
     }
 
+    /** The comment at the end of the line that we just parsed. */
+    private get trailingComment(): string | undefined {
+        return this._tokens[this._index - 1]?.trailingComment;
+    }
+
     private is(text: string, offset = 0): boolean {
         const token = this.peek(offset);
         return (
@@ -512,7 +517,7 @@ class Parser {
                 this.expectStatementEnd();
                 return {
                     kind: "alias",
-                    documentation,
+                    documentation: documentation ?? this.trailingComment,
                     location,
                     name,
                     type,
@@ -1584,7 +1589,7 @@ class Parser {
         if (existing !== undefined && modifiers.has("get")) return;
         body.properties.push({
             defaultValue,
-            documentation,
+            documentation: documentation ?? this.trailingComment,
             name,
             optional,
             type,

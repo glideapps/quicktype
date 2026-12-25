@@ -648,7 +648,7 @@ function makeSectionsBeforeRenderers(
         },
         {
             header: "Description",
-            content: `Given JSON sample data, quicktype outputs code for working with that data in ${langDisplayNames}.`,
+            content: `Given JSON sample data, JSON Schema, TypeScript types, or GraphQL queries, quicktype outputs code for working with that data in ${langDisplayNames}.`,
         },
         {
             header: "Options",
@@ -683,6 +683,9 @@ const sectionsAfterRenderers: UsageSection[] = [
             chalk.dim("Generate JSON Schema, then TypeScript"),
             "$ quicktype -o schema.json https://blockchain.info/latestblock",
             "$ quicktype -o bitcoin.ts --src-lang schema schema.json",
+            "",
+            chalk.dim("Generate Swift from the types in a TypeScript file"),
+            "$ quicktype -o Person.swift person.ts",
         ],
     },
     {

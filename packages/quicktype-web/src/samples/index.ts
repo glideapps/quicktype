@@ -9,6 +9,8 @@ import temperaturesJson from "./us-temperatures.json";
 import musicJson from "./music.json";
 import coordinateJson from "./coordinate.json";
 import pokedexSchemaJson from "./pokedex-schema.json";
+import personTypeScript from "./person.ts?raw";
+import playlistTypeScript from "./playlist.ts?raw";
 import ordersTypeScript from "./orders.ts?raw";
 import postmanEchoJson from "./Postman Echo.postman_collection.json";
 
@@ -175,6 +177,8 @@ const sampleSources: Record<string, any> = {
 	"music.json": musicJson,
 	"coordinate.json": coordinateJson,
 	"pokedex-schema.json": pokedexSchemaJson,
+	"person.ts": personTypeScript,
+	"playlist.ts": playlistTypeScript,
 	"orders.ts": ordersTypeScript,
 	"postman-echo.json": postmanEchoJson,
 };
@@ -183,7 +187,7 @@ export const samples: [SourceType, string[]][] = [
 	[SourceType.JSON, ["welcome.json", "pokedex.json", "temperatures.json"]],
 	[SourceType.Multiple, ["music.json"]],
 	[SourceType.Schema, ["coordinate.json", "pokedex-schema.json"]],
-	[SourceType.TypeScript, ["orders.ts"]],
+	[SourceType.TypeScript, ["person.ts", "playlist.ts", "orders.ts"]],
 	[SourceType.Postman, ["postman-echo.json"]],
 ];
 

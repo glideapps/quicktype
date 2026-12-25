@@ -1,4 +1,4 @@
-/** What a JSDoc comment adds to the JSON Schema of the type it's on. */
+/** What a comment adds to the JSON Schema of the type it's on. */
 export interface Documentation {
     isIgnored: boolean;
     isNullable: boolean;
@@ -71,6 +71,27 @@ function parseValue(kind: ValueKind, text: string): unknown {
     }
 }
 
+// Instructions to tools
+const directivePattern =
+    /^(?:@ts-|biome-|c8 |cspell|eslint|istanbul |jshint|jslint|prettier-|sourceMappingURL|tslint|v8 |#(?:end)?region|<\w)/;
+
+/** The text of an ordinary comment, without lines that aren't prose. */
+function textOfPlainComment(comment: string): string {
+    return comment
+        .replace(/\*\/[ \t]*$/gm, "")
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^\s*(?:\/\/+|\/\*+|\*+)? ?/, "").trimEnd())
+        .filter((line) => {
+            const text = line.trim();
+            if (text === "") return true;
+            const isCode = /[;{}]$/.test(text);
+            const hasWords = /[\p{L}\p{N}]/u.test(text);
+            return hasWords && !isCode && !directivePattern.test(text);
+        })
+        .join("\n")
+        .trim();
+}
+
 export function parseDocumentation(comment: string | undefined): Documentation {
     const result: Documentation = {
         isIgnored: false,
@@ -79,6 +100,13 @@ export function parseDocumentation(comment: string | undefined): Documentation {
         keywords: {},
     };
     if (comment === undefined) return result;
+
+    // Tags only have a meaning in JSDoc comments.
+    if (!comment.startsWith("/**")) {
+        const text = textOfPlainComment(comment);
+        if (text !== "") result.keywords.description = text;
+        return result;
+    }
 
     const text = comment
         .slice(3, -2)

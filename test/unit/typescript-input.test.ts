@@ -151,6 +151,59 @@ describe("schemaForTypeScriptSources", () => {
         expect(schema.definitions.Person.properties.name.type).toBe("string");
     });
 
+    test("ordinary comments become descriptions", () => {
+        const { schema } = schemaForSource(`
+            // Copyright, not about the type
+
+            // Someone we know,
+            // or used to know.
+            interface Person { // not about the name
+                // The full name
+                name: string;
+                age?: number; // in years
+                /* Where they
+                 * live */
+                address: string, /* on one line */
+                /** From JSDoc */
+                email: string; // not used
+                // @type integer
+                height: number;
+
+                // Not right before the property
+
+                plain: string;
+                // eslint-disable-next-line
+                ignored: string;
+                // ------
+                // old: string;
+                separated: string;
+                url: "http://example.com"
+            }
+
+            type Id = string; // Identifies a person
+        `);
+
+        const { Person, Id } = schema.definitions;
+        expect(Person.description).toBe("Someone we know,\nor used to know.");
+        expect(Id.description).toBe("Identifies a person");
+        const descriptions = Object.keys(Person.properties).map((name) => [
+            name,
+            Person.properties[name].description,
+        ]);
+        expect(descriptions).toEqual([
+            ["name", "The full name"],
+            ["age", "in years"],
+            ["address", "Where they\nlive"],
+            ["email", "From JSDoc"],
+            ["height", "@type integer"],
+            ["plain", undefined],
+            ["ignored", undefined],
+            ["separated", undefined],
+            ["url", undefined],
+        ]);
+        expect(Person.properties.height.type).toBe("number");
+    });
+
     test("class property initializers become defaults", () => {
         const { schema } = schemaForSource(`
             export class Config {

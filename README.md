@@ -100,14 +100,16 @@ quicktype -s schema schema.json -o src/nodejs/Models.ts
 # seamlessly.
 ```
 
-### Generating code from TypeScript (Experimental)
+### Generating code from TypeScript
 
 You can achieve a similar result by writing or generating a [TypeScript](http://www.typescriptlang.org/) file, then quicktyping it. TypeScript is a typed superset of JavaScript with simple, succinct syntax for defining types:
 
 ```typescript
+// Someone in your address book
 interface Person {
     name: string;
-    nickname?: string; // an optional property
+    nickname?: string; // What friends call them
+    /** @type integer */
     luckyNumber: number;
 }
 ```
@@ -123,7 +125,9 @@ quicktype pokedex.ts -o src/ios/models.swift
 
 `quicktype` converts the interfaces, type aliases, classes, and enums in the file, and follows imports to find the types they use. It understands generics, `extends`, intersections, mapped types, `keyof`, `typeof`, and utility types such as `Partial`, `Pick`, `Omit`, and `Record`. It doesn't check your code for type errors, and it reports an error if a type needs a feature that it doesn't support, such as conditional types.
 
-To convert only some of the types, put `#TopLevel` in their documentation comments.
+Comments become documentation in the generated code. `quicktype` uses the comment right above a type or property, or the one at the end of its line. JSDoc comments can also have tags that say more about the JSON, such as `@type integer`, `@minimum 0`, `@format uuid`, and `@nullable`.
+
+To convert only some of the types, put `#TopLevel` in their comments.
 
 ### Calling `quicktype` from JavaScript
 
