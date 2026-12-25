@@ -17,7 +17,7 @@
 	flex-direction: row;
 	align-items: flex-end;
 	gap: 8px;
-	padding: 10px 12px;
+	padding: 12px 16px;
 }
 
 .sidebar .qt-label {

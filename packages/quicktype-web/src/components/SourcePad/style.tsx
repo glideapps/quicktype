@@ -12,12 +12,8 @@ export const AceEditor = styled(AceEditorBase)`
   color: var(--editor-fg) !important;
 
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
-
-  @media (max-width: 1100px) {
-    font-size: 12px;
-  }
 
   &.ace_focus {
     outline: none;

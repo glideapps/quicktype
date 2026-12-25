@@ -34,7 +34,7 @@
 	background: var(--output-bg);
 	color: var(--output-fg);
 	font-family: var(--font-mono);
-	font-size: 13px;
+	font-size: 14px;
 	line-height: 1.5;
 	white-space: pre;
 	tab-size: 4;
@@ -107,11 +107,4 @@
 .output-error {
 	color: var(--color-danger);
 	white-space: pre-wrap;
-}
-
-@media (max-width: 1100px) {
-	.output-code,
-	#output {
-		font-size: 12px;
-	}
 }

@@ -54,6 +54,7 @@ const OptionsToggle = ({
 	<Button
 		minimal={true}
 		icon="sliders"
+		aria-label="Options"
 		tabIndex={0}
 		aria-pressed={displayOptions}
 		className={displayOptions ? "nav-active" : undefined}
@@ -168,7 +169,6 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			{embedded ? null : (
 				<div className="nav-right">
 					<Button
-						icon="cloud"
 						minimal={true}
 						className="no-mobile nav-connect"
 						onClick={() => {
@@ -183,33 +183,34 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 						onClose={() => setConnectOpen(false)}
 					/>
 					<Button
-						icon="chat"
+						icon="share"
 						minimal={true}
-						className="no-mobile"
+						className="no-mobile nav-icon"
+						aria-label="Share"
+						title="Share"
 						onClick={() => {
 							composeTweet(output || "", language, "https://app.quicktype.io");
 						}}
-					>
-						Share
-					</Button>
+					/>
 					<Button
-						icon="git-branch"
+						icon="github"
 						minimal={true}
+						className="nav-icon"
+						aria-label="GitHub"
+						title="GitHub"
 						onClick={() => openLink(Hyperlink.GitHub, "blank")}
-					>
-						GitHub
-					</Button>
+					/>
 					<Button
 						icon="info-sign"
 						minimal={true}
+						className="nav-icon"
 						aria-label="About"
+						title="About"
 						onClick={() => {
 							sendEvent("about", "open");
 							setAboutOpen(true);
 						}}
-					>
-						About
-					</Button>
+					/>
 					<AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
 					<ConnectedOptionsToggle />
 				</div>
