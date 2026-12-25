@@ -9,6 +9,7 @@ import OutputActionButton from "./OutputActionButton";
 import * as analytics from "../analytics";
 import { highlightOutput } from "../highlightOutput";
 import { isNarrowScreen } from "../layout";
+import { lockElementScroll } from "../scrollLock";
 import * as storage from "../storage";
 import * as signal from "../signals";
 
@@ -57,7 +58,8 @@ class OutputEditor extends React.Component<
 	scrollPane = React.createRef<HTMLDivElement>();
 	/// The document that the scroll position is for
 	scrolledDocument?: string;
-	resizeObserver?: ResizeObserver;
+	private resizeObserver?: ResizeObserver;
+	private unlockScroll?: () => void;
 
 	componentDidMount() {
 		signal.subscribe("CopyOutput", () => this.copyOutput());
@@ -72,11 +74,13 @@ class OutputEditor extends React.Component<
 				});
 			});
 			this.resizeObserver.observe(pane);
+			this.unlockScroll = lockElementScroll(pane);
 		}
 	}
 
 	componentWillUnmount() {
 		this.resizeObserver?.disconnect();
+		this.unlockScroll?.();
 	}
 
 	componentDidUpdate() {

@@ -38,6 +38,7 @@ import type { RootState, SourcePadState } from "../../types";
 import { getPreferredTheme, subscribeTheme, type ColorScheme } from "../../theme";
 import { setSourceNodeExpanded, setSourceState } from "../../actions";
 import { isNarrowScreen } from "../../layout";
+import { lockEditorScroll } from "../../scrollLock";
 import * as signal from "../../signals";
 import {
 	rowRuns,
@@ -267,6 +268,7 @@ class SourcePad extends React.Component<Props, State> {
 			this.pickThreadAt(row);
 		});
 		this.syncAceTheme();
+		lockEditorScroll(editor);
 		editor.renderer.setPadding(12);
 		editor.renderer.setScrollMargin(8, 8, 0, 0);
 		// The editor is sized by flexbox and the draggable split handle, so
