@@ -126,7 +126,13 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
                 return [name];
             }
 
-            return ["S.suspend(() => ", name, ")"];
+            if (t.kind === "enum") {
+                return ["S.suspend(() => ", name, ")"];
+            }
+
+            // TypeScript can't infer the type of a class that refers to
+            // itself.
+            return ["S.suspend((): S.Schema<", name, "> => ", name, ")"];
         }
 
         const match = matchType<Sourcelike>(
