@@ -286,6 +286,42 @@ export const CSharp15LanguageNewtonsoft: Language = {
     },
 };
 
+export const FSharpLanguage: Language = {
+    name: "fsharp",
+    base: "test/fixtures/fsharp",
+    setupCommand: "dotnet restore -p:CheckEolTargetFramework=false --no-cache",
+    // Warnings are errors because generated code must compile without them.
+    compileCommand:
+        "dotnet build --no-restore -warnaserror -p:CheckEolTargetFramework=false",
+    runCommand(sample: string) {
+        return `dotnet bin/Debug/net8.0/test.dll "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: ["34702.json", "e8b04.json"],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "date-time",
+        "date",
+        "uuid",
+        "integer",
+    ],
+    output: "QuickType.fs",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    skipMiscJSON: false,
+    // Optional properties accept `null`, because both are `None`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ "array-type": "array" }],
+    sourceFiles: ["src/language/FSharp/index.ts"],
+};
+
 export const JavaLanguage: Language = {
     name: "java",
     base: "test/fixtures/java",

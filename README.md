@@ -28,8 +28,8 @@
 | [Java](https://app.quicktype.io/#l=java) | [Scala](https://app.quicktype.io/#l=scala3) | [TypeScript](https://app.quicktype.io/#l=ts) | [Swift](https://app.quicktype.io/#l=swift) | [Objective-C](https://app.quicktype.io/#l=objc) | [Elm](https://app.quicktype.io/#l=elm) |
 | ---------------------------------------- | ------------------------------------------- | -------------------------------------------- | ------------------------------------------ | ----------------------------------------------- | -------------------------------------- |
 
-| [JSON Schema](https://app.quicktype.io/#l=schema) | [Pike](https://app.quicktype.io/#l=pike) | [Prop-Types](https://app.quicktype.io/#l=javascript-prop-types) | [Haskell](https://app.quicktype.io/#l=haskell) | [PHP](https://app.quicktype.io/#l=php) | [Blood](https://app.quicktype.io/#l=blood) | [Protobuf](https://app.quicktype.io/#l=protobuf) |
-| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
+| [JSON Schema](https://app.quicktype.io/#l=schema) | [Pike](https://app.quicktype.io/#l=pike) | [Prop-Types](https://app.quicktype.io/#l=javascript-prop-types) | [Haskell](https://app.quicktype.io/#l=haskell) | [PHP](https://app.quicktype.io/#l=php) | [Blood](https://app.quicktype.io/#l=blood) | [Protobuf](https://app.quicktype.io/#l=protobuf) | [F#](https://app.quicktype.io/#l=fs) |
+| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------ |
 
 _Missing your favorite language? Please implement it!_
 
@@ -76,6 +76,14 @@ quicktype ./blockchain -o blockchain-api.cpp
 
 # quicktype a live JSON API as a Java program
 quicktype https://api.somewhere.com/data -o Data.java
+```
+
+### Forgiving JSON
+
+JSON samples don't have to be strict JSON. `quicktype` also accepts [JSON5](https://json5.org), which allows comments, trailing commas, unquoted keys, and single quotes. In [JSON Lines](https://jsonlines.org), it treats each line as a sample of the same type:
+
+```bash
+printf '{ "id": 1 }\n{ "id": 2, "name": "Ada" }\n' | quicktype -l csharp
 ```
 
 ### Generating code from JSON schema

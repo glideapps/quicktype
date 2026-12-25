@@ -40,7 +40,6 @@
         "@types/react-dom": "^19.3.0",
         "@types/wordwrap": "^1.0.3",
         "@vitejs/plugin-react": "^6.3.1",
-        "json-lint": "github:quicktype/jsonlint",
         "tailwindcss": "^4.3.5",
         "typescript": "~7.1.2",
         "vite": "^8.4.4",
