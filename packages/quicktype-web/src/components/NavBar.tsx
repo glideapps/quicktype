@@ -18,7 +18,6 @@ import { composeTweet } from "../twitter";
 import { defined } from "../util";
 import OutputActionButton from "./OutputActionButton";
 import AboutDialog from "./AboutDialog";
-import ConnectAgentDialog from "./ConnectAgentDialog";
 
 enum Hyperlink {
 	GitHub = "https://github.com/quicktype/quicktype",
@@ -149,7 +148,6 @@ type NavBarProps = {
 };
 
 const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
-	const [connectOpen, setConnectOpen] = useState(false);
 	const [aboutOpen, setAboutOpen] = useState(false);
 
 	return (
@@ -168,20 +166,6 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			<ConnectedConversionPicker numberOfOutputFiles={numberOfOutputFiles} />
 			{embedded ? null : (
 				<div className="nav-right">
-					<Button
-						minimal={true}
-						className="no-mobile nav-connect"
-						onClick={() => {
-							sendEvent("connect agent", "open");
-							setConnectOpen(true);
-						}}
-					>
-						Connect your agent
-					</Button>
-					<ConnectAgentDialog
-						open={connectOpen}
-						onClose={() => setConnectOpen(false)}
-					/>
 					<Button
 						icon="share"
 						minimal={true}

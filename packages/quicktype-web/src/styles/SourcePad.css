@@ -1,4 +1,5 @@
 .sidebar {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	flex: 0 0 var(--sidebar-width);
@@ -28,6 +29,17 @@
 .sidebar .controls .top-level {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+
+.source-overlay {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	z-index: 3;
+}
+
+.source-overlay .qt-btn {
+	box-shadow: 0 2px 8px var(--color-shadow);
 }
 
 .json-error-marker {

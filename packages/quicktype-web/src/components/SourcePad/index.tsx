@@ -31,6 +31,7 @@ import "../../styles/SourcePad.css";
 
 import * as analytics from "../../analytics";
 import { type Source, type Sample, SourceType } from "../../quicktype";
+import AgentsButton from "../AgentsButton";
 import SampleMenu from "../SampleMenu";
 import Toaster from "../Toaster";
 import { lookupSample } from "../../samples";
@@ -188,7 +189,8 @@ class SourcePad extends React.Component<Props, State> {
 		this.editor = editor;
 		this.syncAceTheme();
 		editor.renderer.setPadding(12);
-		editor.renderer.setScrollMargin(8, 8, 0, 0);
+		// Leave room to scroll the last lines clear of the floating button.
+		editor.renderer.setScrollMargin(8, embedded ? 8 : 56, 0, 0);
 		// The editor is sized by flexbox and the draggable split handle, so
 		// ace has to be told whenever its container changes size.
 		if (typeof ResizeObserver !== "undefined") {
@@ -780,6 +782,7 @@ class SourcePad extends React.Component<Props, State> {
 						useWorker: false,
 					}}
 				/>
+				{embedded ? null : <AgentsButton />}
 			</div>
 		);
 	}
