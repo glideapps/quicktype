@@ -603,14 +603,15 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
         ];
     }
 
+    /** Aligns `typeName` with the name of the top-level type, if that is longer. */
+    private paddingAfter(typeName: string, topLevelName: Name): string {
+        const width = this.sourcelikeToString(topLevelName).length;
+        return repeatString(" ", Math.max(0, width - typeName.length));
+    }
+
     private topLevelToDataPrototype(name: Name, pad = false): Sourcelike {
         const parameter = this.variableNameForTopLevel(name);
-        const padding = pad
-            ? repeatString(
-                  " ",
-                  this.sourcelikeToString(name).length - "NSData".length,
-              )
-            : "";
+        const padding = pad ? this.paddingAfter("NSData", name) : "";
         return [
             "NSData",
             padding,
@@ -626,12 +627,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
 
     private topLevelToJSONPrototype(name: Name, pad = false): Sourcelike {
         const parameter = this.variableNameForTopLevel(name);
-        const padding = pad
-            ? repeatString(
-                  " ",
-                  this.sourcelikeToString(name).length - "NSString".length,
-              )
-            : "";
+        const padding = pad ? this.paddingAfter("NSString", name) : "";
         return [
             "NSString",
             padding,
