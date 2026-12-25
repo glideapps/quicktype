@@ -3,17 +3,14 @@ import "../styles/NavBar.css";
 import { useState } from "react";
 import { connect } from "react-redux";
 
-import {
-	defaultTargetLanguages,
-	languageNamed,
-	type LanguageName,
-} from "quicktype-core";
+import { languageNamed, type LanguageName } from "quicktype-core";
 
 import { Button, Select } from "../ui";
 
 import * as analytics from "../analytics";
 import type { RootState } from "../types";
 import { setLanguage, setLayout, setSourceState } from "../actions";
+import { languageOptions } from "../languageOptions";
 import { type SourceType, sourceTypes } from "../quicktype";
 import { samplesForSourceType } from "../samples";
 import * as selector from "../selectors";
@@ -80,13 +77,6 @@ const ConnectedOptionsToggle = connect(
 )(OptionsToggle);
 
 const sourceTypeOptions = sourceTypes.map((t) => ({ value: t, label: t }));
-
-const languageOptions = Array.from(defaultTargetLanguages)
-	.sort((a, b) => a.displayName.localeCompare(b.displayName))
-	.map((language) => ({
-		value: language.name,
-		label: language.displayName,
-	}));
 
 type ConversionPickerProps = {
 	sourceType: SourceType;

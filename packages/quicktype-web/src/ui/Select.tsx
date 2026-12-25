@@ -1,11 +1,14 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
 import classNames from "classnames";
+import { Fragment } from "react";
 
 import { Icon } from "./icons";
 
 export type SelectOption = {
 	value: string;
 	label: string;
+	/// Draws a line above this option.
+	separatorBefore?: boolean;
 };
 
 export function Select({
@@ -57,15 +60,19 @@ export function Select({
 				>
 					<SelectPrimitive.Viewport>
 						{options.map((option) => (
-							<SelectPrimitive.Item
-								key={option.value}
-								value={option.value}
-								className="qt-select-item"
-							>
-								<SelectPrimitive.ItemText>
-									{option.label}
-								</SelectPrimitive.ItemText>
-							</SelectPrimitive.Item>
+							<Fragment key={option.value}>
+								{option.separatorBefore && (
+									<SelectPrimitive.Separator className="qt-select-separator" />
+								)}
+								<SelectPrimitive.Item
+									value={option.value}
+									className="qt-select-item"
+								>
+									<SelectPrimitive.ItemText>
+										{option.label}
+									</SelectPrimitive.ItemText>
+								</SelectPrimitive.Item>
+							</Fragment>
 						))}
 					</SelectPrimitive.Viewport>
 				</SelectPrimitive.Content>
