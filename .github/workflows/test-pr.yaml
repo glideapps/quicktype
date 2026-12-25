@@ -4,10 +4,19 @@ on:
         branches:
             - master
     pull_request:
+
+# A new push to a pull request cancels the run for its previous commit. Every
+# commit on master gets a complete run.
+concurrency:
+    group: test-${{ github.event.pull_request.number || github.sha }}
+    cancel-in-progress: true
+
 jobs:
-    # Pull requests that only touch the web app or MCP server skip the library jobs. This is
-    # a job rather than a `paths-ignore` filter because `test-complete` is a
-    # required check, which would never report if the workflow did not run.
+    # Changes that only touch the web app, the MCP server, or documentation skip
+    # the library jobs. This is a job rather than a `paths-ignore` filter because
+    # `test-complete` is a required check, which would never report if the
+    # workflow did not run, and because the apps share `package-lock.json` with
+    # the library.
     changes:
         runs-on: ubuntu-22.04
         outputs:
@@ -18,15 +27,16 @@ jobs:
                   fetch-depth: 2
             - id: diff
               shell: bash
+              env:
+                  BEFORE: ${{ github.event.before }}
               run: |
-                  library=true
-                  if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-                      files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-                      if [[ -n "$files" ]] && ! grep -qvE '^packages/quicktype-(web|mcp)/' <<< "$files"; then
-                          library=false
-                      fi
+                  base=HEAD^1
+                  if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+                      # A push can contain several commits
+                      git fetch --depth=1 origin "$BEFORE" || true
+                      base=$BEFORE
                   fi
-                  echo "library=$library" >> "$GITHUB_OUTPUT"
+                  node script/library-changed.mjs "$base" HEAD | tee -a "$GITHUB_OUTPUT"
 
     web:
         name: Web app
@@ -111,6 +121,7 @@ jobs:
                     - scala3-upickle,schema-scala3-upickle
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
+                    - protobuf,schema-protobuf
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -192,6 +203,10 @@ jobs:
                   curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
                   sh install.sh --version 0.0.19
                   echo "$HOME/.blood/bin" >> $GITHUB_PATH
+
+            - name: Install Protobuf
+              if: ${{ contains(matrix.fixture, 'protobuf') }}
+              run: pip3 install grpcio-tools==1.86.1
 
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}

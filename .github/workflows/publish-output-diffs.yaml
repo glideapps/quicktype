@@ -13,9 +13,25 @@ permissions:
     pull-requests: write
 
 jobs:
+    # There is no comparison when the pull request does not touch the library
+    find:
+        name: Look for comparison data
+        if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+        runs-on: ubuntu-22.04
+        outputs:
+            count: ${{ steps.artifact.outputs.count }}
+        steps:
+            - id: artifact
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  COUNT=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/artifacts?name=generated-output-diff" --jq .total_count)
+                  echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+
     publish:
         name: Publish report and update PR comment
-        if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+        needs: find
+        if: ${{ needs.find.outputs.count != '0' }}
         runs-on: ubuntu-22.04
         steps:
             - name: Download comparison data

@@ -1,12 +1,14 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
 import classNames from "classnames";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Icon } from "./icons";
 
 export type SelectOption = {
 	value: string;
 	label: string;
+	/// Shown before the label, in the menu and in the trigger.
+	icon?: ReactNode;
 	/// Draws a line above this option.
 	separatorBefore?: boolean;
 };
@@ -45,6 +47,9 @@ export function Select({
 				)}
 				aria-label={ariaLabel}
 			>
+				{selected?.icon && (
+					<span className="qt-select-value-icon">{selected.icon}</span>
+				)}
 				<span className="qt-select-value">
 					{selected?.label ?? value}
 				</span>
@@ -68,6 +73,11 @@ export function Select({
 									value={option.value}
 									className="qt-select-item"
 								>
+									{option.icon && (
+										<span className="qt-select-item-icon">
+											{option.icon}
+										</span>
+									)}
 									<SelectPrimitive.ItemText>
 										{option.label}
 									</SelectPrimitive.ItemText>

@@ -1,5 +1,6 @@
 import { defaultTargetLanguages, type LanguageName } from "quicktype-core";
 
+import { languageIcon } from "./menuIcons";
 import type { SelectOption } from "./ui";
 
 // The languages copied by the most people on app.quicktype.io, September to
@@ -30,5 +31,6 @@ export const languageOptions: SelectOption[] = Array.from(
 	.map((language, index) => ({
 		value: language.name,
 		label: language.displayName,
+		icon: languageIcon(language.name),
 		separatorBefore: index === popularLanguages.length,
 	}));
