@@ -67,6 +67,7 @@ export {
     singleWord,
     parenIfNeeded,
 } from "./Source.js";
+export type { LineRange, TracedType, TypeTrace } from "./TypeTrace.js";
 export { Name, funPrefixNamer, Namer } from "./Naming.js";
 export { IssueAnnotationData } from "./Annotation.js";
 export {
@@ -80,6 +81,8 @@ export {
 export { parseJSON } from "./support/ParseJSON.js";
 export {
     JSONSyntaxError,
+    type LocatedJSON,
+    locateJSONSamples,
     parseJSONSamples,
 } from "./input/ForgivingJSON.js";
 export {
@@ -143,6 +146,7 @@ export {
     matchType,
     nullableFromUnion,
 } from "./Type/TypeUtils.js";
+export { followTargetType } from "./Transformers.js";
 export { ConvenienceRenderer } from "./ConvenienceRenderer.js";
 export { uriTypeAttributeKind } from "./attributes/URIAttributes.js";
 

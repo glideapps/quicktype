@@ -70,6 +70,8 @@ class ForgivingJSONParser {
     public constructor(
         private readonly _text: string,
         private readonly _makeNumber: NumberMaker,
+        /** Whether to make a `LocatedJSON` of each value */
+        private readonly _locate = false,
     ) {}
 
     public parseSamples(): unknown[] {
@@ -122,6 +124,13 @@ class ForgivingJSONParser {
     }
 
     private parseValue(): unknown {
+        if (!this._locate) return this.parseBareValue();
+        const start = this._offset;
+        const value = this.parseBareValue();
+        return { value, start, end: this._offset };
+    }
+
+    private parseBareValue(): unknown {
         const c = this._text[this._offset];
         if (c === "{") return this.parseObject();
         if (c === "[") return this.parseArray();
@@ -280,4 +289,24 @@ export function parseJSONSamples(text: string): unknown[] {
     } catch {
         return parseForgivingJSON(text);
     }
+}
+
+/** A JSON value and where it is in the text. */
+export interface LocatedJSON {
+    /** The offset after the last character. */
+    end: number;
+    start: number;
+    value:
+        | LocatedJSON[]
+        | { [name: string]: LocatedJSON }
+        | boolean
+        | number
+        | string
+        | null;
+}
+
+/** Like `parseJSONSamples`, but tells where each value is. */
+export function locateJSONSamples(text: string): LocatedJSON[] {
+    const parser = new ForgivingJSONParser(text, (_literal, v) => v, true);
+    return parser.parseSamples() as LocatedJSON[];
 }
