@@ -392,6 +392,7 @@ class App extends React.Component<AppProps, AppState> {
 				className={classNames("app", `mobile-${this.state.mobilePane}`, {
 					dragging: this.state.dragging,
 					resizing: this.state.resizing,
+					framed: !embedded,
 				})}
 				onDrop={this.drop}
 				onDragEnter={(e) => this.dragEnter(e)}

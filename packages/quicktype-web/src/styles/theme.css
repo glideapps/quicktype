@@ -5,7 +5,8 @@
 		monospace;
 	--radius: 6px;
 	--radius-sm: 4px;
-	--nav-height: 44px;
+	--nav-height: 52px;
+	--frame-gap: 12px;
 	--sidebar-width: 480px;
 	--instruments-width: 336px;
 
@@ -117,4 +118,11 @@ body,
 	height: 100%;
 	background: var(--color-bg);
 	color: var(--color-fg);
+}
+
+/* Shows through in the system's status bar area when installed, so match the
+   toolbar. */
+html,
+body {
+	background: var(--color-surface);
 }

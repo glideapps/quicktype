@@ -1,7 +1,8 @@
 .nav {
 	display: grid;
-	grid-template-columns: auto auto minmax(0, 1fr);
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
+	column-gap: 16px;
 	flex: 0 0 auto;
 	height: var(--nav-height);
 	padding: 0 10px 0 14px;
@@ -38,9 +39,9 @@
 }
 
 .nav .qt-btn {
-	padding: 5px 9px;
+	padding: 0 10px;
 	color: var(--color-fg-secondary);
-	font-size: 12.5px;
+	font-size: 14px;
 	font-weight: 500;
 }
 
@@ -50,34 +51,48 @@
 	background: var(--color-hover);
 }
 
+.nav .nav-icon {
+	width: 36px;
+	padding: 0;
+}
+
 .nav .nav-connect {
 	margin-right: 6px;
 }
 
 /* "JSON to Swift" conversion picker, left-aligned after the logo */
 
-.nav-conversion {
-	margin-left: 20px;
+.nav-conversion .qt-btn {
+	flex: 0 0 auto;
 }
 
 .nav-conversion .qt-select-trigger {
-	height: 28px;
-	font-size: 13px;
+	min-width: 0;
+	font-size: 14px;
 	color: var(--color-fg);
 }
 
 .nav-conversion-to {
 	padding: 0 2px;
 	color: var(--color-muted);
-	font-size: 13px;
+	font-size: 14px;
 }
 
 .nav-conversion .output-action {
 	margin-left: 6px;
 }
 
+/* The button floating over the output already covers copying, so drop this one
+   when space is tight. Embedded pages don't have the floating button. */
+@media (max-width: 1100px) {
+	.app.framed .nav-conversion .output-action {
+		display: none;
+	}
+}
+
 @media (max-width: 800px) {
 	.nav {
+		column-gap: 8px;
 		padding: 0 6px 0 10px;
 	}
 
@@ -90,12 +105,7 @@
 		mask: url("/logo-small.svg") no-repeat left center / auto 23px;
 	}
 
-	.nav-conversion {
-		margin-left: 10px;
-	}
-
 	.nav-conversion .qt-select-trigger {
-		max-width: 38vw;
 		padding: 0 2px 0 6px;
 	}
 
