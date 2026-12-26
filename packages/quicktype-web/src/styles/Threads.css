@@ -231,13 +231,6 @@ html[data-theme="dark"] .thread-whole {
 	display: none;
 }
 
-/* One pane at a time leaves no room for ribbons. */
-@media (max-width: 800px) {
-	.thread-ribbons {
-		display: none;
-	}
-}
-
 /* Without room beside the code, a type shows where it comes from above its
    declaration. */
 .compact .thread-note,
