@@ -104,6 +104,19 @@ describe("Protobuf highlighting", () => {
 	});
 });
 
+describe("OpenAPI highlighting", () => {
+	it("highlights a generated schema like the input editor does", () => {
+		const html = highlightOutput(
+			'components:\n  schemas:\n    Pet:\n      type: object\n      properties:\n        tag:\n          $ref: "#/components/schemas/Tag"',
+			"openapi",
+		);
+		expect(html).toContain('<span class="hljs-title class_">Pet</span>');
+		expect(html).toContain('<span class="hljs-keyword">object</span>');
+		expect(html).toContain('<span class="hljs-name">tag</span>');
+		expect(html).toContain('<span class="hljs-title class_">Tag</span>');
+	});
+});
+
 describe("Gleam highlighting", () => {
 	it("highlights a generated decoder", () => {
 		const html = highlightOutput(
@@ -209,7 +222,11 @@ describe("generated code", () => {
 		const cityScopes = ["city", "City", "cityHome"].flatMap((word) =>
 			scopesOf(code, word),
 		);
-		expect(cityScopes).toContain(lang === "php" ? "variable" : "attr");
+		const propertyScopes: Partial<Record<LanguageName, string>> = {
+			openapi: "name",
+			php: "variable",
+		};
+		expect(cityScopes).toContain(propertyScopes[lang] ?? "attr");
 	});
 
 	it("knows the language of C", async () => {

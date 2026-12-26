@@ -20,6 +20,7 @@ import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { LeanTargetLanguage } from "./Lean/index.js";
 import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
+import { OpenAPITargetLanguage } from "./OpenAPI/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
 import { ProtobufTargetLanguage } from "./Protobuf/index.js";
@@ -65,6 +66,7 @@ export const all = [
     new LeanTargetLanguage(),
     new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
+    new OpenAPITargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
     new ProtobufTargetLanguage(),
