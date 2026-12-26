@@ -359,6 +359,34 @@ const languages: Record<string, LanguageNames> = {
 		function: [call],
 		member: [member],
 	},
+	ocaml: {
+		// highlight.js takes the name of our parameters for a keyword.
+		plain: [String.raw`value(?!\w)(?<!^[ \t]+value|\.value)`],
+		field: [String.raw`${name}(?= : )(?<=^[ \t]+\w+)`],
+		library: [
+			String.raw`\x60[A-Z]\w*`,
+			words(
+				`Array Fun List Option Safe Some None Type_error Util Yojson
+				array bool float int list option string unit`,
+			),
+			String.raw`(?<=\bSafe\.)t(?!\w)`,
+		],
+		constant: [typeName],
+		function: [
+			String.raw`\w+_(?:of|to)_(?:string|yojson)(?!\w)`,
+			String.raw`(?<=\b(?:Array|Fun|List|Option|Safe)\.)${name}`,
+			String.raw`(?<=^let )${name}(?= [\w=]+ )`,
+			words(
+				`convert_each ignore member raise required to_array to_assoc to_bool to_float
+				to_int to_map to_option to_string to_unit`,
+			),
+		],
+		member: [member, String.raw`(?<=^[ \t]+)${name}(?= = json\b)`],
+		type: [
+			String.raw`(?<=^(?:type|and) )${name}`,
+			String.raw`(?<= (?::|of|\*) \(*)[a-z]\w*`,
+		],
+	},
 	php: {
 		// highlight.js takes every return type for a class.
 		keyword: [

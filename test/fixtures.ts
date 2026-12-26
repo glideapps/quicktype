@@ -1619,6 +1619,7 @@ export const allFixtures: Fixture[] = [
     ),
     new JSONFixture(languages.FSharpLanguage),
     new JSONFixture(languages.LeanLanguage),
+    new JSONFixture(languages.OCamlLanguage),
     new JSONFixture(languages.JavaLanguage),
     new JSONFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1689,6 +1690,7 @@ export const allFixtures: Fixture[] = [
     ),
     new JSONSchemaFixture(languages.FSharpLanguage),
     new JSONSchemaFixture(languages.LeanLanguage),
+    new JSONSchemaFixture(languages.OCamlLanguage),
     new JSONSchemaFixture(languages.JavaLanguage),
     new JSONSchemaFixture(
         languages.JavaLanguageWithLegacyDateTime,

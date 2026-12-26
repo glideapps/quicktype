@@ -15,6 +15,7 @@ import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
 import kotlin from "highlight.js/lib/languages/kotlin";
 import objectivec from "highlight.js/lib/languages/objectivec";
+import ocaml from "highlight.js/lib/languages/ocaml";
 import php from "highlight.js/lib/languages/php";
 import plaintext from "highlight.js/lib/languages/plaintext";
 import protobuf from "highlight.js/lib/languages/protobuf";
@@ -70,6 +71,7 @@ hljs.registerLanguage("kotlin", kotlin);
 hljs.registerLanguage("lean", lean);
 hljs.registerLanguage("lua", lua);
 hljs.registerLanguage("objectivec", objectivec);
+hljs.registerLanguage("ocaml", ocaml);
 hljs.registerLanguage("php", php);
 hljs.registerLanguage("pike", pike);
 hljs.registerLanguage("plaintext", plaintext);
@@ -120,6 +122,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	"objective-c": "objectivec",
 	objectivec: "objectivec",
 	openapi: "openapi",
+	ocaml: "ocaml",
 	php: "php",
 	pike: "pike",
 	pikelang: "pike",
