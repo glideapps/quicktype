@@ -12,6 +12,6 @@ do {
     let jsonData = try newJSONEncoder().encode(obj)
     FileHandle.standardOutput.write(jsonData)
 } catch {
-    fputs("\(error)\n", stderr)
+    FileHandle.standardError.write(Data("\(error)\n".utf8))
     exit(1)
 }
