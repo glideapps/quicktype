@@ -1,0 +1,1 @@
+{ "name": "red", "list": [1, 2], "matrix": [[1], [2, 3]], "map": { "a": 1.5, "b": null }, "levels": { "a": "low", "b": null } }
