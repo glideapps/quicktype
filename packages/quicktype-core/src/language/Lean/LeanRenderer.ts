@@ -1176,20 +1176,16 @@ export class LeanRenderer extends ConvenienceRenderer {
         if (this._options.justTypes) return;
 
         const namespace = this._options.namespace;
-        this.emitLine("-- To read and write JSON:");
-        this.emitLine("--");
-        this.forEachTopLevel("none", (_, name) => {
-            const qualified = [namespace, ".", name];
-            this.emitLine("--   ", qualified, ".ofJsonString json");
-            this.emitLine("--   ", qualified, ".toJsonString value");
-        });
-        this.emitLine("--");
-        this.emitLine(
-            "-- Lean checks the proofs below: turning any value into a `Lean.Json` and back",
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => [
+                [namespace, ".", name, ".ofJsonString json"],
+                [namespace, ".", name, ".toJsonString value"],
+            ]),
         );
-        this.emitLine(
-            "-- gives the same value. Parsing and printing the text is up to Lean's library.",
-        );
+        this.emitCommentLines([
+            "",
+            "Lean checks that turning any value into a `Lean.Json` and back gives the same value.",
+        ]);
     }
 
     /** Options that Lean only needs for types with many fields or cases */

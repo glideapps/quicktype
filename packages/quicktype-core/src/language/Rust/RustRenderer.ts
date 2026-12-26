@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/naming-convention */
-import { mapFirst } from "collection-utils";
 
 import {
     anyTypeIssueAnnotation,
@@ -12,8 +11,9 @@ import {
 } from "../../ConvenienceRenderer.js";
 import type { Name, Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
+import { snakeCase } from "../../support/Strings.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
 import { defined } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
@@ -96,6 +96,10 @@ export class RustRenderer extends ConvenienceRenderer {
 
     protected get commentLineStart(): string {
         return "/// ";
+    }
+
+    protected get plainCommentLineStart(): string {
+        return "// ";
     }
 
     private getIntegerType(integerType: Type): string {
@@ -427,23 +431,21 @@ export class RustRenderer extends ConvenienceRenderer {
             return;
         }
 
-        const topLevel = mapFirst(this.topLevels);
-        if (topLevel === undefined) return;
-
-        const topLevelName = topLevel.getCombinedName();
-        this.emitMultiline(
-            `// Example code that deserializes and serializes the model.
-// extern crate serde;
-// #[macro_use]
-// extern crate serde_derive;
-// extern crate serde_json;
-//
-// use generated_module::${topLevelName};
-//
-// fn main() {
-//     let json = r#"{"answer": 42}"#;
-//     let model: ${topLevelName} = serde_json::from_str(&json).unwrap();
-// }`,
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(snakeCase, name);
+                return [
+                    [
+                        "let ",
+                        variable,
+                        ": ",
+                        name,
+                        " = serde_json::from_str(&json)?;",
+                    ],
+                    ["let json = serde_json::to_string(&", variable, ")?;"],
+                ];
+            }),
+            ["serde", "serde_json"],
         );
     }
 

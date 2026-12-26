@@ -376,29 +376,20 @@ export class LuaRenderer extends ConvenienceRenderer {
         const moduleName =
             /([A-Za-z_][\w-]*)\.lua$/.exec(givenOutputFilename)?.[1] ??
             "quicktype";
-        this.emitLine(
-            "-- To read and write JSON, run `luarocks install lua-cjson`, then do:",
+        this.emitUsageGuide(
+            [
+                `local quicktype = require("${moduleName}")`,
+                ...this.topLevelExamples((_t, name) => {
+                    const { read, write } = this.functionNames(name);
+                    const variable = modifySource(snakeCase, name);
+                    return [
+                        ["local ", variable, " = quicktype.", read, "(json)"],
+                        ["local json = quicktype.", write, "(", variable, ")"],
+                    ];
+                }),
+            ],
+            ["lua-cjson"],
         );
-        this.emitLine("--");
-        this.emitLine(`--   local quicktype = require("${moduleName}")`);
-        this.forEachTopLevel("none", (_t, name) => {
-            const { read, write } = this.functionNames(name);
-            const variable = modifySource(snakeCase, name);
-            this.emitLine(
-                "--   local ",
-                variable,
-                " = quicktype.",
-                read,
-                "(json)",
-            );
-            this.emitLine(
-                "--   local json = quicktype.",
-                write,
-                "(",
-                variable,
-                ")",
-            );
-        });
         if (this.hasNullItems()) {
             this.emitLine("--");
             this.emitLine(

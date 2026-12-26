@@ -509,9 +509,14 @@ export class ProtobufRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else {
+            this.emitUsageGuide(
+                ["protoc --java_out=. file.proto"],
+                [],
+                "To generate code",
+            );
             this.emitCommentLines([
-                "Protobuf identifies fields by their numbers. Once you've stored or sent",
-                "messages, don't change the numbers of existing fields.",
+                "",
+                "Once you've stored or sent messages, don't renumber their fields.",
             ]);
         }
 

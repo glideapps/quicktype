@@ -128,6 +128,10 @@ export class OCamlRenderer extends ConvenienceRenderer {
         }
     }
 
+    protected plainComment(text: string): Sourcelike {
+        return ["(* ", text, " *)"];
+    }
+
     protected emitDescriptionBlock(lines: Sourcelike[]): void {
         this.emitCommentBlock("(**", lines);
     }
@@ -871,17 +875,13 @@ let to_float = function
 
         if (this._options.justTypes) return;
 
-        const lines: Sourcelike[] = [
-            "To parse and serialize JSON, with the yojson library:",
-            "",
-        ];
-        this.forEachTopLevel("none", (_, name) => {
-            lines.push(
-                ["  let value = ", name, "_of_string json"],
-                ["  let json = ", name, "_to_string value"],
-            );
-        });
-        this.emitCommentLines(lines);
+        this.emitUsageGuide(
+            this.topLevelExamples((_, name) => [
+                ["let ", name, " = ", name, "_of_string json"],
+                ["let json = ", name, "_to_string ", name],
+            ]),
+            ["yojson"],
+        );
     }
 
     protected emitSourceStructure(): void {
