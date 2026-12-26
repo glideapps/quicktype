@@ -236,6 +236,8 @@ export const forbiddenMemberNames = [
     "rec",
     "recOn",
     "roundTrip",
+    // Not defined there, but the generated code uses `Option.some`.
+    "some",
     "toCtorIdx",
     "toJson",
     "toJsonString",
@@ -249,6 +251,5 @@ export const forbiddenFieldNames = [
     "none",
     "rfl",
     "sizeOf",
-    "some",
     "true",
 ] as const;

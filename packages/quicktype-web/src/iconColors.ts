@@ -40,6 +40,7 @@ export const languageColors: Record<string, IconColor> = {
 	lua: ["#000080", "#8c9eff"],
 	objc: tints.blue,
 	openapi: ["#4d8a27", "#6ba539"],
+	ocaml: ["#d95d0a", "#f58a42"],
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,
 	protobuf: tints.green,

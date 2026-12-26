@@ -95,6 +95,17 @@ pub enum Payment {
         expect(output).toContain("---@field refund Payment?");
     });
 
+    test("OCaml has a variant with inline records", async () => {
+        const output = await generate("ocaml", inlineMembers);
+        expect(output).toContain(`type payment =
+  | Card of {
+      last_four : string;
+    }
+  | Cash`);
+        expect(output).toContain("refund : payment option;");
+        expect(output.match(/^type /gm)).toHaveLength(2);
+    });
+
     test("Sorbet has an alias for a union of structs", async () => {
         const output = await generate("sorbet", inlineMembers);
         expect(output).toContain(

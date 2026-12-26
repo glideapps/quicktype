@@ -39,8 +39,8 @@ export interface ThreadMember {
 export interface Thread {
 	name: string;
 	kind: "object" | "enum" | "union";
-	/// Whether it is all of a sample. Its color would be everywhere, so it
-	/// doesn't get one.
+	/// Whether it is all of a sample, around other types. Its color would be
+	/// everywhere, so it doesn't get one.
 	isWhole: boolean;
 	/// An index into the thread colors
 	color: number;
@@ -346,6 +346,11 @@ export function traceThreads(sources: Source[], trace: TypeTrace): Thread[] {
 			lines,
 			nameLine,
 		});
+	}
+	// Without other objects, it is the only type there is to show
+	const objects = threads.filter(({ kind }) => kind === "object");
+	if (objects.every(({ isWhole }) => isWhole)) {
+		for (const thread of objects) thread.isWhole = false;
 	}
 	assignColors(threads);
 	return threads;
