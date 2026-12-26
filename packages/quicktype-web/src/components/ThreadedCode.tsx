@@ -34,7 +34,7 @@ function widthOf(line: string): number {
 
 /// Adds the reasons to the lines of a thread. The column they go in is only
 /// used where there is room. Otherwise there is a button after the type's name,
-/// and the reasons go under the declaration.
+/// and the reasons go above the declaration.
 function addNotes(
 	html: string[],
 	lines: readonly string[],
@@ -106,10 +106,12 @@ function sentence(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const EXCERPTS = 2;
+/// More of them would push the type off the screen of a phone.
+const EXCERPTS = 1;
 const EXCERPT_LINES = 4;
 
-/// Shows where a type comes from, under its declaration. CSS hides it when
+/// Shows where a type comes from, above its declaration, so that both fit on
+/// the screen of a phone even when the type is long. CSS hides it when
 /// the reasons fit beside the code.
 function ThreadDetail({
 	thread,
@@ -214,6 +216,18 @@ export function ThreadedCode({
 					<code key={key} dangerouslySetInnerHTML={{ __html: html }} />
 				) : (
 					<React.Fragment key={key}>
+						{isDeclaration && view.isPicked && view.focus === thread ? (
+							<div
+								className={threadClassName(view, thread)}
+								data-thread-detail={thread}
+							>
+								<ThreadDetail
+									thread={threads[thread]}
+									sources={view.sources}
+									onShowRegion={onShowRegion}
+								/>
+							</div>
+						) : null}
 						{/* The declaration has a button for the keyboard */}
 						<code
 							className={classNames(
@@ -225,15 +239,6 @@ export function ThreadedCode({
 							onClick={() => pickFrom(thread)}
 							dangerouslySetInnerHTML={{ __html: html }}
 						/>
-						{isDeclaration && view.isPicked && view.focus === thread ? (
-							<div className={threadClassName(view, thread)}>
-								<ThreadDetail
-									thread={threads[thread]}
-									sources={view.sources}
-									onShowRegion={onShowRegion}
-								/>
-							</div>
-						) : null}
 					</React.Fragment>
 				),
 			)}

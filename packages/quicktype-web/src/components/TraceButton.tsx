@@ -11,7 +11,7 @@ const DESCRIPTION = "Show where types come from";
 
 /// Turns the threads between the JSON and its types on and off. Hidden for
 /// input that they can't show.
-export default function ThreadsButton() {
+export default function TraceButton() {
 	const dispatch = useDispatch();
 	const isOn = useSelector(selector.showThreads);
 	const sourceType = useSelector(selector.sourceType);
@@ -24,16 +24,16 @@ export default function ThreadsButton() {
 			icon="threads"
 			iconColor={tints.pink}
 			minimal={true}
-			className={isOn ? "nav-threads nav-active" : "nav-threads"}
+			className={isOn ? "nav-trace nav-active" : "nav-trace"}
 			aria-pressed={isOn}
-			aria-label={DESCRIPTION}
+			aria-label={`Trace: ${DESCRIPTION.toLowerCase()}`}
 			title={DESCRIPTION}
 			onClick={() => {
-				analytics.sendEvent("NavBar", "threads", isOn ? "off" : "on");
+				analytics.sendEvent("NavBar", "trace", isOn ? "off" : "on");
 				dispatch(setShowThreads(!isOn));
 			}}
 		>
-			Threads
+			Trace
 		</Button>
 	);
 }

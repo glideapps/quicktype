@@ -17,15 +17,15 @@ npm run build:web                        # core + production build into packages
 npm run preview --workspace quicktype-web
 ```
 
-## Threads
+## Trace
 
-The Threads button in the toolbar connects the parts of the JSON to the types
-that they became, and says why. It is off by default, and `threads=true` in the
-URL turns it on.
+The Trace button in the toolbar connects the parts of the JSON to the types
+that they became, and says why. It is off by default, and `trace=true` in the
+URL turns it on (`threads=true` too, its old name).
 `quicktype-core` reports the lines of each type when it runs with `traceTypes`,
 and `src/threads.ts` follows the JSON with those types to find where they come
 from. Wide screens draw ribbons between the panes, narrow ones show the JSON
-under a type's declaration. Pages that embed the app don't show threads.
+above a type's declaration, and turning it on there opens the first type. Pages that embed the app don't show it.
 
 ## Options that matter
 
