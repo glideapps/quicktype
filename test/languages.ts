@@ -2101,9 +2101,6 @@ export const ElixirLanguage: Language = {
     skipJSON: [
         // Some field names are too long to be expressed as atoms and some contain invalid characters.
         "blns-object.json",
-        // Doesn't compile (https://github.com/glideapps/quicktype/issues/3608)
-        "non-latin-names.json",
-        "combining-marks.json",
     ],
     skipSchema: [
         // The test incorrectly succeeds due to the emitter being permissive for unions that contain only primitives. A future enhancement
