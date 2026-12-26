@@ -74,6 +74,10 @@ export class PikeRenderer extends ConvenienceRenderer {
         );
     }
 
+    protected get commentLinesSpliceOnBackslash(): boolean {
+        return true;
+    }
+
     protected get enumCasesInGlobalNamespace(): boolean {
         return true;
     }
@@ -440,11 +444,11 @@ export class PikeRenderer extends ConvenienceRenderer {
                         mapType instanceof MapType &&
                         mapType.values instanceof UnionType &&
                         !Array.from(mapType.values.members).some(
-                            (t) => t.kind === "string",
+                            (t) => t.kind === "string" || t.kind === "enum",
                         );
                     if (rejectsStringMap) {
                         this.emitLine(
-                            `foreach (json["${stringEscape(jsonName)}"]; mixed _; mixed value) if (stringp(value)) error("Unexpected string");`,
+                            `if (mappingp(${jsonValue})) foreach (json["${stringEscape(jsonName)}"]; mixed _; mixed value) if (stringp(value)) error("Unexpected string");`,
                         );
                     }
                     if (
