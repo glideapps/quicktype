@@ -109,7 +109,7 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
 
     protected emitModuleExports(): void {}
 
-    protected emitUsageImportComment(givenOutputFilename: string): void {
+    protected usageImport(givenOutputFilename: string): Sourcelike {
         const topLevelNames: Sourcelike[] = [];
         this.forEachTopLevel(
             "none",
@@ -118,13 +118,13 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
             },
             isNamedType,
         );
-        this.emitLine(
-            "//   import { Convert",
+        return [
+            "import { Convert",
             topLevelNames,
             ' } from "./',
             this.usageModuleName(givenOutputFilename),
             '";',
-        );
+        ];
     }
 
     protected emitEnum(e: EnumType, enumName: Name): void {

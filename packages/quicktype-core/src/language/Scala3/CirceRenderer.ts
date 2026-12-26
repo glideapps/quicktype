@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import type { Name } from "../../Naming.js";
 import type { Sourcelike } from "../../Source.js";
 import {
@@ -16,7 +17,11 @@ import {
     discriminatedUnionForType,
 } from "../../Type/index.js";
 
-import { stringEscape, utf16StringEscape } from "../../support/Strings.js";
+import {
+    camelCase,
+    stringEscape,
+    utf16StringEscape,
+} from "../../support/Strings.js";
 
 import { Scala3Renderer } from "./Scala3Renderer.js";
 import {
@@ -27,6 +32,25 @@ import {
 
 export class CirceRenderer extends Scala3Renderer {
     private readonly seenUnionTypes: string[] = [];
+
+    protected emitUsageHeader(): void {
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        "val ",
+                        variable,
+                        " = io.circe.parser.decode[",
+                        name,
+                        "](json)",
+                    ],
+                    ["val json = ", variable, ".asJson.noSpaces"],
+                ];
+            }),
+            ["circe"],
+        );
+    }
 
     protected circeEncoderForType(
         t: Type,

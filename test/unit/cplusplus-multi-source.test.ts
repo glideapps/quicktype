@@ -46,14 +46,12 @@ describe("C++ multi-source output", () => {
         const files = await cPlusPlusMultiSourceFiles();
         for (const [filename, source] of files) {
             expect(source).toContain(
-                "//     ChunkCache data = nlohmann::json::parse(jsonString);",
+                "//   ChunkCache chunkCache = nlohmann::json::parse(text);",
             );
             expect(source).toContain(
-                "//     BufferPath data = nlohmann::json::parse(jsonString);",
+                "//   BufferPath bufferPath = nlohmann::json::parse(text);",
             );
-            expect(source).not.toContain(
-                `//     ${filename} data = nlohmann::json::parse(jsonString);`,
-            );
+            expect(source).not.toContain(`//   ${filename} `);
         }
     });
 });

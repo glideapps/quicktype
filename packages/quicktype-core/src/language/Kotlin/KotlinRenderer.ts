@@ -10,8 +10,9 @@ import {
 } from "../../ConvenienceRenderer.js";
 import { type Name, type Namer, funPrefixNamer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
+import { camelCase } from "../../support/Strings.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
 import { acronymStyle } from "../../support/Acronyms.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
@@ -232,6 +233,19 @@ export class KotlinRenderer extends ConvenienceRenderer {
 
     protected emitUsageHeader(): void {
         // To be overridden
+    }
+
+    protected emitFromJsonUsageGuide(dependency: string): void {
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    ["val ", variable, " = ", name, ".fromJson(json)"],
+                    ["val json = ", variable, ".toJson()"],
+                ];
+            }),
+            [dependency],
+        );
     }
 
     // Emitted between the usage header and the package declaration —

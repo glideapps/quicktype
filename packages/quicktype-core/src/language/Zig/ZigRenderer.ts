@@ -5,8 +5,9 @@ import {
 import type { Name, Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import type { Sourcelike } from "../../Source.js";
+import { type Sourcelike, modifySource } from "../../Source.js";
 import type { CommentOptions } from "../../support/Comments.js";
+import { snakeCase } from "../../support/Strings.js";
 import { defined, panic } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
@@ -87,6 +88,10 @@ export class ZigRenderer extends ConvenienceRenderer {
 
     protected get commentLineStart(): string {
         return "/// ";
+    }
+
+    protected get plainCommentLineStart(): string {
+        return "// ";
     }
 
     protected emitCommentLines(
@@ -516,20 +521,26 @@ export class ZigRenderer extends ConvenienceRenderer {
         return result;
     }
 
-    private emitUsage(topLevelName: Name): void {
-        this.emitCommentLines(
-            [
-                "To read and write JSON:",
-                "",
-                [
-                    "    const parsed = try std.json.parseFromSlice(",
-                    topLevelName,
-                    ", allocator, json, .{ .ignore_unknown_fields = true });",
-                ],
-                "    defer parsed.deinit();",
-                "    const text = try std.json.Stringify.valueAlloc(allocator, parsed.value, .{});",
-            ],
-            { lineStart: "// " },
+    private emitUsage(): void {
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(snakeCase, name);
+                return [
+                    [
+                        "const ",
+                        variable,
+                        " = try std.json.parseFromSlice(",
+                        name,
+                        ", allocator, json, .{ .ignore_unknown_fields = true });",
+                    ],
+                    ["defer ", variable, ".deinit();"],
+                    [
+                        "const text = try std.json.Stringify.valueAlloc(allocator, ",
+                        variable,
+                        ".value, .{});",
+                    ],
+                ];
+            }),
         );
     }
 
@@ -537,11 +548,7 @@ export class ZigRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.forEachTopLevel("none", (_t, name, position) => {
-                if (position === "first" || position === "only") {
-                    this.emitUsage(name);
-                }
-            });
+            this.emitUsage();
         }
 
         this.ensureBlankLine();

@@ -1,38 +1,95 @@
+/* Not `light-dark()`: the production build replaces it with something that needs
+   `color-scheme` in the CSS, and theme.ts sets that from JavaScript. */
 .thread-0 {
-	--thread: light-dark(#ffdbe9, #4a2036);
-	--thread-strong: light-dark(#ffbcd8, #6e2c4e);
+	--thread: #ffdbe9;
+	--thread-strong: #ffbcd8;
+	--thread-edge: #ec5f9f;
 }
 .thread-1 {
-	--thread: light-dark(#dae3ff, #1f2b52);
-	--thread-strong: light-dark(#bccdff, #2e4079);
+	--thread: #dae3ff;
+	--thread-strong: #bccdff;
+	--thread-edge: #5b84f5;
 }
 .thread-2 {
-	--thread: light-dark(#fff0b8, #40340a);
-	--thread-strong: light-dark(#ffe27c, #614f10);
+	--thread: #fff0b8;
+	--thread-strong: #ffe27c;
+	--thread-edge: #d9a800;
 }
 .thread-3 {
-	--thread: light-dark(#e6ddff, #33254f);
-	--thread-strong: light-dark(#d0bfff, #4c3776);
+	--thread: #e6ddff;
+	--thread-strong: #d0bfff;
+	--thread-edge: #8f68ee;
 }
 .thread-4 {
-	--thread: light-dark(#ffe3cd, #4a2a12);
-	--thread-strong: light-dark(#ffcaa3, #6e3e19);
+	--thread: #ffe3cd;
+	--thread-strong: #ffcaa3;
+	--thread-edge: #ee8133;
 }
 .thread-5 {
-	--thread: light-dark(#cbf1f3, #0f3b3f);
-	--thread-strong: light-dark(#9fe4e8, #16595f);
+	--thread: #cbf1f3;
+	--thread-strong: #9fe4e8;
+	--thread-edge: #17a9b3;
 }
 .thread-6 {
-	--thread: light-dark(#f5e0f6, #442446);
-	--thread-strong: light-dark(#ebc3ed, #64356a);
+	--thread: #f5e0f6;
+	--thread-strong: #ebc3ed;
+	--thread-edge: #c25fc9;
 }
 .thread-7 {
-	--thread: light-dark(#e3efc8, #2c3a10);
-	--thread-strong: light-dark(#cde39f, #425718);
+	--thread: #e3efc8;
+	--thread-strong: #cde39f;
+	--thread-edge: #7fa82a;
 }
 .thread-whole {
-	--thread: light-dark(#ececec, #2a2a2a);
-	--thread-strong: light-dark(#dedede, #383838);
+	--thread: #ececec;
+	--thread-strong: #dedede;
+	--thread-edge: #a3a3a3;
+}
+
+html[data-theme="dark"] .thread-0 {
+	--thread: #66213f;
+	--thread-strong: #8f2c58;
+	--thread-edge: #ff7ab2;
+}
+html[data-theme="dark"] .thread-1 {
+	--thread: #223c7d;
+	--thread-strong: #3052ad;
+	--thread-edge: #86a8ff;
+}
+html[data-theme="dark"] .thread-2 {
+	--thread: #574508;
+	--thread-strong: #7a620c;
+	--thread-edge: #ffd54a;
+}
+html[data-theme="dark"] .thread-3 {
+	--thread: #442b80;
+	--thread-strong: #5f3db0;
+	--thread-edge: #b99cff;
+}
+html[data-theme="dark"] .thread-4 {
+	--thread: #6b3612;
+	--thread-strong: #944a16;
+	--thread-edge: #ffa25e;
+}
+html[data-theme="dark"] .thread-5 {
+	--thread: #0d4f56;
+	--thread-strong: #126f79;
+	--thread-edge: #4fdbe6;
+}
+html[data-theme="dark"] .thread-6 {
+	--thread: #5c2561;
+	--thread-strong: #81338a;
+	--thread-edge: #ee93f5;
+}
+html[data-theme="dark"] .thread-7 {
+	--thread: #3a5212;
+	--thread-strong: #527419;
+	--thread-edge: #b6e35a;
+}
+html[data-theme="dark"] .thread-whole {
+	--thread: #303030;
+	--thread-strong: #444444;
+	--thread-edge: #a3a3a3;
 }
 
 /* The space between the panes */
@@ -111,7 +168,7 @@
 }
 
 .thread-tick {
-	box-shadow: inset 4px 0 var(--thread-strong);
+	box-shadow: inset 4px 0 var(--thread-edge);
 }
 
 /* The output */
@@ -265,4 +322,11 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: pre;
+}
+
+/* Dark colors are too close to each other for a small button to stand out */
+html[data-theme="dark"] .thread-label,
+html[data-theme="dark"] .compact .thread-note.thread-button {
+	background: var(--thread-edge);
+	color: #171717;
 }
