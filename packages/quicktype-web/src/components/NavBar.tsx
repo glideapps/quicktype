@@ -30,7 +30,7 @@ enum Hyperlink {
 	VSExtension = "https://marketplace.visualstudio.com/items?itemName=typeguard.quicktype-vs",
 	XCodeExtension = "https://itunes.apple.com/us/app/paste-json-as-code-quicktype/id1330801220?mt=12",
 	Twitter = "https://twitter.com/quicktypeio",
-	Blog = "http://blog.quicktype.io",
+	Blog = "https://quicktype.io/blog",
 	Home = "https://quicktype.io",
 	FAQ = "https://github.com/quicktype/quicktype/blob/master/FAQ.md",
 	GitHubNewIssue = "https://github.com/quicktype/quicktype/issues/new",
