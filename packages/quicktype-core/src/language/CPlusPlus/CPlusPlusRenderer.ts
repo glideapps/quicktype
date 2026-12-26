@@ -1556,13 +1556,16 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                                 stringEscape(json),
                             ]),
                         );
+                        const guard = p.isOptional
+                            ? `j.find(${key}) != j.end() && `
+                            : "";
                         if (minItems !== undefined)
                             this.emitLine(
-                                `if (j.at(${key}).size() < ${minItems}) throw std::runtime_error("Too few items");`,
+                                `if (${guard}j.at(${key}).size() < ${minItems}) throw std::runtime_error("Too few items");`,
                             );
                         if (maxItems !== undefined)
                             this.emitLine(
-                                `if (j.at(${key}).size() > ${maxItems}) throw std::runtime_error("Too many items");`,
+                                `if (${guard}j.at(${key}).size() > ${maxItems}) throw std::runtime_error("Too many items");`,
                             );
                     }
 
