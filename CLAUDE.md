@@ -98,11 +98,10 @@ npm run lint:fix
 
 ## Known CI flakiness
 
-Three fixture-CI failure modes are infrastructure flakes rather than test or PR bugs:
+Two fixture-CI failure modes are infrastructure flakes rather than test or PR bugs:
 
 - **scala3-upickle**: the Bloop compiler server sometimes times out after 30 seconds at startup, and `maven-nightlies` artifact downloads sometimes fail.
 - **elm**: fixture setup (`rm -rf elm-stuff && elm make Warmup.elm`) can race the compiler and deadlock on `elm-stuff/*.dat` file locks.
-- **cjson**: `cJSON.c` is downloaded from raw.githubusercontent.com at test time and can encounter transient SSL or connection failures.
 
 The fixture matrix uses `fail-fast: true`, so one flaky job cancels sibling language jobs. The `test-complete` check only mirrors the matrix and is not an independent failure.
 

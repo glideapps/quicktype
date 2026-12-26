@@ -852,12 +852,13 @@ export const GoLanguage: Language = {
     sourceFiles: ["src/language/Golang/index.ts"],
 };
 
-/* The vendored dependencies are downloaded into deps/ and included via
- * -isystem so that generated cross-file includes must be quoted includes
- * (resolved relative to the including file): a generated
- * `#include <TopLevel.h>` fails to compile. */
-const cJSONSetupCommand =
-    "mkdir -p deps && curl -sS --fail --retry 5 --retry-all-errors -o deps/cJSON.c https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.15/cJSON.c && curl -sS --fail --retry 5 --retry-all-errors -o deps/cJSON.h https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.15/cJSON.h && curl -sS --fail --retry 5 --retry-all-errors -o deps/list.h https://raw.githubusercontent.com/joelguittet/c-list/master/include/list.h && curl -sS --fail --retry 5 --retry-all-errors -o deps/list.c https://raw.githubusercontent.com/joelguittet/c-list/master/src/list.c && curl -sS --fail --retry 5 --retry-all-errors -o deps/hashtable.h https://raw.githubusercontent.com/joelguittet/c-hashtable/master/include/hashtable.h && curl -sS --fail --retry 5 --retry-all-errors -o deps/hashtable.c https://raw.githubusercontent.com/joelguittet/c-hashtable/master/src/hashtable.c";
+/* The dependencies are checked into deps/, so that the tests don't depend on
+ * downloads, and included via -isystem so that generated cross-file includes
+ * must be quoted includes (resolved relative to the including file): a
+ * generated `#include <TopLevel.h>` fails to compile.  They are unmodified:
+ *   cJSON: github.com/DaveGamble/cJSON, v1.7.15
+ *   list: github.com/joelguittet/c-list, b84ac6cd
+ *   hashtable: github.com/joelguittet/c-hashtable, 05d5d741 */
 
 function cJSONRunCommand(sample: string): string {
     return `valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 ./quicktype "${sample}"`;
@@ -866,7 +867,6 @@ function cJSONRunCommand(sample: string): string {
 export const CJSONLanguage: Language = {
     name: "cjson",
     base: "test/fixtures/cjson",
-    setupCommand: cJSONSetupCommand,
     /* second.c is a second translation unit including TopLevel.h; it verifies
      * that the generated header/source split supports multi-TU builds. */
     compileCommand:
@@ -936,7 +936,6 @@ export const CJSONLanguage: Language = {
 export const CJSONDefaultLanguage: Language = {
     name: "cjson",
     base: "test/fixtures/cjson",
-    setupCommand: cJSONSetupCommand,
     compileCommand:
         "gcc -O0 -o quicktype -isystem deps deps/cJSON.c deps/hashtable.c deps/list.c main.c -lpthread",
     runCommand: cJSONRunCommand,
@@ -959,7 +958,6 @@ export const CJSONDefaultLanguage: Language = {
 export const CJSONMultiHeaderLanguage: Language = {
     name: "cjson",
     base: "test/fixtures/cjson",
-    setupCommand: cJSONSetupCommand,
     compileCommand:
         "gcc -O0 -o quicktype -isystem deps deps/cJSON.c deps/hashtable.c deps/list.c main.c -lpthread",
     runCommand: cJSONRunCommand,
@@ -982,7 +980,6 @@ export const CJSONMultiHeaderLanguage: Language = {
 export const CJSONMultiSplitLanguage: Language = {
     name: "cjson",
     base: "test/fixtures/cjson",
-    setupCommand: cJSONSetupCommand,
     compileCommand:
         "gcc -O0 -o quicktype -isystem deps deps/cJSON.c deps/hashtable.c deps/list.c *.c -lpthread",
     runCommand: cJSONRunCommand,
@@ -1005,8 +1002,8 @@ export const CJSONMultiSplitLanguage: Language = {
 export const CPlusPlusLanguage: Language = {
     name: "cplusplus",
     base: "test/fixtures/cplusplus",
-    setupCommand:
-        "curl -o json.hpp https://raw.githubusercontent.com/nlohmann/json/87df1d6708915ffbfa26a051ad7562ecc22e5579/src/json.hpp",
+    // json.hpp is github.com/nlohmann/json, 87df1d67, unmodified.  It is checked
+    // in, so that the tests don't depend on downloads.
     compileCommand:
         "g++ -O0 -o quicktype -std=c++17 -Werror=unused-parameter main.cpp",
     runCommand(sample: string) {

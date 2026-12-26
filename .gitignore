@@ -10,7 +10,6 @@ test/golang/schema-from-schema.json
 test/elm/elm-stuff/
 test/elm/elm.js
 test/elm/QuickType.elm
-test/fixtures/cjson/deps/
 test/fixtures/rust/target
 test/fixtures/java/target
 test/fixtures/java-lombok/target
@@ -21,7 +20,6 @@ packages/*/node_modules
 *.log
 /test/elm/libsysconfcpus/
 /test/runs
-test/fixtures/cplusplus/json.hpp
 /dist
 test/fixtures/objective-c/quicktype
 *.xcbkptlist
