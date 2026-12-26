@@ -15,7 +15,7 @@ import type { GraphRewriteBuilder } from "../GraphRewriting.js";
 import type { RunContext } from "../Run.js";
 import { assert, defined } from "../support/Support.js";
 import type { TransformedStringTypeKind, TypeKind } from "../Type/index.js";
-import { type PrimitiveType, type Type, UnionType } from "../Type/Type.js";
+import { type PrimitiveType, UnionType } from "../Type/Type.js";
 import type { TypeGraph } from "../Type/TypeGraph.js";
 import type { TypeRef } from "../Type/TypeRef.js";
 import { stringTypesForType } from "../Type/TypeUtils.js";
@@ -66,21 +66,7 @@ const ambiguousStringKinds = new Map<TypeKind, TransformedStringTypeKind>([
 function keepAmbiguousStrings(ctx: RunContext, graph: TypeGraph): TypeGraph {
     const stringTypeMapping = ctx.stringTypeMapping;
 
-    // JSON Schema can ask for a kind of string outright.
-    function isAmbiguousMember(union: UnionType, member: Type): boolean {
-        return iterableSome(
-            ambiguousStringKinds,
-            ([kind, stringKind]) =>
-                member.kind === stringKind &&
-                union.findMember(kind) !== undefined,
-        );
-    }
-
     function isAmbiguous(union: UnionType): boolean {
-        if (iterableSome(union.members, (m) => isAmbiguousMember(union, m))) {
-            return true;
-        }
-
         const stringMember = union.findMember("string");
         if (stringMember === undefined) return false;
         const { isRestricted, transformations } = stringTypesForType(
@@ -105,13 +91,6 @@ function keepAmbiguousStrings(ctx: RunContext, graph: TypeGraph): TypeGraph {
         assert(group.size === 1);
         const union = defined(iterableFirst(group));
         const members = Array.from(union.members, (m) => {
-            if (isAmbiguousMember(union, m)) {
-                return builder.getStringType(
-                    m.getAttributes(),
-                    StringTypes.unrestricted,
-                );
-            }
-
             if (m.kind !== "string") return builder.reconstituteType(m);
             const stringTypes = stringTypesForType(m as PrimitiveType);
             return builder.getStringType(
