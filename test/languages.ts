@@ -1807,8 +1807,11 @@ export const DartLanguage: Language = {
         { "copy-with": "true" },
         ["copy-with-property.json", { "copy-with": "true" }],
         ["simple-object.json", { "required-props": "true" }],
-        ["identifiers.json", { "use-freezed": "true" }],
-        ["identifiers.json", { "use-json-annotation": "true" }],
+        ["identifiers.json", { "use-freezed": "true", "from-map": "true" }],
+        [
+            "identifiers.json",
+            { "use-json-annotation": "true", "from-map": "true" },
+        ],
     ],
     sourceFiles: ["src/language/Dart/index.ts"],
 };

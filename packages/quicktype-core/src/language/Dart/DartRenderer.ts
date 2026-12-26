@@ -118,12 +118,22 @@ export class DartRenderer extends ConvenienceRenderer {
         return directlyReachableSingleNamedType(type);
     }
 
+    // The code that these packages generate always calls `fromJson` and
+    // `toJson`.
+    private get usesJsonPackage(): boolean {
+        return this._options.useFreezed || this._options.useJsonAnnotation;
+    }
+
+    private get codersUseMap(): boolean {
+        return this._options.methodNamesWithMap && !this.usesJsonPackage;
+    }
+
     protected get toJson(): string {
-        return `to${this._options.methodNamesWithMap ? "Map" : "Json"}`;
+        return this.codersUseMap ? "toMap" : "toJson";
     }
 
     protected get fromJson(): string {
-        return `from${this._options.methodNamesWithMap ? "Map" : "Json"}`;
+        return this.codersUseMap ? "fromMap" : "fromJson";
     }
 
     protected makeTopLevelDependencyNames(
@@ -210,9 +220,21 @@ export class DartRenderer extends ConvenienceRenderer {
         }
 
         // Only plain classes have coders for strings.
-        const { useFreezed, useJsonAnnotation } = this._options;
-        if (!(t instanceof ClassType) || useFreezed || useJsonAnnotation) {
-            return [];
+        if (!(t instanceof ClassType) || this.usesJsonPackage) {
+            const decoded = this.fromDynamicExpression(
+                t.isNullable,
+                t,
+                "jsonDecode(json)",
+            );
+            const encodable = this.toDynamicExpression(
+                t.isNullable,
+                t,
+                variable,
+            );
+            return [
+                ["final ", variable, " = ", decoded, ";"],
+                ["final json = jsonEncode(", encodable, ");"],
+            ];
         }
 
         const suffix = methodNamesWithMap ? "Json" : "RawJson";
@@ -233,7 +255,7 @@ export class DartRenderer extends ConvenienceRenderer {
             const examples = this.topLevelExamples((t, name) =>
                 this.usageExamples(t, name),
             );
-            if (examples.length > 0) this.emitUsageGuide(examples);
+            this.emitUsageGuide(examples);
         }
 
         this.ensureBlankLine();
@@ -871,12 +893,8 @@ export class DartRenderer extends ConvenienceRenderer {
         this.emitBlock(["sealed class ", unionName], () => {
             if (this._options.justTypes) return;
 
-            // The code that packages generate always calls these methods.
-            const usesPackage =
-                this._options.useFreezed || this._options.useJsonAnnotation;
-            const fromJson = usesPackage ? "fromJson" : this.fromJson;
-            const toJson = usesPackage ? "toJson" : this.toJson;
-            if (this._options.codersInClass && !usesPackage) {
+            const { fromJson, toJson } = this;
+            if (this._options.codersInClass && !this.usesJsonPackage) {
                 this._emitStringJsonEncoderDecoder(unionName);
                 this.ensureBlankLine();
             }
