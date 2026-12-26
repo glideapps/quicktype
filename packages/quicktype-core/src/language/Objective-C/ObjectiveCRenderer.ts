@@ -309,7 +309,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                 "map(",
                 dynamic,
                 ", λ(id x, ",
-                this.fromDynamicExpression(arrayType.items, "x"),
+                this.fromDynamicItemExpression(arrayType.items),
                 "))",
             ],
             (classType) => [
@@ -323,7 +323,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                 "map(",
                 dynamic,
                 ", λ(id x, ",
-                this.fromDynamicExpression(mapType.values, "x"),
+                this.fromDynamicItemExpression(mapType.values),
                 "))",
             ],
             (enumType) => [
@@ -341,6 +341,16 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             },
             (_transformedStringType) => dynamic,
         );
+    }
+
+    // Collections hold `null` as `NSNull`, which has to stay as it is.
+    private fromDynamicItemExpression(itemType: Type): Sourcelike {
+        const expression = this.fromDynamicExpression(itemType, "x");
+        const nullable =
+            itemType instanceof UnionType ? nullableFromUnion(itemType) : null;
+        return nullable === null || this.implicitlyConvertsFromJSON(nullable)
+            ? expression
+            : ["[x isKindOfClass:NSNull.class] ? x : ", expression];
     }
 
     protected toDynamicExpression(t: Type, typed: Sourcelike): Sourcelike {
@@ -386,13 +396,16 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             (unionType) => {
                 const nullable = nullableFromUnion(unionType);
                 if (nullable !== null) {
-                    if (nullable instanceof ClassType) {
+                    if (
+                        nullable instanceof ClassType ||
+                        nullable instanceof EnumType
+                    ) {
                         return [
                             "NSNullify([",
                             typed,
-                            " isKindOfClass:NSNull.class] ? nil : [",
-                            typed,
-                            " JSONDictionary])",
+                            " isKindOfClass:NSNull.class] ? nil : ",
+                            this.toDynamicExpression(nullable, typed),
+                            ")",
                         ];
                     }
                     if (this.implicitlyConvertsFromJSON(nullable)) {
@@ -521,11 +534,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                     " = map(",
                     name,
                     ", ",
-                    [
-                        "λ(id x, ",
-                        this.fromDynamicExpression(itemType, "x"),
-                        ")",
-                    ],
+                    ["λ(id x, ", this.fromDynamicItemExpression(itemType), ")"],
                     ");",
                 );
             },

@@ -510,9 +510,9 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
         // Enum cases are atoms, but so are `nil`, `true` and `false`, so the
         // clause for an enum has to come after the ones for those.
-        const isEnum = (type: Type): boolean => type instanceof EnumType;
+        const isEnum = (t: Type): boolean => t instanceof EnumType;
         for (const type of [
-            ...typesToMatch.filter((type) => !isEnum(type)),
+            ...typesToMatch.filter((t) => !isEnum(t)),
             ...typesToMatch.filter(isEnum),
         ]) {
             this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
