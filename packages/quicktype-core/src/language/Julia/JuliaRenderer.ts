@@ -631,22 +631,20 @@ export class JuliaRenderer extends ConvenienceRenderer {
 
         if (this._options.justTypes) return;
 
-        this.emitLine(
-            "# To parse and serialize JSON, add the JSON package (1.3 or newer), then:",
+        this.emitUsageGuide(
+            this.topLevelExamples((t, name) => {
+                const variable = modifySource(snakeCase, name);
+                const value =
+                    t instanceof ClassType
+                        ? ["JSON.parse(text, ", name, ")"]
+                        : ["from_json(", name, ", JSON.parse(text))"];
+                return [
+                    [variable, " = ", ...value],
+                    ["text = JSON.json(", variable, ")"],
+                ];
+            }),
+            ["JSON.jl 1.3 or newer"],
         );
-        this.emitLine("#");
-        this.forEachTopLevel("none", (t, name) => {
-            const variable = modifySource(snakeCase, name);
-            this.emitLine(
-                "#   ",
-                variable,
-                " = ",
-                t instanceof ClassType
-                    ? ["JSON.parse(text, ", name, ")"]
-                    : ["from_json(", name, ", JSON.parse(text))"],
-            );
-            this.emitLine("#   text = JSON.json(", variable, ")");
-        });
     }
 
     private emitUsings(): void {
