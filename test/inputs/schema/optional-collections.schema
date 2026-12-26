@@ -26,6 +26,12 @@
             "type": "object",
             "additionalProperties": { "type": ["number", "null"] }
         },
+        "key": {
+            "type": "object",
+            "properties": { "id": { "type": "integer" } },
+            "required": ["id"],
+            "additionalProperties": false
+        },
         "levels": {
             "type": "object",
             "additionalProperties": {
