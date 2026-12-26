@@ -242,7 +242,7 @@ jobs:
             - name: Install Blood
               if: ${{ contains(matrix.fixture, 'blood') }}
               run: |
-                  curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
+                  curl -fsSLO --retry 5 --retry-all-errors https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
                   sh install.sh --version 0.0.19
                   echo "$HOME/.blood/bin" >> $GITHUB_PATH
 

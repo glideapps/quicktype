@@ -278,8 +278,10 @@ export class GoRenderer extends ConvenienceRenderer {
             this.emitLine("type ", name, " ", this.goType(t));
         }
 
-        if (this._options.justTypes || this._options.justTypesAndPackage)
+        if (this._options.justTypes || this._options.justTypesAndPackage) {
+            this.endFile();
             return;
+        }
 
         this.ensureBlankLine();
         this.emitFunc(
