@@ -95,6 +95,14 @@ export class TypeScriptTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
+    public get rejectsUnknownProperties(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "typescript">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,
@@ -147,6 +155,14 @@ export class FlowTargetLanguage extends TargetLanguage<
     }
 
     public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
+    public get rejectsUnknownProperties(): boolean {
         return true;
     }
 

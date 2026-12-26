@@ -133,6 +133,23 @@ export abstract class TargetLanguage<
     }
 
     /**
+     * Whether the renderer can handle unions of several objects that only their
+     * properties tell apart, by trying each of them. If not, we merge the
+     * objects into one.
+     */
+    public get supportsUntaggedUnions(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the generated code rejects properties that an object doesn't
+     * allow. If so, it can tell more objects in untagged unions apart.
+     */
+    public get rejectsUnknownProperties(): boolean {
+        return false;
+    }
+
+    /**
      * Whether the renderer can make the objects in a discriminated union part
      * of the union, instead of declaring them as separate types.
      */

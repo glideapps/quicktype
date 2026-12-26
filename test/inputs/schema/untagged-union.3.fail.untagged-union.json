@@ -1,0 +1,11 @@
+{
+    "contact": {
+        "number": "555"
+    },
+    "backup": null,
+    "assets": [],
+    "filter": {
+        "suffix": ".ts"
+    },
+    "shape": {}
+}

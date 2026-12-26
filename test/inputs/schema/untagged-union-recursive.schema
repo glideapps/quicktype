@@ -1,0 +1,44 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "tree": {
+            "$ref": "#/definitions/Tree"
+        }
+    },
+    "required": [
+        "tree"
+    ],
+    "definitions": {
+        "Tree": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "leaf": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "leaf"
+                    ]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "left": {
+                            "$ref": "#/definitions/Tree"
+                        },
+                        "right": {
+                            "$ref": "#/definitions/Tree"
+                        }
+                    },
+                    "required": [
+                        "left",
+                        "right"
+                    ]
+                }
+            ]
+        }
+    }
+}

@@ -61,6 +61,10 @@ export class TypeScriptEffectSchemaTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<
         Lang extends LanguageName = "typescript-effect-schema",
     >(
