@@ -13,6 +13,7 @@ ArrayNode
 array
 as
 asm
+asr
 assert
 associatedtype
 associativity
@@ -24,6 +25,7 @@ atomic_noexcept
 auto
 await
 base
+begin
 bitand
 bitor
 BOOL
@@ -57,6 +59,7 @@ console
 const
 const_cast
 constexpr
+constraint
 constructor
 continue
 convenience
@@ -89,14 +92,18 @@ dict
 dictionary
 didSet
 do
+done
 double
 DoubleNode
+downto
 dynamic
 dynamic_cast
+effect
 elif
 else
 encode_quick_type
 Encoder
+end
 enum
 EnumValues	["ready", "done", "ready", "done", "ready", "done", "ready", "done", "ready", "done"]
 Equatable
@@ -110,6 +117,7 @@ exposing
 extends
 extension
 extern
+external
 fallthrough
 false
 False
@@ -125,8 +133,10 @@ friend
 from
 from_dict
 from_json
+fun
 func
 function
+functor
 get
 global
 go
@@ -143,9 +153,12 @@ implements
 implicit
 import
 in
+include
 indirect
 infix
+inherit
 init
+initializer
 inline
 inout
 instanceof
@@ -176,6 +189,7 @@ JsonParser
 JsonReader
 JsonTokenType
 lambda
+land
 lazy
 left
 let
@@ -185,10 +199,17 @@ LongNode
 Locale
 lock
 long
+lor
+lsl
+lsr
+lxor
 map
 MarshalJSON
 MapEntry
+match
 metadata_property_handling
+method
+mod
 module
 mutable
 mutating
@@ -197,6 +218,7 @@ native
 new
 newtonsoft
 nil
+nonrec
 NullNode
 NO
 noexcept
@@ -250,6 +272,7 @@ quicktype
 raise
 range
 readonly
+rec
 ref
 RegExp	"550e8400-e29b-41d4-a716-446655440000"
 register
@@ -282,9 +305,11 @@ SerializationFeature
 SerializerProvider
 set
 short
+sig
 signed
 SimpleModule
 sizeof
+some
 stackalloc
 Standards
 static
@@ -311,6 +336,7 @@ throws
 TimeOnly
 TimeOnlyConverter
 TimeZone
+to
 to_json
 top_level
 toString
@@ -341,12 +367,14 @@ using
 Utf8JsonReader
 Utf8JsonWriter
 UUID
+val
 var
 virtual
 void
 volatile
 wchar_t
 weak
+when
 where
 while
 willSet

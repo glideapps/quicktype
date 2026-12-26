@@ -18,6 +18,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("F#")).toBe("fsharp");
 		expect(highlightLanguage("gleam")).toBe("gleam");
 		expect(highlightLanguage("lean")).toBe("lean");
+		expect(highlightLanguage("OCaml")).toBe("ocaml");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("swift")).toBe("swift");
 		expect(highlightLanguage("zig")).toBe("zig");
@@ -208,7 +209,8 @@ describe("generated code", () => {
 		const code = html.replace(/<span class="hljs-(?:comment|string)">[\s\S]*?<\/span>/g,
 			"",
 		);
-		const home = lang === "objc" ? "QTHome" : "Home";
+		const home =
+			{ objc: "QTHome", ocaml: "home" }[lang as string] ?? "Home";
 		const homeScopes =
 			lang === "javascript" || lang === "javascript-prop-types"
 				? []

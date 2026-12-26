@@ -104,6 +104,15 @@ type Person =
 `);
     });
 
+    test("OCaml: a record, no helpers", async () => {
+        const output = await linesFor("ocaml", { "just-types": true });
+        expect(output).toBe(`type person = {
+  name : string;
+  age : int;
+}
+`);
+    });
+
     test("Sorbet: plain structs, no helpers", async () => {
         const output = await linesFor("sorbet", { "just-types": true });
         expect(output).toBe(`# typed: strict
