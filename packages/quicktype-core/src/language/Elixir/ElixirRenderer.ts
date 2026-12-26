@@ -597,14 +597,17 @@ export class ElixirRenderer extends ConvenienceRenderer {
             (_stringType) => (optional ? optionalChecked : checked),
             (arrayType) => {
                 const arrayElement = arrayType.items;
+                // There is no function to check a nullable array.
+                const optionalArray = allowNull ? primitive : optionalChecked;
+                const unconverted = optional ? optionalArray : checked;
                 if (arrayElement instanceof ArrayType) {
-                    return optional ? optionalChecked : checked;
+                    return unconverted;
                 }
                 if (arrayElement.isPrimitive()) {
-                    return optional ? optionalChecked : checked;
+                    return unconverted;
                 }
                 if (arrayElement instanceof MapType) {
-                    return optional ? optionalChecked : checked;
+                    return unconverted;
                 }
 
                 if (optional) {
