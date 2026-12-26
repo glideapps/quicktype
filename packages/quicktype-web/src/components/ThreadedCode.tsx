@@ -106,12 +106,12 @@ function sentence(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/// More of them would push the type off the screen of a phone.
+/// More of them would push the type off a small screen.
 const EXCERPTS = 1;
 const EXCERPT_LINES = 4;
 
 /// Shows where a type comes from, above its declaration, so that both fit on
-/// the screen of a phone even when the type is long. CSS hides it when
+/// a small screen even when the type is long. CSS hides it when
 /// the reasons fit beside the code.
 function ThreadDetail({
 	thread,

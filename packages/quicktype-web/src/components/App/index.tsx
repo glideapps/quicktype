@@ -28,7 +28,6 @@ import * as signal from "../../signals";
 import * as storage from "../../storage";
 import {
 	canTrace,
-	isExplained,
 	makeThreadView,
 	type Region,
 	sampleOfNode,
@@ -53,6 +52,7 @@ import PaneSwitch, { type Pane } from "../PaneSwitch";
 import { Intent, ProgressBar } from "../../ui";
 import {
 	isNarrowScreen,
+	NARROW_SCREEN_MAX_WIDTH,
 	OPTIONS_AUTO_HIDE_MAX_WIDTH,
 } from "../../layout";
 import "./App.css";
@@ -182,10 +182,6 @@ class App extends React.Component<AppProps, AppState> {
 
 	sourcePad = React.createRef<SourcePad>();
 	outputEditor = React.createRef<OutputEditor>();
-	/// Picked in the input while the output is on another tab
-	threadToReveal?: number;
-	/// The user turned the threads on, and they aren't ready yet.
-	opensFirstThread = false;
 
 	/// Making a new view each time would draw the ribbons again.
 	threadView = memoizeLast(makeThreadView);
@@ -325,14 +321,8 @@ class App extends React.Component<AppProps, AppState> {
 	constructor(props: AppProps) {
 		super(props);
 
-		let { showThreads } = this.storeState.optionsPad;
 		this.props.store.subscribe(() => {
 			this.forceUpdate();
-
-			if (this.storeState.optionsPad.showThreads !== showThreads) {
-				showThreads = this.storeState.optionsPad.showThreads;
-				this.opensFirstThread = this.wantsThreads && isNarrowScreen();
-			}
 
 			// We watch for all state changes, but only render if the receipt will change
 			const { receipt } = this.getGenerateRequest();
@@ -367,15 +357,15 @@ class App extends React.Component<AppProps, AppState> {
 	private setMobilePane = (mobilePane: Pane) => {
 		if (mobilePane !== this.state.mobilePane) {
 			sendEvent("mobile pane", mobilePane);
-			this.setState({ mobilePane }, () => {
-				if (mobilePane === "output") this.revealPending();
-			});
+			this.setState({ mobilePane });
 		}
 	};
 
+	/// Threads lead from one pane to the other, so they need both.
 	private get wantsThreads(): boolean {
 		return (
 			!embedded &&
+			!isNarrowScreen() &&
 			this.storeState.optionsPad.showThreads === true &&
 			canTrace(this.source.sourceType)
 		);
@@ -406,33 +396,9 @@ class App extends React.Component<AppProps, AppState> {
 		this.setState({ pickedThread: isSame ? undefined : name }, then);
 	}
 
-	/// A narrow screen has no ribbons, and the first type is often further down,
-	/// so turning the threads on could look like it did nothing.
-	private openFirstThread() {
-		this.opensFirstThread = false;
-		const view = this.visibleThreads;
-		if (view === undefined) return;
-		const { threads, focus } = view;
-		const colored = threads.findIndex((t) => isExplained(t) && !t.isWhole);
-		const thread = focus ?? (colored >= 0 ? colored : threads.findIndex(isExplained));
-		if (thread < 0) return;
-		this.setState({ pickedThread: threads[thread].name }, () => {
-			this.threadToReveal = thread;
-			if (this.state.mobilePane === "output") this.revealPending();
-			else this.setMobilePane("output");
-		});
-	}
-
-	private revealPending() {
-		if (this.threadToReveal === undefined) return;
-		this.outputEditor.current?.revealThread(this.threadToReveal);
-		this.threadToReveal = undefined;
-	}
-
 	private pickThreadInInput = (thread: number) => {
 		this.pickThread(thread, "input", () => {
-			if (isNarrowScreen()) this.threadToReveal = thread;
-			else this.outputEditor.current?.revealThread(thread);
+			this.outputEditor.current?.revealThread(thread);
 		});
 	};
 
@@ -443,7 +409,6 @@ class App extends React.Component<AppProps, AppState> {
 			if (this.outputEditor.current?.isCompact) {
 				this.outputEditor.current.revealThread(thread);
 			}
-			if (isNarrowScreen()) return;
 			const { sources, selectedNode } = this.source;
 			const { source, sample } = sampleOfNode(sources, selectedNode);
 			const regions = threads?.[thread]?.regions.filter(
@@ -463,7 +428,7 @@ class App extends React.Component<AppProps, AppState> {
 		);
 	};
 
-	/// Shows a part of the JSON on a narrow screen, where it is on another tab.
+	/// Shows the part of the JSON that is above a type in a compact output.
 	private showRegion = ({ source, sample, firstRow }: Region) => {
 		const { sources } = this.source;
 		if (sources.length > 1 || sources[0].samples.length > 1) {
@@ -474,9 +439,8 @@ class App extends React.Component<AppProps, AppState> {
 			this.props.store.dispatch(setSourceState({ selectedNode: node }));
 		}
 		sendEvent("show thread in input");
-		this.setState({ mobilePane: "input" }, () => {
-			this.sourcePad.current?.showRow(firstRow);
-		});
+		// Once the editor has the other sample
+		this.setState({}, () => this.sourcePad.current?.showRow(firstRow));
 	};
 
 	private hideOptions() {
@@ -588,6 +552,17 @@ class App extends React.Component<AppProps, AppState> {
 			) {
 				this.optionsHiddenByResize = false;
 				store.dispatch(setLayout({ displayOptions: true }));
+			}
+			if (
+				(width <= NARROW_SCREEN_MAX_WIDTH) !==
+				(this.lastWindowWidth <= NARROW_SCREEN_MAX_WIDTH)
+			) {
+				// Threads come and go with the second pane, such as when a
+				// phone unfolds.
+				this.forceUpdate();
+				if (this.getGenerateRequest().receipt !== this.receipt) {
+					this.renderAsync();
+				}
 			}
 			this.lastWindowWidth = width;
 		});
@@ -861,10 +836,6 @@ class App extends React.Component<AppProps, AppState> {
 			if (this.switchToOutputWhenRendered) {
 				this.switchToOutputWhenRendered = false;
 				this.setMobilePane("output");
-			}
-			if (this.opensFirstThread && threads !== undefined) {
-				// Once the output shows them
-				this.setState({}, () => this.openFirstThread());
 			}
 		} else if (error !== undefined) {
 			this.switchToOutputWhenRendered = false;

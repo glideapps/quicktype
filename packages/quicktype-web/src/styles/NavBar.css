@@ -115,15 +115,10 @@
 	}
 }
 
-/* An icon alone doesn't say what this does. */
-@media (min-width: 360px) and (max-width: 800px) {
+/* It connects the two panes, and there is one here. */
+@media (max-width: 800px) {
 	.nav-right .nav-trace {
-		width: auto;
-		padding: 0 8px;
-	}
-
-	.nav-right .nav-trace .qt-btn-label {
-		display: inline;
+		display: none;
 	}
 }
 
