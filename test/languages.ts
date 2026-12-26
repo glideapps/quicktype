@@ -1015,6 +1015,7 @@ export const ElmLanguage: Language = {
         "vega-lite.schema", // recursion
         "simple-ref.schema", // recursion
         "recursive-union-flattening.schema", // recursion
+        "untagged-union-recursive.schema", // recursion
         "rust-cycle-breaker-union.schema", // recursion
     ],
     rendererOptions: {},

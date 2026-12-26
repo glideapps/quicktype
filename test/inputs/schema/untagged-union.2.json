@@ -4,9 +4,6 @@
     },
     "backup": null,
     "assets": [],
-    "tree": {
-        "leaf": "a"
-    },
     "filter": {
         "suffix": ".ts"
     },

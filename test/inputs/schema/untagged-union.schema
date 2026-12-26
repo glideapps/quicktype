@@ -30,7 +30,6 @@
                 ]
             }
         },
-        "tree": { "$ref": "#/definitions/Tree" },
         "shape": {
             "description": "The required properties are intersections",
             "oneOf": [
@@ -94,7 +93,7 @@
             ]
         }
     },
-    "required": ["contact", "backup", "assets", "tree", "shape", "filter"],
+    "required": ["contact", "backup", "assets", "shape", "filter"],
     "definitions": {
         "Point": {
             "type": "object",
@@ -122,23 +121,6 @@
                 "extension": { "type": "integer" }
             },
             "required": ["number"]
-        },
-        "Tree": {
-            "oneOf": [
-                {
-                    "type": "object",
-                    "properties": { "leaf": { "type": "string" } },
-                    "required": ["leaf"]
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "left": { "$ref": "#/definitions/Tree" },
-                        "right": { "$ref": "#/definitions/Tree" }
-                    },
-                    "required": ["left", "right"]
-                }
-            ]
         }
     }
 }

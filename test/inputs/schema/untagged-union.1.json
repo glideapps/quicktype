@@ -22,19 +22,6 @@
             "note": "third"
         }
     ],
-    "tree": {
-        "left": {
-            "leaf": "a"
-        },
-        "right": {
-            "left": {
-                "leaf": "b"
-            },
-            "right": {
-                "leaf": "c"
-            }
-        }
-    },
     "filter": {
         "from": 1,
         "to": 5

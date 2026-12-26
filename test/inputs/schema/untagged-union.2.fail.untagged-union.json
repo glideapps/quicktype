@@ -8,9 +8,6 @@
             "note": "neither"
         }
     ],
-    "tree": {
-        "leaf": "a"
-    },
     "filter": {
         "suffix": ".ts"
     },
