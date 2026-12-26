@@ -34,6 +34,8 @@ import {
     ObjectType,
     SetOperationType,
     type Type,
+    type TypeKind,
+    UnionType,
 } from "../../Type/index.js";
 import { matchType } from "../../Type/TypeUtils.js";
 import { legalizeName } from "../JavaScript/utils.js";
@@ -320,6 +322,30 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
         }
     }
 
+    /** Whether the schema for `t` accepts values that aren't of the type it
+     * produces, such as strings for dates. */
+    private hasOtherInputType(t: Type): boolean {
+        const seen = new Set<Type>();
+        const visit = (type: Type): boolean => {
+            if (seen.has(type)) return false;
+            seen.add(type);
+            const hasMember = (kind: TypeKind): boolean =>
+                type instanceof UnionType &&
+                type.findMember(kind) !== undefined;
+            return (
+                type.kind === "date-time" ||
+                (hasMember("bool") && hasMember("bool-string")) ||
+                (hasMember("integer") && hasMember("integer-string")) ||
+                (type instanceof ObjectType &&
+                    type.getProperties().get("constructor")?.isOptional ===
+                        true) ||
+                Array.from(type.getChildren()).some(visit)
+            );
+        };
+
+        return visit(t);
+    }
+
     /** Emit a recursive object type. zod cannot infer recursive types, so
      * the type is declared explicitly and the schema is wrapped in
      * z.lazy() with a z.ZodType annotation. */
@@ -357,6 +383,9 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
                 name,
                 "Schema: z.ZodType<",
                 name,
+                // The input type is the output type by default.  The other two
+                // parameters are in a different order in zod 3 and 4.
+                this.hasOtherInputType(t) ? ", any, any" : "",
                 "> = z.lazy(() =>",
             );
         }

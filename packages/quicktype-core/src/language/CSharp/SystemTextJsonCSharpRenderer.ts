@@ -656,9 +656,9 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                     typeSource,
                     ")",
                     this.converterObject(converter),
-                    ".Read(ref reader, typeof(",
-                    typeSource,
-                    "), options);",
+                    ".Read(ref reader, ",
+                    this.typeofExpression(targetType),
+                    ", options);",
                 );
             } else if (source.kind !== "null") {
                 const output =

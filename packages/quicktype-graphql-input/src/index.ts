@@ -63,7 +63,19 @@ interface InputValue {
     type: GQLType;
 }
 
+// This field exists on all types, so it's not in the schema.
+const typenameField: Field = {
+    name: "__typename",
+    type: {
+        kind: TypeKind.NON_NULL,
+        ofType: { kind: TypeKind.SCALAR, name: "String" },
+    },
+    args: [],
+};
+
 function getField(t: GQLType, name: string): Field {
+    if (name === typenameField.name) return typenameField;
+
     if (!t.fields)
         return panic(
             `Required field ${name} in type ${t.name} which doesn't have fields.`,
@@ -176,6 +188,14 @@ interface Selection {
     selection: SelectionNode;
 }
 
+/** One selection of a field. A query can select the same field more than once,
+ * such as in a fragment. The result then has all the fields within it. */
+interface FieldSelection {
+    fieldNode: FieldNode;
+    optional: boolean;
+    type: GQLType;
+}
+
 function expandSelectionSet(
     selectionSet: SelectionSetNode,
     inType: GQLType,
@@ -221,13 +241,22 @@ class GQLQuery {
         this.queries = queries;
     }
 
-    private readonly makeIRTypeFromFieldNode = (
+    private readonly makeIRTypeFromFieldSelections = (
         builder: TypeBuilder,
-        fieldNode: FieldNode,
-        fieldType: GQLType,
+        fieldSelections: readonly FieldSelection[],
         containingTypeName: string,
     ): TypeRef => {
-        let optional = hasOptionalDirectives(fieldNode.directives);
+        // A valid query only selects a field more than once if the types
+        // only differ in the fields within them.
+        const { fieldNode, type: fieldType } = fieldSelections[0];
+        const ofTypeSelections = (): FieldSelection[] =>
+            fieldSelections.map((s) => ({
+                ...s,
+                type: s.type.ofType ?? s.type,
+            }));
+        let optional = fieldSelections.every((s) =>
+            hasOptionalDirectives(s.fieldNode.directives),
+        );
         let result: TypeRef;
         switch (fieldType.kind) {
             case TypeKind.SCALAR:
@@ -237,15 +266,25 @@ class GQLQuery {
             case TypeKind.OBJECT:
             case TypeKind.INTERFACE:
             case TypeKind.UNION:
-                if (!fieldNode.selectionSet) {
-                    return panic("No selection set on object or interface");
-                }
-
                 return makeNullable(
                     builder,
-                    this.makeIRTypeFromSelectionSet(
+                    this.makeIRTypeFromSelections(
                         builder,
-                        fieldNode.selectionSet,
+                        // The first selection goes last, because the
+                        // selections are a stack.
+                        [...fieldSelections].reverse().flatMap((s) => {
+                            if (!s.fieldNode.selectionSet) {
+                                return panic(
+                                    "No selection set on object or interface",
+                                );
+                            }
+
+                            return expandSelectionSet(
+                                s.fieldNode.selectionSet,
+                                s.type,
+                                fieldSelections.length > 1 && s.optional,
+                            );
+                        }),
                         fieldType,
                         fieldNode.name.value,
                         containingTypeName,
@@ -288,10 +327,9 @@ class GQLQuery {
                 optional = true;
                 result = builder.getArrayType(
                     emptyTypeAttributes,
-                    this.makeIRTypeFromFieldNode(
+                    this.makeIRTypeFromFieldSelections(
                         builder,
-                        fieldNode,
-                        fieldType.ofType,
+                        ofTypeSelections(),
                         containingTypeName,
                     ),
                 );
@@ -303,10 +341,9 @@ class GQLQuery {
 
                 result = removeNull(
                     builder,
-                    this.makeIRTypeFromFieldNode(
+                    this.makeIRTypeFromFieldSelections(
                         builder,
-                        fieldNode,
-                        fieldType.ofType,
+                        ofTypeSelections(),
                         containingTypeName,
                     ),
                 );
@@ -334,9 +371,9 @@ class GQLQuery {
         return fragment;
     };
 
-    private readonly makeIRTypeFromSelectionSet = (
+    private readonly makeIRTypeFromSelections = (
         builder: TypeBuilder,
-        selectionSet: SelectionSetNode,
+        selections: Selection[],
         gqlType: GQLType,
         containingFieldName: string | null,
         containingTypeName: string | null,
@@ -359,8 +396,7 @@ class GQLQuery {
         }
 
         const nameOrOverride = overrideName ?? gqlType.name;
-        const properties = new Map<string, ClassProperty>();
-        let selections = expandSelectionSet(selectionSet, gqlType, false);
+        const fields = new Map<string, FieldSelection[]>();
         for (;;) {
             const nextItem = selections.pop();
             if (!nextItem) break;
@@ -372,16 +408,13 @@ class GQLQuery {
                         ? selection.alias.value
                         : fieldName;
                     const field = getField(inType, fieldName);
-                    const fieldType = this.makeIRTypeFromFieldNode(
-                        builder,
-                        selection,
-                        field.type,
-                        nameOrOverride,
-                    );
-                    properties.set(
-                        givenName,
-                        builder.makeClassProperty(fieldType, optional),
-                    );
+                    const fieldSelections = fields.get(givenName) ?? [];
+                    fieldSelections.push({
+                        fieldNode: selection,
+                        optional,
+                        type: field.type,
+                    });
+                    fields.set(givenName, fieldSelections);
                     break;
                 }
                 case Kind.FRAGMENT_SPREAD: {
@@ -395,7 +428,7 @@ class GQLQuery {
                         fragmentType,
                         fragmentOptional,
                     );
-                    selections = selections.concat(expanded);
+                    selections.push(...expanded);
                     break;
                 }
 
@@ -413,13 +446,28 @@ class GQLQuery {
                         fragmentType,
                         fragmentOptional,
                     );
-                    selections = selections.concat(expanded);
+                    selections.push(...expanded);
                     break;
                 }
 
                 default:
                     assertNever(selection);
             }
+        }
+
+        const properties = new Map<string, ClassProperty>();
+        for (const [name, fieldSelections] of fields) {
+            properties.set(
+                name,
+                builder.makeClassProperty(
+                    this.makeIRTypeFromFieldSelections(
+                        builder,
+                        fieldSelections,
+                        nameOrOverride,
+                    ),
+                    fieldSelections.every((s) => s.optional),
+                ),
+            );
         }
 
         return builder.getClassType(
@@ -434,9 +482,13 @@ class GQLQuery {
         queryName: string,
     ): TypeRef {
         if (query.operation === "query") {
-            return this.makeIRTypeFromSelectionSet(
+            return this.makeIRTypeFromSelections(
                 builder,
-                query.selectionSet,
+                expandSelectionSet(
+                    query.selectionSet,
+                    this._schema.queryType,
+                    false,
+                ),
                 this._schema.queryType,
                 null,
                 queryName,
@@ -449,9 +501,13 @@ class GQLQuery {
                 return panic("This GraphQL endpoint has no mutations.");
             }
 
-            return this.makeIRTypeFromSelectionSet(
+            return this.makeIRTypeFromSelections(
                 builder,
-                query.selectionSet,
+                expandSelectionSet(
+                    query.selectionSet,
+                    this._schema.mutationType,
+                    false,
+                ),
                 this._schema.mutationType,
                 null,
                 queryName,

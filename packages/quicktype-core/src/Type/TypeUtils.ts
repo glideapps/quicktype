@@ -14,6 +14,7 @@ import {
     type CombinationKind,
     type TypeAttributes,
     combineTypeAttributes,
+    combineTypeAttributesOfMembers,
     emptyTypeAttributes,
 } from "../attributes/TypeAttributes.js";
 import { assert, assertNever, defined, panic } from "../support/Support.js";
@@ -132,10 +133,10 @@ export function combineTypeAttributesOfTypes(
     combinationKind: CombinationKind,
     types: Iterable<Type>,
 ): TypeAttributes {
-    return combineTypeAttributes(
-        combinationKind,
-        Array.from(types).map((t) => t.getAttributes()),
-    );
+    const attributes = Array.from(types).map((t) => t.getAttributes());
+    return combinationKind === "union"
+        ? combineTypeAttributesOfMembers(attributes)
+        : combineTypeAttributes(combinationKind, attributes);
 }
 
 export function isAnyOrNull(t: Type): boolean {

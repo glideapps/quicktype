@@ -1,0 +1,18 @@
+{
+  "data": {
+    "repository": {
+      "__typename": "Repository",
+      "owner": {
+        "login": "quicktype",
+        "url": "https://github.com/quicktype"
+      },
+      "issueOrPullRequest": {
+        "__typename": "Issue",
+        "title": "Don't process.exit on error when running tests",
+        "author": {
+          "login": "dvdsgl"
+        }
+      }
+    }
+  }
+}

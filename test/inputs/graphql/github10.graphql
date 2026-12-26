@@ -1,0 +1,30 @@
+{
+  repository(owner: "quicktype", name: "quicktype") {
+    __typename
+    owner {
+      login
+    }
+    ...Details
+    issueOrPullRequest(number: 303) {
+      __typename
+      ... on Issue {
+        title
+        author {
+          login
+        }
+      }
+      ... on PullRequest {
+        title
+        author {
+          url
+        }
+      }
+    }
+  }
+}
+
+fragment Details on Repository {
+  owner {
+    url
+  }
+}

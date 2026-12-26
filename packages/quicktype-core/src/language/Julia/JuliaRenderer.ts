@@ -313,7 +313,13 @@ export class JuliaRenderer extends ConvenienceRenderer {
         const supertype =
             abstractName ??
             (this._options.justTypes ? undefined : "JSONObject");
+        // Julia has only one instance of an immutable struct that can't hold
+        // anything but `nothing`, and JSON.jl then doesn't read the JSON.
+        const isSingleton = Array.from(c.getProperties().values()).every(
+            (property) => property.type.kind === "null",
+        );
         const header = [
+            isSingleton && !this._options.justTypes ? "mutable " : "",
             "struct ",
             className,
             supertype === undefined ? "" : [" <: ", supertype],

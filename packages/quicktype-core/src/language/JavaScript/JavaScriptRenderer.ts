@@ -380,6 +380,7 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
 }
 
 function prettyTypeName(typ${anyAnnotation})${stringAnnotation} {
+    if (typ === null) return "null";
     if (Array.isArray(typ)) {
         if (typ.length === 2 && typ[0] === undefined) {
             return \`an optional \${prettyTypeName(typ[1])}\`;
