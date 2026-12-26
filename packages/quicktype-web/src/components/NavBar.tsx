@@ -19,6 +19,7 @@ import * as selector from "../selectors";
 import { composeTweet } from "../twitter";
 import { defined } from "../util";
 import OptionsButton from "./OptionsButton";
+import ThreadsButton from "./ThreadsButton";
 import OutputActionButton from "./OutputActionButton";
 import AboutDialog from "./AboutDialog";
 import ConnectAgentDialog from "./ConnectAgentDialog";
@@ -145,6 +146,7 @@ const NavBar = ({ language, output, numberOfOutputFiles }: NavBarProps) => {
 			<ConnectedConversionPicker numberOfOutputFiles={numberOfOutputFiles} />
 			{embedded ? null : (
 				<div className="nav-right">
+					<ThreadsButton />
 					<Button
 						icon="plug"
 						iconColor={tints.violet}
