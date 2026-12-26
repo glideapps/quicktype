@@ -157,7 +157,16 @@ export class RubyRenderer extends ConvenienceRenderer {
             (_nullType) => ["Types::Nil", optional],
             (_boolType) => ["Types::Bool", optional],
             (integerType) => ["Types::Integer", minMax(integerType), optional],
-            (doubleType) => ["Types::Double", minMax(doubleType), optional],
+            (doubleType) => {
+                const constraint = minMax(doubleType);
+                if (constraint === "") return ["Types::Double", optional];
+                // `Types::Double` is a sum, whose constraint also runs on
+                // values that aren't numbers, and raises for them.
+                return [
+                    `(Types::Strict::Float${constraint} | Types::Strict::Integer${constraint})`,
+                    optional,
+                ];
+            },
             (stringType) => [
                 "Types::String",
                 length(stringType),
@@ -303,7 +312,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                 optional ? "&" : "",
                 ".map { |k, v| [k, ",
                 this.toDynamic(mapType.values, "v"),
-                "] }.to_h",
+                "] }",
+                optional ? "&" : "",
+                ".to_h",
             ],
             (_enumType) => e,
             (unionType) => {

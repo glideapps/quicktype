@@ -18,9 +18,10 @@ function isPartCharacter(codePoint: number): boolean {
     );
 }
 
-// Ruby only takes names that start with an uppercase letter for constants.
+// Ruby only takes names that start with an uppercase letter for constants, and
+// Sorbet only takes an ASCII one.
 function isConstantStartCharacter(codePoint: number): boolean {
-    return ["Lu", "Lt"].includes(unicode.getCategory(codePoint));
+    return isAscii(codePoint) && unicode.getCategory(codePoint) === "Lu";
 }
 
 /** The name of a type or of an enum case. */

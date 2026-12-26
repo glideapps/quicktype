@@ -640,11 +640,6 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
             const converter = this.converterForType(targetType);
             if (converter !== undefined) {
                 const typeSource = this.csType(targetType);
-                this.emitLine(
-                    "var converter = ",
-                    this.converterObject(converter),
-                    ";",
-                );
                 // The converter is for the non-null type, so if the target
                 // type is nullable we have to handle null ourselves.
                 const isNullable =
@@ -659,7 +654,9 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                         : "",
                     "(",
                     typeSource,
-                    ")converter.Read(ref reader, typeof(",
+                    ")",
+                    this.converterObject(converter),
+                    ".Read(ref reader, typeof(",
                     typeSource,
                     "), options);",
                 );
@@ -968,11 +965,6 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
         } else if (xfer instanceof EncodingTransformer) {
             const converter = this.converterForType(xfer.sourceType);
             if (converter !== undefined) {
-                this.emitLine(
-                    "var converter = ",
-                    this.converterObject(converter),
-                    ";",
-                );
                 // The converter is for the non-null type, so if the source
                 // type is nullable we have to handle null ourselves.
                 const maybeNullable =
@@ -992,14 +984,16 @@ export class SystemTextJsonCSharpRenderer extends CSharpRenderer {
                     this.emitLine("else");
                     this.emitBlock(() =>
                         this.emitLine(
-                            "converter.Write(writer, ",
+                            this.converterObject(converter),
+                            ".Write(writer, ",
                             member,
                             ", options);",
                         ),
                     );
                 } else {
                     this.emitLine(
-                        "converter.Write(writer, ",
+                        this.converterObject(converter),
+                        ".Write(writer, ",
                         variable,
                         ", options);",
                     );

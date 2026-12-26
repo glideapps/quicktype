@@ -805,12 +805,14 @@ import Dict exposing (Dict)`);
 
         this.ensureBlankLine();
         this.emitLine("-- decoders and encoders");
-        this.emitMultiline(`optionalField key decoder fallback =
+        // The parameters must be forbidden names, because Elm doesn't allow
+        // them to shadow a decoder.
+        this.emitMultiline(`optionalField str decoder y =
     Jdec.dict Jdec.value
         |> Jdec.andThen (\\m ->
-            case Dict.get key m of
-                Nothing -> Jdec.succeed fallback
-                Just x -> Jdec.decodeValue decoder x |> Result.map Jdec.succeed |> Result.withDefault (Jdec.fail ("Invalid " ++ key)))`);
+            case Dict.get str m of
+                Nothing -> Jdec.succeed y
+                Just x -> Jdec.decodeValue decoder x |> Result.map Jdec.succeed |> Result.withDefault (Jdec.fail ("Invalid " ++ str)))`);
         this.forEachTopLevel(
             "leading-and-interposing",
             (t: Type, topLevelName: Name) =>

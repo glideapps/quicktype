@@ -340,7 +340,10 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
                     (_, jsonName, property) => {
                         this.emitLine(
                             `"${utf16StringEscape(jsonName)}"`,
-                            property.isOptional ? "?" : "",
+                            // `z.infer` makes properties of type `any` optional.
+                            property.isOptional || property.type.kind === "any"
+                                ? "?"
+                                : "",
                             ": ",
                             this.underlyingTypeFor(property.type),
                             ";",

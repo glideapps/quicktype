@@ -606,16 +606,13 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
             if (converter !== undefined) {
                 const typeSource = this.csType(targetType);
                 this.emitLine(
-                    "var converter = ",
-                    this.converterObject(converter),
-                    ";",
-                );
-                this.emitLine(
                     "var ",
                     variableName,
                     " = (",
                     typeSource,
-                    ")converter.ReadJson(reader, typeof(",
+                    ")",
+                    this.converterObject(converter),
+                    ".ReadJson(reader, typeof(",
                     typeSource,
                     "), null, serializer);",
                 );
@@ -866,12 +863,8 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
             const converter = this.converterForType(xfer.sourceType);
             if (converter !== undefined) {
                 this.emitLine(
-                    "var converter = ",
                     this.converterObject(converter),
-                    ";",
-                );
-                this.emitLine(
-                    "converter.WriteJson(writer, ",
+                    ".WriteJson(writer, ",
                     variable,
                     ", serializer);",
                 );
@@ -1144,10 +1137,11 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                     // FIXME: It's unsatisfying that we need this.  The reason is that we not
                     // only match T, but also T?.  If we didn't, then the T in T? would not be
                     // deserialized with our converter but with the default one.  Can we check
-                    // whether the type is a nullable?
+                    // whether the type is a nullable?  Reference types, such as strings, can always
+                    // be null.
                     // FIXME: This could duplicate one of the cases handled below in
                     // `emitDecodeTransformer`.
-                    if (haveNullable && !(targetType instanceof UnionType)) {
+                    if (!(targetType instanceof UnionType)) {
                         this.emitLine(
                             "if (reader.TokenType == JsonToken.Null) return null;",
                         );
@@ -1169,7 +1163,7 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                 this.ensureBlankLine();
                 this.emitWriteJson("untypedValue", () => {
                     // FIXME: See above.
-                    if (haveNullable && !(targetType instanceof UnionType)) {
+                    if (!(targetType instanceof UnionType)) {
                         this.emitLine("if (untypedValue == null)");
                         this.emitBlock(() => {
                             this.emitLine(

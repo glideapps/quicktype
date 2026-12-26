@@ -7,6 +7,8 @@ import {
     escapeNonPrintableMapper,
     firstUpperWordStyle,
     intToHex,
+    isAscii,
+    isLetter,
     isLetterOrUnderscore,
     isPrintable,
     legalizeCharacters,
@@ -56,6 +58,28 @@ export function simpleNameStyle(original: string, uppercase: boolean): string {
         allUpperWordStyle,
         "",
         isStartCharacter,
+    );
+}
+
+// Elixir only takes ASCII names for modules.
+const legalizeModuleName = legalizeCharacters(
+    (codePoint) => isAscii(codePoint) && isPartCharacter(codePoint),
+);
+
+export function moduleNameStyle(original: string): string {
+    if (/^[0-9]+$/.test(original)) {
+        original = `${original}N`;
+    }
+
+    return combineWords(
+        splitIntoWords(original),
+        legalizeModuleName,
+        firstUpperWordStyle,
+        firstUpperWordStyle,
+        allUpperWordStyle,
+        allUpperWordStyle,
+        "",
+        isLetter,
     );
 }
 

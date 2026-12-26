@@ -1,0 +1,47 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "name": {
+            "description": "A folder, such as C:\\",
+            "type": ["string", "null"],
+            "minLength": 2,
+            "maxLength": 10
+        },
+        "list": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 1,
+            "maxItems": 3
+        },
+        "matrix": {
+            "type": "array",
+            "items": {
+                "type": "array",
+                "items": { "type": "integer" },
+                "minItems": 1
+            }
+        },
+        "map": {
+            "type": "object",
+            "additionalProperties": { "type": ["number", "null"] }
+        },
+        "key": {
+            "type": "object",
+            "properties": { "id": { "type": "integer" } },
+            "required": ["id"],
+            "additionalProperties": false
+        },
+        "levels": {
+            "type": "object",
+            "additionalProperties": {
+                "oneOf": [
+                    { "type": "string", "enum": ["low", "high"] },
+                    { "type": "null" }
+                ]
+            }
+        }
+    },
+    "required": ["name"],
+    "additionalProperties": false
+}

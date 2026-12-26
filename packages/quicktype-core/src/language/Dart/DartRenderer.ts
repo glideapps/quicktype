@@ -357,9 +357,9 @@ export class DartRenderer extends ConvenienceRenderer {
         const [min, max] = constrained === undefined ? [undefined, undefined] : (minMaxItemsForType(constrained) ?? []);
         const checked = (value: Sourcelike): Sourcelike =>
             min === undefined && max === undefined ? value : [
-                "(() { final x = ", value, "; if (",
-                [min !== undefined && `x.length < ${min}`, max !== undefined && `x.length > ${max}`].filter(Boolean).join(" || "),
-                ") throw FormatException('Invalid array length'); return x; })()",
+                "(() { final list = ", value, "; if (",
+                [min !== undefined && `list.length < ${min}`, max !== undefined && `list.length > ${max}`].filter(Boolean).join(" || "),
+                ") throw FormatException('Invalid array length'); return list; })()",
             ];
         if (isNullable && !this._options.requiredProperties) {
             return [

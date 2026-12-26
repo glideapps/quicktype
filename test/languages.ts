@@ -1114,6 +1114,7 @@ export const ElmLanguage: Language = {
         "recursive-union-flattening.schema", // recursion
         "untagged-union-recursive.schema", // recursion
         "rust-cycle-breaker-union.schema", // recursion
+        "recursive-any.schema", // recursion
     ],
     rendererOptions: {},
     // `list` is the default now; keep the `Array` code path covered.
