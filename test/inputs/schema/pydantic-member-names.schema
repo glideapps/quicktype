@@ -1,0 +1,10 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "model_config": { "type": "integer" },
+        "model_dump": { "type": "string" },
+        "model_fields": { "type": "boolean" }
+    },
+    "required": ["model_config", "model_dump"]
+}

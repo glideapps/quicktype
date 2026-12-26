@@ -30,7 +30,11 @@ import {
 } from "../../Type/index.js";
 import { matchType, removeNullFromUnion } from "../../Type/TypeUtils.js";
 
-import { forbiddenPropertyNames, forbiddenTypeNames } from "./constants.js";
+import {
+    forbiddenPropertyNames,
+    forbiddenTypeNames,
+    pydanticMemberNames,
+} from "./constants.js";
 import type { pythonOptions } from "./language.js";
 import { classNameStyle, snakeNameStyle } from "./utils.js";
 
@@ -62,7 +66,12 @@ export class PythonRenderer extends ConvenienceRenderer {
         _classNamed: Name,
     ): ForbiddenWordsInfo {
         return {
-            names: forbiddenPropertyNames as unknown as string[],
+            names: [
+                ...forbiddenPropertyNames,
+                ...(this.pyOptions.pydanticBaseModel
+                    ? pydanticMemberNames
+                    : []),
+            ],
             includeGlobalForbidden: false,
         };
     }

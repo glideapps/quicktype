@@ -225,6 +225,20 @@ export class CSharpRenderer extends ConvenienceRenderer {
         }
     }
 
+    /** `typeof` doesn't allow a nullable reference type, such as `string?`. */
+    protected typeofExpression(t: Type): Sourcelike {
+        const nullable = t instanceof UnionType ? nullableFromUnion(t) : null;
+        return [
+            "typeof(",
+            this.csType(
+                nullable !== null && !isValueType(followTargetType(nullable))
+                    ? nullable
+                    : t,
+            ),
+            ")",
+        ];
+    }
+
     protected baseclassForType(_t: Type): Sourcelike | undefined {
         return undefined;
     }

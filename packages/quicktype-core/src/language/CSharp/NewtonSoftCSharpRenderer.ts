@@ -612,9 +612,9 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                     typeSource,
                     ")",
                     this.converterObject(converter),
-                    ".ReadJson(reader, typeof(",
-                    typeSource,
-                    "), null, serializer);",
+                    ".ReadJson(reader, ",
+                    this.typeofExpression(targetType),
+                    ", null, serializer);",
                 );
             } else if (source.kind !== "null") {
                 const output =

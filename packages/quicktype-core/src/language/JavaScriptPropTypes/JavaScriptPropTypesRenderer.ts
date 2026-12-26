@@ -28,7 +28,7 @@ import {
     type ArrayType,
     type ClassProperty,
     type ClassType,
-    type ObjectType,
+    ObjectType,
     PrimitiveType,
     type Type,
     UnionType,
@@ -88,6 +88,11 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
 
     protected isImplicitCycleBreaker(_t: Type): boolean {
         return false;
+    }
+
+    // Only these have names, so that a function can refer to them.
+    protected canBreakCycles(t: Type): boolean {
+        return t instanceof ObjectType && t.kind !== "map";
     }
 
     protected namedTypeToNameForTopLevel(type: Type): Type | undefined {
@@ -218,6 +223,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         );
 
         const allowsNull =
+            t.kind === "any" ||
             t.kind === "null" ||
             (t instanceof UnionType && t.findMember("null") !== undefined);
         if (required && allowsNull) {

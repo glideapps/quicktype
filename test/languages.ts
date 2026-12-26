@@ -461,6 +461,7 @@ export const PythonLanguage: Language = {
         { "python-version": "3.7" },
         { "python-version": "3.9" },
         { "pydantic-base-model": "true" },
+        ["pydantic-member-names.schema", { "pydantic-base-model": "true" }],
     ],
     sourceFiles: ["src/language/Python/index.ts"],
 };
@@ -1112,6 +1113,7 @@ export const ElmLanguage: Language = {
         "untagged-union-recursive.schema", // recursion
         "rust-cycle-breaker-union.schema", // recursion
         "recursive-any.schema", // recursion
+        "recursive-date-time.schema", // recursion
     ],
     rendererOptions: {},
     // `list` is the default now; keep the `Array` code path covered.
@@ -1662,6 +1664,8 @@ export const KotlinLanguage: Language = {
         "bool-string.schema",
         "integer-string.schema",
         "uuid.schema",
+        // Klaxon rejects null in lists (issue 3632)
+        "nullable-limited-strings.schema",
         // produces {"foo" : "java.lang.Object@48d61b48"}
         "any.schema",
         // KlaxonException: Couldn't find a suitable constructor for class UnionValue to initialize with {}
