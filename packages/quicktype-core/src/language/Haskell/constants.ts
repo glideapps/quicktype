@@ -34,6 +34,7 @@ export const forbiddenNames = [
     "id",
     "Array",
     "HashMap",
+    "Vector",
     "Map",
     "Maybe",
     "Bool",

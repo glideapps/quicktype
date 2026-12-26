@@ -127,6 +127,15 @@ end
 `);
     });
 
+    test("Julia: plain structs, no JSON package", async () => {
+        const output = await linesFor("julia", { "just-types": true });
+        expect(output).toBe(`Base.@kwdef struct Person
+    name::String
+    age::Int64
+end
+`);
+    });
+
     test("Zig: plain structs, no comment", async () => {
         const output = await linesFor("zig", { "just-types": true });
         expect(output).toBe(`pub const Person = struct {

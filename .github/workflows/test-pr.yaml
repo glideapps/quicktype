@@ -120,6 +120,7 @@ jobs:
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
                     - sorbet,schema-sorbet
+                    - julia,schema-julia
                     - lua,schema-lua
                     - php,schema-php
                     - crystal,schema-crystal
@@ -201,6 +202,12 @@ jobs:
               if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
                   ruby-version: "4.0"
+
+            - name: Install Julia
+              uses: julia-actions/setup-julia@v3
+              if: ${{ contains(matrix.fixture, 'julia') }}
+              with:
+                  version: "1.12"
 
             - name: Install Lua
               if: ${{ contains(matrix.fixture, 'lua') }}

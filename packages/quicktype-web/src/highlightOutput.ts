@@ -13,6 +13,7 @@ import haskell from "highlight.js/lib/languages/haskell";
 import java from "highlight.js/lib/languages/java";
 import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
+import julia from "highlight.js/lib/languages/julia";
 import kotlin from "highlight.js/lib/languages/kotlin";
 import objectivec from "highlight.js/lib/languages/objectivec";
 import ocaml from "highlight.js/lib/languages/ocaml";
@@ -67,6 +68,7 @@ hljs.registerLanguage("haskell", haskell);
 hljs.registerLanguage("java", java);
 hljs.registerLanguage("javascript", javascript);
 hljs.registerLanguage("json", json);
+hljs.registerLanguage("julia", julia);
 hljs.registerLanguage("kotlin", kotlin);
 hljs.registerLanguage("lean", lean);
 hljs.registerLanguage("lua", lua);
@@ -115,6 +117,7 @@ const LANGUAGE_TO_HLJS: Record<string, string> = {
 	jsx: "javascript",
 	"json-schema": "json",
 	schema: "json",
+	julia: "julia",
 	kotlin: "kotlin",
 	lean: "lean",
 	lua: "lua",

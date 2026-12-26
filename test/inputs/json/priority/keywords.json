@@ -26,7 +26,9 @@
       "atomic_noexcept": { "atomic_noexcept": 123 },
       "auto": { "auto": 123 },
       "await": { "await": 123 },
+      "baremodule": { "baremodule": 123 },
       "base": { "base": 123 },
+      "Base": { "Base": 123 },
       "begin": { "begin": 123 },
       "bitand": { "bitand": 123 },
       "bitor": { "bitor": 123 },
@@ -62,11 +64,11 @@
       "const_cast": { "const_cast": 123 },
       "constexpr": { "constexpr": 123 },
       "constraint": { "constraint": 123 },
-      "constructor": { "constructor": 123 },
-      "continue": { "continue": 123 },
       "dummy": 123
     },
   "obj2": {
+      "constructor": { "constructor": 123 },
+      "continue": { "continue": 123 },
       "convenience": { "convenience": 123 },
       "convert": { "convert": 123 },
       "converter": { "converter": 123 },
@@ -94,6 +96,7 @@
       "delegate": { "delegate": 123 },
       "delete": { "delete": 123 },
       "dict": { "dict": 123 },
+      "Dict": { "Dict": 123 },
       "dictionary": { "dictionary": 123 },
       "didSet": { "didSet": 123 },
       "do": { "do": 123 },
@@ -106,6 +109,7 @@
       "effect": { "effect": 123 },
       "elif": { "elif": 123 },
       "else": { "else": 123 },
+      "elseif": { "elseif": 123 },
       "encode_quick_type": { "encode_quick_type": 123 },
       "Encoder": { "Encoder": 123 },
       "end": { "end": 123 },
@@ -127,13 +131,14 @@
       "false": { "false": 123 },
       "False": { "False": 123 },
       "fileprivate": { "fileprivate": 123 },
+      "dummy": 123
+    },
+  "obj3": {
       "final": { "final": 123 },
       "finally": { "finally": 123 },
       "fixed": { "fixed": 123 },
       "float": { "float": 123 },
-      "dummy": 123
-    },
-  "obj3": {
+      "Float64": { "Float64": 123 },
       "for": { "for": 123 },
       "foreach": { "foreach": 123 },
       "FormatException": { "FormatException": 123 },
@@ -171,9 +176,11 @@
       "inout": { "inout": 123 },
       "instanceof": { "instanceof": 123 },
       "int": { "int": 123 },
+      "Int64": { "Int64": 123 },
       "IntNode": { "IntNode": 123 },
       "interface": { "interface": 123 },
       "internal": { "internal": 123 },
+      "isa": { "isa": 123 },
       "IsoDateTimeOffsetConverter": { "IsoDateTimeOffsetConverter": 123 },
       "iterable": { "iterable": 123 },
       "is": { "is": 123 },
@@ -181,6 +188,7 @@
       "jenc": { "jenc": 123 },
       "jpipe": { "jpipe": 123 },
       "json": { "json": 123 },
+      "JSON": { "JSON": 123 },
       "json_converter": { "json_converter": 123 },
       "json_serializer": { "json_serializer": 123 },
       "json_token": { "json_token": 123 },
@@ -190,26 +198,29 @@
       "JSONDecoder": { "JSONDecoder": 123 },
       "JSONEncoder": { "JSONEncoder": 123 },
       "JsonException": { "JsonException": 123 },
+      "dummy": 123
+    },
+  "obj4": {
       "JsonGenerator": { "JsonGenerator": 123 },
       "JsonNode": { "JsonNode": 123 },
       "JSONNull": { "JSONNull": 123 },
+      "JSONObject": { "JSONObject": 123 },
       "JsonParser": { "JsonParser": 123 },
       "JsonReader": { "JsonReader": 123 },
       "JsonTokenType": { "JsonTokenType": 123 },
       "lambda": { "lambda": 123 },
       "land": { "land": 123 },
-      "dummy": 123
-    },
-  "obj4": {
       "lazy": { "lazy": 123 },
       "left": { "left": 123 },
       "let": { "let": 123 },
       "list": { "list": 123 },
+      "local": { "local": 123 },
       "LocalDate": { "LocalDate": 123 },
       "LongNode": { "LongNode": 123 },
       "Locale": { "Locale": 123 },
       "lock": { "lock": 123 },
       "long": { "long": 123 },
+      "macro": { "macro": 123 },
       "lor": { "lor": 123 },
       "lsl": { "lsl": 123 },
       "lsr": { "lsr": 123 },
@@ -229,6 +240,8 @@
       "new": { "new": 123 },
       "newtonsoft": { "newtonsoft": 123 },
       "nil": { "nil": 123 },
+      "nothing": { "nothing": 123 },
+      "Nothing": { "Nothing": 123 },
       "nonrec": { "nonrec": 123 },
       "NullNode": { "NullNode": 123 },
       "NO": { "NO": 123 },
@@ -252,6 +265,9 @@
       "OffsetDateTime": { "OffsetDateTime": 123 },
       "OffsetTime": { "OffsetTime": 123 },
       "ObjectNode": { "ObjectNode": 123 },
+      "dummy": 123
+    },
+  "obj5": {
       "ObjectMapper": { "ObjectMapper": 123 },
       "ObjectReader": { "ObjectReader": 123 },
       "ObjectWriter": { "ObjectWriter": 123 },
@@ -265,9 +281,6 @@
       "out": { "out": 123 },
       "override": { "override": 123 },
       "package": { "package": 123 },
-      "dummy": 123
-    },
-  "obj5": {
       "params": { "params": 123 },
       "pass": { "pass": 123 },
       "port": { "port": 123 },
@@ -283,6 +296,7 @@
       "protocol": { "protocol": 123 },
       "public": { "public": 123 },
       "quicktype": { "quicktype": 123 },
+      "quote": { "quote": 123 },
       "raise": { "raise": 123 },
       "range": { "range": 123 },
       "readonly": { "readonly": 123 },
@@ -318,6 +332,9 @@
       "SerializationFeature": { "SerializationFeature": 123 },
       "SerializerProvider": { "SerializerProvider": 123 },
       "set": { "set": 123 },
+      "dummy": 123
+    },
+  "obj6": {
       "short": { "short": 123 },
       "sig": { "sig": 123 },
       "signed": { "signed": 123 },
@@ -332,9 +349,6 @@
       "StdDeserializer": { "StdDeserializer": 123 },
       "StdSerializer": { "StdSerializer": 123 },
       "strictfp": { "strictfp": 123 },
-      "dummy": 123
-    },
-  "obj6": {
       "string": { "string": 123 },
       "struct": { "struct": 123 },
       "subscript": { "subscript": 123 },
@@ -374,6 +388,7 @@
       "unchecked": { "unchecked": 123 },
       "undefined": { "undefined": 123 },
       "union": { "union": 123 },
+      "Union": { "Union": 123 },
       "UnmarshalJSON": { "UnmarshalJSON": 123 },
       "UseSerializers": { "UseSerializers": 123 },
       "unowned": { "unowned": 123 },
@@ -384,8 +399,12 @@
       "Utf8JsonReader": { "Utf8JsonReader": 123 },
       "Utf8JsonWriter": { "Utf8JsonWriter": 123 },
       "UUID": { "UUID": 123 },
+      "dummy": 123
+    },
+  "obj7": {
       "val": { "val": 123 },
       "var": { "var": 123 },
+      "Vector": { "Vector": 123 },
       "virtual": { "virtual": 123 },
       "void": { "void": 123 },
       "volatile": { "volatile": 123 },
@@ -399,9 +418,6 @@
       "xor": { "xor": 123 },
       "xor_eq": { "xor_eq": 123 },
       "YES": { "YES": 123 },
-      "dummy": 123
-    },
-  "obj7": {
       "yield": { "yield": 123 },
       "dummy": 123
     },

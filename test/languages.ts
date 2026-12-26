@@ -744,6 +744,45 @@ export const SorbetLanguage: Language = {
     sourceFiles: ["src/language/Sorbet/index.ts"],
 };
 
+export const JuliaLanguage: Language = {
+    name: "julia",
+    base: "test/fixtures/julia",
+    setupCommand:
+        "julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'",
+    // Tests are much faster without optimizations.
+    runCommand(sample: string) {
+        return `julia --project=. -O0 --compile=min main.jl "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "bug427.json",
+        "bug863.json",
+        "keywords.json",
+        "kitchen-sink.json",
+        "nst-test-suite.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "date",
+        "uuid",
+        "integer",
+    ],
+    output: "TopLevel.jl",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    // Optional properties accept `null`, because both are `nothing`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
+    sourceFiles: ["src/language/Julia/index.ts"],
+};
+
 export const LuaLanguage: Language = {
     name: "lua",
     base: "test/fixtures/lua",
