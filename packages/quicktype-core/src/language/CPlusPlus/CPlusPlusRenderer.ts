@@ -45,6 +45,7 @@ import {
     panic,
 } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
+import { isPrimitiveStringTypeKind } from "../../Type/TransformedStringType.js";
 import {
     ArrayType,
     type ClassProperty,
@@ -438,10 +439,31 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
     }
 
     protected forbiddenForObjectProperties(
-        _c: ClassType,
-        _className: Name,
+        c: ClassType,
+        className: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        const names: Name[] = [];
+        // A member can't have the name of its class, or of a type that the
+        // class uses.  With the default styles, these names always differ.
+        const { typeNamingStyle, memberNamingStyle } = this._options;
+        if (
+            typeNamingStyle !== "pascal" ||
+            memberNamingStyle.startsWith("pascal") ||
+            memberNamingStyle === "original"
+        ) {
+            names.push(className);
+            for (const p of c.getProperties().values()) {
+                for (const t of directlyReachableTypes(p.type, (type) =>
+                    isNamedType(type) &&
+                    (!(type instanceof UnionType) || this.unionNeedsName(type))
+                        ? new Set([type])
+                        : null,
+                ))
+                    names.push(this.addNameForNamedType(t));
+            }
+        }
+
+        return { names, includeGlobalForbidden: true };
     }
 
     protected forbiddenForEnumCases(
@@ -575,13 +597,7 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         this.emitLine("#pragma once");
         this.ensureBlankLine();
 
-        if (
-            this.haveOptionalProperties ||
-            (!this._options.codeFormat &&
-                iterableSome(this.namedUnions, (u) =>
-                    this.recursiveUnionUsesStackOptional(u),
-                ))
-        ) {
+        if (this.usesStackOptional) {
             if (this._options.boost) {
                 this.emitInclude(true, "boost/optional.hpp");
             } else {
@@ -658,6 +674,16 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         } else {
             this.emitLine("}");
         }
+    }
+
+    private get usesStackOptional(): boolean {
+        return (
+            this.haveOptionalProperties ||
+            (!this._options.codeFormat &&
+                iterableSome(this.namedUnions, (u) =>
+                    this.recursiveUnionUsesStackOptional(u),
+                ))
+        );
     }
 
     protected emitNamespaces(
@@ -881,7 +907,8 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                     this.nameForNamedType(unionType),
                 ];
             },
-            (_transformedStringType) => this._stringType.getType(),
+            (_transformedStringType) =>
+                forceNarrowString ? "std::string" : this._stringType.getType(),
         );
         if (!isOptional) return typeSource;
         return [this.optionalType(t), "<", typeSource, ">"];
@@ -1281,16 +1308,38 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         );
     }
 
+    /**
+     * The JSON library reads `std::wstring` as an array of numbers.  Classes
+     * and unions convert their own strings, but a top-level map or array has
+     * no converter.
+     */
+    private topLevelNeedsConversion(t: Type): boolean {
+        if (this._stringType === this.NarrowString) return false;
+        const hasStrings = (type: Type): boolean => {
+            if (type instanceof MapType) return true;
+            if (type instanceof ArrayType) return hasStrings(type.items);
+            if (type instanceof UnionType) {
+                const nullable = nullableFromUnion(type);
+                return nullable !== null && hasStrings(nullable);
+            }
+
+            return isPrimitiveStringTypeKind(type.kind);
+        };
+        return (
+            (t instanceof MapType || t instanceof ArrayType) && hasStrings(t)
+        );
+    }
+
     protected emitTopLevelHeaders(t: Type, className: Name): void {
-        // Forward declarations for std::map<std::wstring, Key> (need to convert UTF16 <-> UTF8)
-        if (t instanceof MapType && this._stringType !== this.NarrowString) {
+        // Forward declarations for collections of std::wstring (need to convert UTF16 <-> UTF8)
+        if (this.topLevelNeedsConversion(t)) {
             const ourQualifier = this.ourQualifier(true);
 
+            this.emitLine("template <>");
             this.emitBlock(
                 ["struct adl_serializer<", ourQualifier, className, ">"],
                 true,
                 () => {
-                    this.emitLine("template <>");
                     this.emitLine(
                         "static void from_json(",
                         this.withConst("json"),
@@ -1328,8 +1377,8 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
     }
 
     protected emitTopLevelFunction(t: Type, className: Name): void {
-        // Function definitions for std::map<std::wstring, Key> (need to convert UTF16 <-> UTF8)
-        if (t instanceof MapType && this._stringType !== this.NarrowString) {
+        // Function definitions for collections of std::wstring (need to convert UTF16 <-> UTF8)
+        if (this.topLevelNeedsConversion(t)) {
             const ourQualifier = this.ourQualifier(true);
             let cppType: Sourcelike;
             let toType: Sourcelike;
@@ -3779,7 +3828,10 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                 );
                 this.superThis.ensureBlankLine();
 
-                if (this.superThis.haveOptionalProperties) {
+                if (
+                    this.superThis.usesStackOptional ||
+                    this.superThis._options.codeFormat
+                ) {
                     this.superThis.emitLine(
                         "template<typename TF, typename TT>",
                     );

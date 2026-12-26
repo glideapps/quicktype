@@ -767,6 +767,11 @@ export class DartRenderer extends ConvenienceRenderer {
 
     private _emitCopyConstructor(c: ClassType, className: Name): void {
         this.ensureBlankLine();
+        if (c.getProperties().size === 0) {
+            this.emitLine(className, " copyWith() => ", className, "();");
+            return;
+        }
+
         this.emitLine(className, " copyWith({");
         this.indent(() => {
             this.forEachClassProperty(c, "none", (name, _, _p) => {

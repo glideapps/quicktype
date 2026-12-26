@@ -337,11 +337,13 @@ export class SwiftRenderer extends ConvenienceRenderer {
             protocols.push("Codable");
         }
 
-        if (this._options.protocol.hashable) {
+        // `NSObject` already is Hashable and Equatable.
+        const isObject = isClass && this._options.objcSupport;
+        if (this._options.protocol.hashable && !isObject) {
             protocols.push("Hashable");
         }
 
-        if (this._options.protocol.equatable) {
+        if (this._options.protocol.equatable && !isObject) {
             protocols.push("Equatable");
         }
 
@@ -565,13 +567,17 @@ export class SwiftRenderer extends ConvenienceRenderer {
                         "private enum K: String, CodingKey { case unused }",
                     );
                     this.emitBlockWithAccess(
-                        "init(from decoder: Decoder) throws",
+                        [
+                            isClass ? "required " : "",
+                            "init(from decoder: Decoder) throws",
+                        ],
                         () =>
                             this.emitLine(
                                 "_ = try decoder.container(keyedBy: K.self)",
                             ),
                     );
-                    if (!isClass)
+                    // Public structs get this initializer below.
+                    if (!isClass && this._options.accessLevel !== "public")
                         this.emitBlockWithAccess("init()", () => undefined);
                 }
 
@@ -664,6 +670,8 @@ export class SwiftRenderer extends ConvenienceRenderer {
                         );
                     }
                 }
+
+                if (isClass) this.emitEquality(c, className);
             },
         );
 
@@ -680,6 +688,48 @@ export class SwiftRenderer extends ConvenienceRenderer {
         }
 
         this.endFile();
+    }
+
+    /** Swift synthesizes these for structs and enums, but not for classes. */
+    private emitEquality(c: ClassType, className: Name): void {
+        const { equatable, hashable } = this._options.protocol;
+        // `NSObject` has its own.
+        if ((!equatable && !hashable) || this._options.objcSupport) return;
+
+        const names: Name[] = [];
+        this.forEachClassProperty(c, "none", (name) => {
+            names.push(name);
+        });
+
+        this.ensureBlankLine();
+        this.emitBlockWithAccess(
+            [
+                "static func == (lhs: ",
+                className,
+                ", rhs: ",
+                className,
+                ") -> Bool",
+            ],
+            () => {
+                if (names.length === 0) this.emitLine("return true");
+                names.forEach((name, i) => {
+                    this.emitLine(i === 0 ? "return " : "    && ", [
+                        "lhs.",
+                        name,
+                        " == rhs.",
+                        name,
+                    ]);
+                });
+            },
+        );
+
+        if (!hashable) return;
+        this.ensureBlankLine();
+        this.emitBlockWithAccess("func hash(into hasher: inout Hasher)", () => {
+            for (const name of names) {
+                this.emitLine("hasher.combine(", name, ")");
+            }
+        });
     }
 
     protected initializableProperties(c: ClassType): SwiftProperty[] {

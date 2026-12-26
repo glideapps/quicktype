@@ -245,7 +245,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                     e,
                     ")",
                 ];
-                return optional ? [e, " ? ", expression, " : nil"] : expression;
+                return optional
+                    ? [e, ".nil? ? nil : ", expression]
+                    : expression;
             },
             (mapType) => [
                 ["Types::Hash", optional ? ".optional" : "", "[", e, "]"],
@@ -280,7 +282,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                     e,
                     ")",
                 ];
-                return optional ? [e, " ? ", expression, " : nil"] : expression;
+                return optional
+                    ? [e, ".nil? ? nil : ", expression]
+                    : expression;
             },
             (_transformed) => primitive,
         );
@@ -754,16 +758,17 @@ export class RubyRenderer extends ConvenienceRenderer {
                         ["Integer"],
                         [` = ${this._options.strictness}Integer`],
                     ]);
-                if (this._options.strictness === Strictness.Strict && has.nil)
+                // `Coercible` has no `Nil` and no `Bool`.
+                if (has.nil)
                     declarations.push([
                         ["Nil"],
-                        [` = ${this._options.strictness}Nil`],
+                        [` = ${Strictness.Strict}Nil`],
                     ]);
 
                 if (has.bool)
                     declarations.push([
                         ["Bool"],
-                        [` = ${this._options.strictness}Bool`],
+                        [` = ${Strictness.Strict}Bool`],
                     ]);
                 if (has.hash)
                     declarations.push([
@@ -783,6 +788,14 @@ export class RubyRenderer extends ConvenienceRenderer {
                         ],
                     ]);
             }
+
+            if (
+                this._options.strictness === Strictness.None &&
+                [...this.typeGraph.allTypesUnordered()].some(
+                    (t) => t.kind === "double",
+                )
+            )
+                declarations.push([["Double"], [" = Float | Integer"]]);
 
             this.forEachEnum("none", (enumType, enumName) => {
                 const cases: Sourcelike[][] = [];
