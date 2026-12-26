@@ -439,7 +439,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         );
     }
 
-    private addNameForNamedType(type: Type): Name {
+    protected addNameForNamedType(type: Type): Name {
         const existing = this.nameStoreView.tryGet(type);
         if (existing !== undefined) return existing;
 

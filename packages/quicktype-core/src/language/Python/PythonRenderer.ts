@@ -31,6 +31,7 @@ import {
 import { matchType, removeNullFromUnion } from "../../Type/TypeUtils.js";
 
 import {
+    forbiddenEnumCaseNames,
     forbiddenPropertyNames,
     forbiddenTypeNames,
     pydanticMemberNames,
@@ -49,12 +50,21 @@ export class PythonRenderer extends ConvenienceRenderer {
     // there, these names mean the properties, not built-in types or classes.
     private shadowedNames: ReadonlySet<string> = new Set();
 
+    protected readonly pyOptions: OptionValues<typeof pythonOptions>;
+
     public constructor(
         targetLanguage: TargetLanguage,
         renderContext: RenderContext,
-        protected readonly pyOptions: OptionValues<typeof pythonOptions>,
+        pyOptions: OptionValues<typeof pythonOptions>,
     ) {
         super(targetLanguage, renderContext);
+        // Pydantic finds the fields by their type hints.
+        this.pyOptions = pyOptions.pydanticBaseModel
+            ? {
+                  ...pyOptions,
+                  features: { ...pyOptions.features, typeHints: true },
+              }
+            : pyOptions;
     }
 
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
@@ -72,6 +82,16 @@ export class PythonRenderer extends ConvenienceRenderer {
                     ? pydanticMemberNames
                     : []),
             ],
+            includeGlobalForbidden: false,
+        };
+    }
+
+    protected forbiddenForEnumCases(
+        _e: EnumType,
+        _enumName: Name,
+    ): ForbiddenWordsInfo {
+        return {
+            names: ["None", "True", "False", ...forbiddenEnumCaseNames],
             includeGlobalForbidden: false,
         };
     }

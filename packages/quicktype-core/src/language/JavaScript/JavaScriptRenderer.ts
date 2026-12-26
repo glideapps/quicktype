@@ -8,7 +8,7 @@ import {
 } from "../../attributes/Constraints.js";
 import { ConvenienceRenderer } from "../../ConvenienceRenderer.js";
 import { type Name, type Namer, funPrefixNamer } from "../../Naming.js";
-import type { RenderContext } from "../../Renderer.js";
+import type { BlankLineConfig, RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import { type Sourcelike, modifySource } from "../../Source.js";
 import { acronymStyle } from "../../support/Acronyms.js";
@@ -344,15 +344,32 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
             );
         };
 
-        switch (this._jsOptions.converters) {
-            case ConvertersOptions.AllObjects:
-                this.forEachObject("interposing", converter);
-                break;
+        this.forEachConvertedType("interposing", converter);
+    }
 
-            default:
-                this.forEachTopLevel("interposing", converter);
-                break;
+    private forEachConvertedType(
+        blankLocations: BlankLineConfig,
+        f: (t: Type, name: Name) => void,
+    ): void {
+        if (this._jsOptions.converters !== ConvertersOptions.AllObjects) {
+            this.forEachTopLevel(blankLocations, f);
+            return;
         }
+
+        // Top levels that aren't objects, such as arrays, need converters,
+        // too.  A map of objects can share its name with the object type.
+        const names = new Set<Name>();
+        this.forEachTopLevel(
+            blankLocations,
+            (t, name) => {
+                names.add(name);
+                f(t, name);
+            },
+            (t) => t.kind !== "class" && t.kind !== "object",
+        );
+        this.forEachObject(blankLocations, (t: ObjectType, name: Name) => {
+            if (!names.has(name)) f(t, name);
+        });
     }
 
     protected emitConvertModuleHelpers(): void {
@@ -639,15 +656,7 @@ function r(name${stringAnnotation}) {
                 this.emitLine('"', deserializer, '": ', deserializer, ",");
             };
 
-            switch (this._jsOptions.converters) {
-                case ConvertersOptions.AllObjects:
-                    this.forEachObject("none", exporter);
-                    break;
-
-                default:
-                    this.forEachTopLevel("none", exporter);
-                    break;
-            }
+            this.forEachConvertedType("none", exporter);
         });
     }
 

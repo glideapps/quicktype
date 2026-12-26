@@ -64,6 +64,44 @@ export const forbiddenPropertyNames = [
     "yield",
 ] as const;
 
+// Without nice-property-names, enum cases keep their JSON names.  Python also
+// reserves `mro`.
+export const forbiddenEnumCaseNames = [
+    "and",
+    "as",
+    "assert",
+    "async",
+    "await",
+    "break",
+    "class",
+    "continue",
+    "def",
+    "del",
+    "elif",
+    "else",
+    "except",
+    "finally",
+    "for",
+    "from",
+    "global",
+    "if",
+    "import",
+    "in",
+    "is",
+    "lambda",
+    "mro",
+    "nonlocal",
+    "not",
+    "or",
+    "pass",
+    "raise",
+    "return",
+    "try",
+    "while",
+    "with",
+    "yield",
+] as const;
+
 // Members of Pydantic's `BaseModel` that break the model, or the model's
 // methods, when a field has the same name.
 export const pydanticMemberNames = [

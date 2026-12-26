@@ -1692,25 +1692,13 @@ export class PhpRenderer extends ConvenienceRenderer {
                                 );
                         },
                     );
-                    if (this._options.fastGet) {
-                        this.forEachClassProperty(c, "none", (name) => {
-                            const names = defined(
-                                this._gettersAndSettersForPropertyName.get(
-                                    name,
-                                ),
-                            );
-                            this.emitLine(
-                                className,
-                                "::",
-                                names.validate,
-                                "($this->",
-                                name,
-                                ", true);",
-                            );
-                        });
-                    }
-
-                    this.emitLine("return new ", className, "(");
+                    // Getters validate the values, except with fast-get.
+                    const { fastGet } = this._options;
+                    this.emitLine(
+                        fastGet ? "$result = new " : "return new ",
+                        className,
+                        "(",
+                    );
                     let comma = " ";
                     this.forEachClassProperty(c, "none", (name, jsonName) => {
                         const names = defined(
@@ -1728,6 +1716,10 @@ export class PhpRenderer extends ConvenienceRenderer {
                         comma = ",";
                     });
                     this.emitLine(");");
+                    if (fastGet) {
+                        this.emitLine("$result->validate();");
+                        this.emitLine("return $result;");
+                    }
                 },
             );
             this.ensureBlankLine();
