@@ -104,6 +104,9 @@ export const keywords = [
 
 export const forbiddenTypeNames = [
     "None",
+    "Some",
+    "Left",
+    "Right",
     "Null",
     "Option",
     "Seq",

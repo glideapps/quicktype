@@ -40,6 +40,8 @@ export const languageColors: Record<string, IconColor> = {
 	lean: tints.blue,
 	lua: ["#000080", "#8c9eff"],
 	objc: tints.blue,
+	openapi: ["#4d8a27", "#6ba539"],
+	ocaml: ["#d95d0a", "#f58a42"],
 	php: ["#777bb4", "#9b9fd6"],
 	pike: tints.teal,
 	protobuf: tints.green,
@@ -63,7 +65,7 @@ export const sourceTypeColors: Record<SourceType, IconColor> = {
 	[SourceType.JSON]: tints.amber,
 	[SourceType.Multiple]: tints.pink,
 	[SourceType.Schema]: tints.violet,
-	[SourceType.OpenAPI]: ["#4d8a27", "#6ba539"],
+	[SourceType.OpenAPI]: languageColors.openapi,
 	[SourceType.TypeScript]: languageColors.typescript,
 	[SourceType.Postman]: ["#e8562a", "#ff6c37"],
 };

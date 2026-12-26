@@ -341,6 +341,37 @@ export const LeanLanguage: Language = {
     sourceFiles: ["src/language/Lean/index.ts"],
 };
 
+export const OCamlLanguage: Language = {
+    name: "ocaml",
+    base: "test/fixtures/ocaml",
+    // The warnings that Dune enables for development are errors, because
+    // generated code must compile without them.
+    compileCommand:
+        "ocamlfind ocamlopt -package yojson -linkpkg -strict-sequence -w @1..3@5..28@30..39@43@46..47@49..57@61..62@67@69-40-41-42-44-45-48-58-59-60-66-70 TopLevel.ml main.ml -o main",
+    runCommand(sample: string) {
+        return `./main "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "TopLevel.ml",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    // Optional properties accept `null`, because both are `None`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ "array-type": "array" }],
+    sourceFiles: ["src/language/OCaml/index.ts"],
+};
+
 export const JavaLanguage: Language = {
     name: "java",
     base: "test/fixtures/java",
@@ -541,6 +572,33 @@ export const BloodLanguage: Language = {
     rendererOptions: {},
     quickTestRendererOptions: [],
     sourceFiles: ["src/language/Blood/index.ts"],
+};
+
+export const OpenAPILanguage: Language = {
+    name: "openapi",
+    base: "test/fixtures/openapi",
+    runCommand(sample: string) {
+        return `node main.js "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: false,
+    features: [...JSONSchemaLanguage.features, "discriminated-union"],
+    output: "TopLevel.yaml",
+    topLevel: "TopLevel",
+    skipJSON: [
+        "proto-property.json", // Ajv ignores schemas for properties named `__proto__`
+    ],
+    skipSchema: [],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ format: "json" }],
+    sourceFiles: ["src/language/OpenAPI/index.ts"],
+};
+
+export const OpenAPI30Language: Language = {
+    ...OpenAPILanguage,
+    rendererOptions: { "openapi-version": "3.0" },
+    quickTestRendererOptions: [],
 };
 
 export const ProtobufLanguage: Language = {

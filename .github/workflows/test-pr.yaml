@@ -130,6 +130,7 @@ jobs:
                     - elm,schema-elm
                     - protobuf,schema-protobuf
                     - gleam,schema-gleam
+                    - openapi,schema-openapi,openapi-3.0,schema-openapi-3.0
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -149,6 +150,9 @@ jobs:
                     - fixture: kotlinx,schema-kotlinx
                       runs-on: ubuntu-latest-16-cores
                     - fixture: pike,schema-pike
+                      runs-on: ubuntu-24.04
+                    # Ubuntu 22.04 has versions of OCaml and Yojson from 2021
+                    - fixture: ocaml,schema-ocaml
                       runs-on: ubuntu-24.04
                     # Blood needs Clang 16 or newer
                     - fixture: blood,schema-blood
@@ -176,6 +180,12 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install -y pike8.0-core
+
+            - name: Install OCaml
+              if: ${{ contains(matrix.fixture, 'ocaml') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y ocaml-nox ocaml-findlib libyojson-ocaml-dev
 
             - name: Setup Crystal
               if: ${{ contains(matrix.fixture, 'crystal') }}

@@ -18,6 +18,7 @@ describe("highlightOutput", () => {
 		expect(highlightLanguage("F#")).toBe("fsharp");
 		expect(highlightLanguage("gleam")).toBe("gleam");
 		expect(highlightLanguage("lean")).toBe("lean");
+		expect(highlightLanguage("OCaml")).toBe("ocaml");
 		expect(highlightLanguage("sorbet")).toBe("ruby");
 		expect(highlightLanguage("Julia")).toBe("julia");
 		expect(highlightLanguage("swift")).toBe("swift");
@@ -102,6 +103,19 @@ describe("Protobuf highlighting", () => {
 		);
 		expect(html).toContain('<span class="hljs-title class_">Person</span>');
 		expect(html).toContain('<span class="hljs-type">string</span>');
+	});
+});
+
+describe("OpenAPI highlighting", () => {
+	it("highlights a generated schema like the input editor does", () => {
+		const html = highlightOutput(
+			'components:\n  schemas:\n    Pet:\n      type: object\n      properties:\n        tag:\n          $ref: "#/components/schemas/Tag"',
+			"openapi",
+		);
+		expect(html).toContain('<span class="hljs-title class_">Pet</span>');
+		expect(html).toContain('<span class="hljs-keyword">object</span>');
+		expect(html).toContain('<span class="hljs-name">tag</span>');
+		expect(html).toContain('<span class="hljs-title class_">Tag</span>');
 	});
 });
 
@@ -196,7 +210,8 @@ describe("generated code", () => {
 		const code = html.replace(/<span class="hljs-(?:comment|string)">[\s\S]*?<\/span>/g,
 			"",
 		);
-		const home = lang === "objc" ? "QTHome" : "Home";
+		const home =
+			{ objc: "QTHome", ocaml: "home" }[lang as string] ?? "Home";
 		const homeScopes =
 			lang === "javascript" || lang === "javascript-prop-types"
 				? []
@@ -210,7 +225,11 @@ describe("generated code", () => {
 		const cityScopes = ["city", "City", "cityHome"].flatMap((word) =>
 			scopesOf(code, word),
 		);
-		expect(cityScopes).toContain(lang === "php" ? "variable" : "attr");
+		const propertyScopes: Partial<Record<LanguageName, string>> = {
+			openapi: "name",
+			php: "variable",
+		};
+		expect(cityScopes).toContain(propertyScopes[lang] ?? "attr");
 	});
 
 	it("knows the language of C", async () => {
