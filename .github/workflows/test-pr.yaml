@@ -99,7 +99,8 @@ jobs:
 
             matrix:
                 fixture:
-                    - typescript,schema-typescript,typescript-zod,schema-typescript-zod,typescript-effect-schema,schema-typescript-effect-schema
+                    - typescript,schema-typescript,typescript-zod,schema-typescript-zod
+                    - typescript-effect-schema,schema-typescript-effect-schema,typescript-effect-schema-3,schema-typescript-effect-schema-3
                     - javascript,schema-javascript
                     - golang,schema-golang
                     - cjson,schema-cjson

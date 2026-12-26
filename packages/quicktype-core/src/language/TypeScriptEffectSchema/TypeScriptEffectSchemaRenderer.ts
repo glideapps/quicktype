@@ -33,6 +33,7 @@ import {
     MapType,
     type ObjectType,
     type Type,
+    UnionType,
 } from "../../Type/index.js";
 import { matchType } from "../../Type/TypeUtils.js";
 import { legalizeName } from "../JavaScript/utils.js";
@@ -63,6 +64,7 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
             "JSON",
             "Error",
             "RegExp",
+            "SchemaTransformation",
         ];
     }
 
@@ -107,6 +109,60 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
     protected emitImports(): void {
         this.ensureBlankLine();
         this.emitLine(this.importStatement("* as S", '"effect/Schema"'));
+        if (this.isVersion4 && this.needsTransformation()) {
+            this.emitLine(
+                this.importStatement(
+                    "* as SchemaTransformation",
+                    '"effect/SchemaTransformation"',
+                ),
+            );
+        }
+    }
+
+    private get isVersion4(): boolean {
+        return this._options.effectVersion === 4;
+    }
+
+    /** Whether strings in the union are read as its booleans or integers. */
+    private coercesStrings(types: readonly Type[]): boolean {
+        return types.some(
+            (type) => type.kind === "bool" || type.kind === "integer",
+        );
+    }
+
+    private needsTransformation(): boolean {
+        return [...this.typeGraph.allTypesUnordered()].some((t) => {
+            if (!(t instanceof UnionType)) return false;
+            const types = [...t.getChildren()];
+            return (
+                this.coercesStrings(types) &&
+                types.some(
+                    (type) =>
+                        type.kind === "bool-string" ||
+                        type.kind === "integer-string",
+                )
+            );
+        });
+    }
+
+    /** A filter from Effect's Schema module, attached to a schema. */
+    private filter(name: string, ...args: Sourcelike[]): Sourcelike {
+        const version4Names: Record<string, string> = {
+            filter: "makeFilter",
+            greaterThanOrEqualTo: "isGreaterThanOrEqualTo",
+            lessThanOrEqualTo: "isLessThanOrEqualTo",
+            maxItems: "isMaxLength",
+            minItems: "isMinLength",
+            pattern: "isPattern",
+        };
+        return this.isVersion4
+            ? [".check(S.", version4Names[name], "(", ...args, "))"]
+            : [".pipe(S.", name, "(", ...args, "))"];
+    }
+
+    private literals(values: readonly string[]): Sourcelike {
+        const list = values.join(", ");
+        return this.isVersion4 ? `S.Literals([${list}])` : `S.Literal(${list})`;
     }
 
     private typeMapTypeForProperty(p: ClassProperty): Sourcelike {
@@ -134,7 +190,16 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
 
             // TypeScript can't infer the type of a class that refers to
             // itself.
-            return ["S.suspend((): S.Schema<", name, "> => ", name, ")"];
+            const schemaType = this.isVersion4 ? "S.Codec" : "S.Schema";
+            return [
+                "S.suspend((): ",
+                schemaType,
+                "<",
+                name,
+                "> => ",
+                name,
+                ")",
+            ];
         }
 
         const match = matchType<Sourcelike>(
@@ -154,25 +219,25 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
                     ")",
                 ];
                 if (minItems !== undefined && minItems > 0) {
-                    schema.push(".pipe(S.minItems(", minItems.toString(), "))");
+                    schema.push(this.filter("minItems", minItems.toString()));
                 }
                 if (maxItems !== undefined) {
-                    schema.push(".pipe(S.maxItems(", maxItems.toString(), "))");
+                    schema.push(this.filter("maxItems", maxItems.toString()));
                 }
                 return schema;
             },
             (_classType) => panic("Should already be handled."),
             (_mapType) => [
-                "S.Record({ key: S.String, value: ",
+                this.isVersion4
+                    ? "S.Record(S.String, "
+                    : "S.Record({ key: S.String, value: ",
                 this.typeMapTypeFor(_mapType.values, false),
-                "})",
+                this.isVersion4 ? ")" : "})",
             ],
             (_enumType) => panic("Should already be handled."),
             (unionType) => {
                 const types = Array.from(unionType.getChildren());
-                const coerce = types.some(
-                    (type) => type.kind === "bool" || type.kind === "integer",
-                );
+                const coerce = this.coercesStrings(types);
                 const rank = (type: Type): number =>
                     type.kind === "class" || type.kind === "object" ? 1 : 0;
                 types.sort((a, b) => rank(a) - rank(b));
@@ -191,28 +256,37 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
                 }
 
                 return [
-                    "S.Union(",
+                    this.isVersion4 ? "S.Union([" : "S.Union(",
                     ...arrayIntercalate(", ", children),
-                    nullable ? ", S.Null)" : ")",
+                    nullable ? ", S.Null" : "",
+                    this.isVersion4 ? "])" : ")",
                 ];
             },
             (_transformedStringType) => {
-                if (_transformedStringType.kind === "uuid") return "S.UUID";
-                if (_transformedStringType.kind === "bool-string")
-                    return coerceStrings
-                        ? 'S.transform(S.Literal("true", "false"), S.Boolean, { strict: true, decode: (value) => value === "true", encode: (value) => value ? "true" : "false" })'
-                        : 'S.Literal("true", "false")';
-                if (_transformedStringType.kind === "date")
-                    return "S.String.pipe(S.pattern(/^\\d{4}-\\d{2}-\\d{2}$/))";
-                if (_transformedStringType.kind === "time")
-                    return "S.String.pipe(S.pattern(/^\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/))";
-                if (_transformedStringType.kind === "date-time")
-                    return "S.String.pipe(S.pattern(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/))";
-                if (_transformedStringType.kind === "integer-string")
-                    return coerceStrings
-                        ? "S.NumberFromString.pipe(S.int())"
-                        : "S.String.pipe(S.pattern(/^-?\\d+$/))";
-                return "S.String";
+                switch (_transformedStringType.kind) {
+                    case "uuid":
+                        // Version 4's `isUUID` is stricter than version 3's
+                        // `UUID`.
+                        return this.isVersion4
+                            ? "S.String.check(S.isGUID())"
+                            : "S.UUID";
+                    case "bool-string":
+                        return this.boolStringSchema(coerceStrings);
+                    case "date":
+                        return this.patternSchema("/^\\d{4}-\\d{2}-\\d{2}$/");
+                    case "time":
+                        return this.patternSchema(
+                            "/^\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/",
+                        );
+                    case "date-time":
+                        return this.patternSchema(
+                            "/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/",
+                        );
+                    case "integer-string":
+                        return this.integerStringSchema(coerceStrings);
+                    default:
+                        return "S.String";
+                }
             },
         );
 
@@ -223,21 +297,66 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
         return match;
     }
 
+    private patternSchema(pattern: string): Sourcelike {
+        return ["S.String", this.filter("pattern", pattern)];
+    }
+
+    private boolStringSchema(coerce: boolean): Sourcelike {
+        const literals = this.literals(['"true"', '"false"']);
+        if (!coerce) return literals;
+        const functions =
+            'decode: (value) => value === "true", encode: (value) => value ? "true" : "false"';
+        return this.isVersion4
+            ? [
+                  literals,
+                  ".pipe(S.decodeTo(S.Boolean, SchemaTransformation.transform({ ",
+                  functions,
+                  " })))",
+              ]
+            : [
+                  "S.transform(",
+                  literals,
+                  ", S.Boolean, { strict: true, ",
+                  functions,
+                  " })",
+              ];
+    }
+
+    private integerStringSchema(coerce: boolean): Sourcelike {
+        const digits = this.patternSchema("/^-?\\d+$/");
+        if (!coerce) return digits;
+        return this.isVersion4
+            ? [
+                  digits,
+                  ".pipe(S.decodeTo(S.Int, SchemaTransformation.numberFromString))",
+              ]
+            : "S.NumberFromString.pipe(S.int())";
+    }
+
     private stringSchema(t: Type): Sourcelike {
         const [min, max] = minMaxLengthForType(t) ?? [];
         const pattern = patternForType(t);
         const schema: Sourcelike[] = ["S.String"];
         if (min !== undefined)
             schema.push(
-                `.pipe(S.filter(value => Array.from(value).length >= ${min}))`,
+                this.filter(
+                    "filter",
+                    `value => Array.from(value).length >= ${min}`,
+                ),
             );
         if (max !== undefined)
             schema.push(
-                `.pipe(S.filter(value => Array.from(value).length <= ${max}))`,
+                this.filter(
+                    "filter",
+                    `value => Array.from(value).length <= ${max}`,
+                ),
             );
         if (pattern !== undefined)
             schema.push(
-                `.pipe(S.pattern(new RegExp(${JSON.stringify(pattern)})))`,
+                this.filter(
+                    "pattern",
+                    `new RegExp(${JSON.stringify(pattern)})`,
+                ),
             );
         return schema;
     }
@@ -246,13 +365,14 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
         const [min, max] = minMaxValueForType(t) ?? [];
         const schema: Sourcelike[] = [base];
         if (min !== undefined)
-            schema.push(".pipe(S.greaterThanOrEqualTo(", min.toString(), "))");
+            schema.push(this.filter("greaterThanOrEqualTo", min.toString()));
         if (max !== undefined)
-            schema.push(".pipe(S.lessThanOrEqualTo(", max.toString(), "))");
+            schema.push(this.filter("lessThanOrEqualTo", max.toString()));
         return schema;
     }
 
     private emitObject(name: Name, t: ObjectType): void {
+        const isEmpty = t.getProperties().size === 0;
         this.ensureBlankLine();
         this.emitLine(
             "\nexport class ",
@@ -261,9 +381,16 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
             name,
             '>("',
             name,
-            t.getProperties().size === 0
-                ? '")(S.Struct({}).pipe(S.filter(value => typeof value === "object" && value !== null && !Array.isArray(value)))'
-                : '")({',
+            '")(',
+            isEmpty
+                ? [
+                      "S.Struct({})",
+                      this.filter(
+                          "filter",
+                          'value => typeof value === "object" && value !== null && !Array.isArray(value)',
+                      ),
+                  ]
+                : "{",
         );
         this.indent(() => {
             this.forEachClassProperty(t, "none", (_, jsonName, property) => {
@@ -275,8 +402,8 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
                 );
             });
         });
-        this.emitLine(t.getProperties().size === 0 ? ") {}" : "}) {}");
-        if (t.getProperties().has("toString")) {
+        this.emitLine(isEmpty ? ") {}" : "}) {}");
+        if (!this.isVersion4 && t.getProperties().has("toString")) {
             this.emitLine(
                 "Object.defineProperty(",
                 name,
@@ -290,13 +417,18 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
         this.emittedObjects.add(enumName);
         this.ensureBlankLine();
         this.emitDescription(this.descriptionForType(e));
-        this.emitLine("\nexport const ", enumName, " = ", "S.Literal(");
+        this.emitLine(
+            "\nexport const ",
+            enumName,
+            " = ",
+            this.isVersion4 ? "S.Literals([" : "S.Literal(",
+        );
         this.indent(() =>
             this.forEachEnumCase(e, "none", (_, jsonName) => {
                 this.emitLine('"', stringEscape(jsonName), '",');
             }),
         );
-        this.emitLine(");");
+        this.emitLine(this.isVersion4 ? "]);" : ");");
         if (!this._options.justSchema) {
             this.emitLine(
                 "export type ",

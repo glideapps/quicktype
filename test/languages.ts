@@ -1707,6 +1707,7 @@ export const KotlinLanguage: Language = {
         "any.schema",
         // KlaxonException: Couldn't find a suitable constructor for class UnionValue to initialize with {}
         "direct-union.schema",
+        "string-containers.schema",
         // Some weird name collision
         "keyword-unions.schema",
     ],
@@ -2017,7 +2018,7 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     name: "typescript-effect-schema",
     base: "test/fixtures/typescript-effect-schema",
     setupCommand: "npm install",
-    compileCommand: bundleTypeScript,
+    compileCommand: `tsc -p . && ${bundleTypeScript}`,
     runCommand(sample: string) {
         return `node main.cjs "${sample}"`;
     },
@@ -2052,6 +2053,15 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     rendererOptions: {},
     quickTestRendererOptions: [{ "just-schema": "true" }],
     sourceFiles: ["src/language/TypeScriptEffectSchema/index.ts"],
+};
+
+export const TypeScriptEffectSchema3Language: Language = {
+    ...TypeScriptEffectSchemaLanguage,
+    // The fixture has Effect 3 installed as `effect3`.
+    compileCommand: `${bundleTypeScript} --alias:effect=effect3`,
+    diffViaSchema: false,
+    rendererOptions: { "effect-version": "3" },
+    quickTestRendererOptions: [],
 };
 
 export const ElixirLanguage: Language = {

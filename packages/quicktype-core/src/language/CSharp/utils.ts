@@ -18,6 +18,7 @@ import type { Transformation } from "../../Transformers.js";
 import {
     ArrayType,
     EnumType,
+    MapType,
     type PrimitiveType,
     type Type,
     UnionType,
@@ -50,10 +51,11 @@ export function needTransformerForType(
         return "none";
     }
 
-    if (t instanceof ArrayType) {
-        const itemsNeed = needTransformerForType(t.items);
-        if (itemsNeed === "manual" || itemsNeed === "nullable")
-            return "automatic";
+    if (t instanceof ArrayType || t instanceof MapType) {
+        const itemsNeed = needTransformerForType(
+            t instanceof ArrayType ? t.items : t.values,
+        );
+        if (itemsNeed === "manual" || itemsNeed === "nullable") return "manual";
         return "none";
     }
 

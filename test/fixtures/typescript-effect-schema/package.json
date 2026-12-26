@@ -13,6 +13,7 @@
         "typescript": "^5.4.0"
     },
     "dependencies": {
-        "effect": "^3.10.0"
+        "effect": "^4.2.2",
+        "effect3": "npm:effect@^3.22.6"
     }
 }

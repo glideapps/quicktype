@@ -285,7 +285,20 @@ abstract class LanguageFixture extends Fixture {
             return;
         }
 
-        shell.cp("-R", this.language.base, cwd);
+        // Link the installed packages instead of copying them for every sample:
+        // they can take more than 100 MB.
+        const packages = path.resolve(this.language.base, "node_modules");
+        fs.cpSync(this.language.base, cwd, {
+            recursive: true,
+            filter: (source) => path.resolve(source) !== packages,
+        });
+        if (fs.existsSync(packages)) {
+            fs.symlinkSync(
+                packages,
+                path.join(cwd, "node_modules"),
+                "junction",
+            );
+        }
 
         if (this.language.copyInput) {
             shell.cp(sampleFile, cwd);
@@ -1658,6 +1671,10 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.TypeScriptLanguage),
     new JSONFixture(languages.TypeScriptZodLanguage),
     new JSONFixture(languages.TypeScriptEffectSchemaLanguage),
+    new JSONFixture(
+        languages.TypeScriptEffectSchema3Language,
+        "typescript-effect-schema-3",
+    ),
     new JSONFixture(languages.FlowLanguage),
     new JSONFixture(languages.JavaScriptLanguage),
     new JSONFixture(languages.KotlinLanguage),
@@ -1724,6 +1741,10 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.TypeScriptLanguage),
     new JSONSchemaFixture(languages.TypeScriptZodLanguage),
     new JSONSchemaFixture(languages.TypeScriptEffectSchemaLanguage),
+    new JSONSchemaFixture(
+        languages.TypeScriptEffectSchema3Language,
+        "schema-typescript-effect-schema-3",
+    ),
     new JSONSchemaFixture(languages.FlowLanguage),
     new JSONSchemaFixture(languages.JavaScriptLanguage),
     new JSONSchemaFixture(languages.JavaScriptPropTypesLanguage),

@@ -1,0 +1,28 @@
+{
+    "nestedList": [
+        [
+            "1",
+            "-2"
+        ],
+        []
+    ],
+    "map": {
+        "a": "x"
+    },
+    "nestedMap": {
+        "a": {
+            "b": "3"
+        },
+        "c": {}
+    },
+    "nullableMap": {
+        "a": "4",
+        "b": null
+    },
+    "listOrNumber": [
+        "5"
+    ],
+    "mapOrNumber": {
+        "a": "6"
+    }
+}
