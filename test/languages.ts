@@ -1200,6 +1200,11 @@ export const SwiftLanguage: Language = {
     name: "swift",
     base: "test/fixtures/swift",
     compileCommand: "swiftc -o quicktype main.swift quicktype.swift",
+    compileCommandForOptions(options) {
+        return options.sendable === "true"
+            ? "swiftc -swift-version 6 -o quicktype main.swift quicktype.swift"
+            : undefined;
+    },
     runCommand(sample: string) {
         return `./quicktype "${sample}"`;
     },
@@ -1241,6 +1246,7 @@ export const SwiftLanguage: Language = {
         { sendable: "true" },
         ["keywords.json", { sendable: "true" }],
         { sendable: "true", "struct-or-class": "class" },
+        ["recursive-any.schema", { sendable: "true" }],
         [
             "simple-object.json",
             { "struct-or-class": "class", "final-classes": "true" },
@@ -1266,6 +1272,7 @@ export const SwiftLanguage: Language = {
 export const SwiftSendableObjectiveCSupportLanguage: Language = {
     ...SwiftLanguage,
     compileCommand: "node verify-sendable.cjs",
+    compileCommandForOptions: undefined,
     diffViaSchema: false,
     includeJSON: ["pokedex.json", "combinations1.json"],
     rendererOptions: {

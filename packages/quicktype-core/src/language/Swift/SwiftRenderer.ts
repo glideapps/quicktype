@@ -1238,18 +1238,22 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
             this.emitAlamofireExtension();
         }
 
+        const final =
+            this._options.finalClasses || this._options.sendable
+                ? "final "
+                : "";
+
         // This assumes that this method is called after declarations
         // are emitted.
         if (this._needAny || this._needNull) {
             this.ensureBlankLine();
             this.emitMark("Encode/decode helpers", true);
             this.ensureBlankLine();
-            const final = this._options.finalClasses || this._options.sendable;
             if (this._options.objcSupport) {
                 this.emitLine(
                     this.objcMembersDeclaration,
                     this.accessLevel,
-                    final ? "final " : "",
+                    final,
                     "class JSONNull: NSObject, Codable",
                     this._options.sendable ? ", Sendable" : "",
                     " {",
@@ -1257,7 +1261,7 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
             } else {
                 this.emitLine(
                     this.accessLevel,
-                    final ? "final " : "",
+                    final,
                     "class JSONNull: Codable, Hashable",
                     this._options.sendable ? ", Sendable" : "",
                     " {",
@@ -1301,7 +1305,7 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
         if (this._needAny) {
             this.ensureBlankLine();
-            this.emitMultiline(`${this._options.finalClasses ? "final " : ""}class JSONCodingKey: CodingKey {
+            this.emitMultiline(`${final}class JSONCodingKey: CodingKey {
 	let key: String
 	
 	required init?(intValue: Int) {
@@ -1326,14 +1330,18 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
                 this.emitLine(
                     this.objcMembersDeclaration,
                     this.accessLevel,
-                    this._options.finalClasses ? "final " : "",
-                    "class JSONAny: NSObject, Codable {",
+                    final,
+                    "class JSONAny: NSObject, Codable",
+                    this._options.sendable ? ", @unchecked Sendable" : "",
+                    " {",
                 );
             } else {
                 this.emitLine(
                     this.accessLevel,
-                    this._options.finalClasses ? "final " : "",
-                    "class JSONAny: Codable {",
+                    final,
+                    "class JSONAny: Codable",
+                    this._options.sendable ? ", @unchecked Sendable" : "",
+                    " {",
                 );
             }
 
