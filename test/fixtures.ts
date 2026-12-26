@@ -1619,6 +1619,7 @@ export const allFixtures: Fixture[] = [
     ),
     new JSONFixture(languages.FSharpLanguage),
     new JSONFixture(languages.LeanLanguage),
+    new JSONFixture(languages.OCamlLanguage),
     new JSONFixture(languages.JavaLanguage),
     new JSONFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1643,6 +1644,7 @@ export const allFixtures: Fixture[] = [
     new OpenAPIJSONFixture(languages.OpenAPI30Language, "openapi-3.0"),
     new JSONFixture(languages.RubyLanguage),
     new JSONFixture(languages.SorbetLanguage),
+    new JSONFixture(languages.JuliaLanguage),
     new JSONFixture(languages.LuaLanguage),
     new JSONFixture(languages.ZigLanguage),
     new JSONFixture(languages.PythonLanguage),
@@ -1689,6 +1691,7 @@ export const allFixtures: Fixture[] = [
     ),
     new JSONSchemaFixture(languages.FSharpLanguage),
     new JSONSchemaFixture(languages.LeanLanguage),
+    new JSONSchemaFixture(languages.OCamlLanguage),
     new JSONSchemaFixture(languages.JavaLanguage),
     new JSONSchemaFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1710,6 +1713,7 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.RubyLanguage),
     new RubySchemaSyntaxFixture(),
     new JSONSchemaFixture(languages.SorbetLanguage),
+    new JSONSchemaFixture(languages.JuliaLanguage),
     new JSONSchemaFixture(languages.LuaLanguage),
     new JSONSchemaFixture(languages.ZigLanguage),
     new JSONSchemaFixture(languages.PythonLanguage),

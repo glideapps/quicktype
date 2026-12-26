@@ -594,39 +594,37 @@ function r(name${stringAnnotation}) {
                   .replace(/\.[^.]+$/, "");
     }
 
-    protected emitUsageImportComment(givenOutputFilename: string): void {
-        this.emitLine(
-            '//   const Convert = require("./',
+    protected usageImport(givenOutputFilename: string): Sourcelike {
+        return [
+            'const Convert = require("./',
             this.usageModuleName(givenOutputFilename),
             '");',
-        );
+        ];
     }
 
     protected emitUsageComments(givenOutputFilename: string): void {
-        this.emitMultiline(`// To parse this data:
-//`);
-
-        this.emitUsageImportComment(givenOutputFilename);
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_t, name) => {
-            const camelCaseName = modifySource(camelCase, name);
-            this.emitLine(
-                "//   const ",
-                camelCaseName,
-                " = Convert.to",
-                name,
-                "(json);",
-            );
-        });
-        if (this._jsOptions.runtimeTypecheck) {
-            this.emitLine("//");
-            this.emitLine(
-                "// These functions will throw an error if the JSON doesn't",
-            );
-            this.emitLine(
-                "// match the expected interface, even if the JSON is valid.",
-            );
-        }
+        this.emitUsageGuide([
+            this.usageImport(givenOutputFilename),
+            ...this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        "const ",
+                        variable,
+                        " = Convert.",
+                        this.deserializerFunctionName(name),
+                        "(json);",
+                    ],
+                    [
+                        "const json = Convert.",
+                        this.serializerFunctionName(name),
+                        "(",
+                        variable,
+                        ");",
+                    ],
+                ];
+            }),
+        ]);
     }
 
     protected emitModuleExports(): void {

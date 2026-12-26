@@ -21,7 +21,7 @@ import { defined } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     type ClassProperty,
-    type ClassType,
+    ClassType,
     EnumType,
     type Type,
     type UnionType,
@@ -196,6 +196,32 @@ export class DartRenderer extends ConvenienceRenderer {
         return [enumValue];
     }
 
+    private usageExamples(t: Type, name: Name): Sourcelike[] {
+        const variable = modifySource(decapitalize, name);
+        const { codersInClass, methodNamesWithMap } = this._options;
+        if (!codersInClass) {
+            const { encoder, decoder } = defined(
+                this._topLevelDependents.get(name),
+            );
+            return [
+                ["final ", variable, " = ", decoder, "(json);"],
+                ["final json = ", encoder, "(", variable, ");"],
+            ];
+        }
+
+        // Only plain classes have coders for strings.
+        const { useFreezed, useJsonAnnotation } = this._options;
+        if (!(t instanceof ClassType) || useFreezed || useJsonAnnotation) {
+            return [];
+        }
+
+        const suffix = methodNamesWithMap ? "Json" : "RawJson";
+        return [
+            ["final ", variable, " = ", name, `.from${suffix}(json);`],
+            ["final json = ", variable, `.to${suffix}();`],
+        ];
+    }
+
     protected emitFileHeader(): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
@@ -203,19 +229,11 @@ export class DartRenderer extends ConvenienceRenderer {
 
         if (this._options.justTypes) return;
 
-        if (!this._options.codersInClass) {
-            this.emitLine("// To parse this JSON data, do");
-            this.emitLine("//");
-            this.forEachTopLevel("none", (_t, name) => {
-                const { decoder } = defined(this._topLevelDependents.get(name));
-                this.emitLine(
-                    "//     final ",
-                    modifySource(decapitalize, name),
-                    " = ",
-                    decoder,
-                    "(jsonString);",
-                );
-            });
+        if (this.leadingComments === undefined) {
+            const examples = this.topLevelExamples((t, name) =>
+                this.usageExamples(t, name),
+            );
+            if (examples.length > 0) this.emitUsageGuide(examples);
         }
 
         this.ensureBlankLine();

@@ -9,8 +9,12 @@ import {
 } from "./attributes/TypeNames.js";
 import { assert, defined, panic } from "./support/Support.js";
 import { transformationForType } from "./Transformers.js";
-import { discriminatedUnionForType } from "./Type/DiscriminatedUnion.js";
-import { ObjectType, type Type } from "./Type/Type.js";
+import {
+    discriminatedUnionForType,
+    isUnionOfObjects,
+    labelsForUnionOfObjects,
+} from "./Type/DiscriminatedUnion.js";
+import { ObjectType, type Type, UnionType } from "./Type/Type.js";
 import type { TypeGraph } from "./Type/TypeGraph.js";
 import { matchCompoundType, nullableFromUnion } from "./Type/TypeUtils.js";
 
@@ -53,6 +57,17 @@ class UniqueQueue<T> {
 
         return v;
     }
+}
+
+/** Whether the members of a union have names of their own, such as from `$ref`s. */
+function haveDistinctNames(u: UnionType): boolean {
+    const names = new Set(u.hasNames ? [u.getCombinedName()] : []);
+    const size = names.size + u.members.size;
+    for (const t of u.members) {
+        if (t.hasNames) names.add(t.getCombinedName());
+    }
+
+    return names.size === size;
 }
 
 // `gatherNames` infers names from given names and property names.
@@ -108,11 +123,20 @@ export function gatherNames(
         }
     }
 
-    const discriminatedObjects = new Set<Type>();
+    // The objects in unions that we name after what tells them apart
+    const labels = new Map<Type, string>();
     for (const t of graph.allTypesUnordered()) {
-        discriminatedUnionForType(t)?.values.forEach((_, o) => {
-            discriminatedObjects.add(o);
-        });
+        if (!(t instanceof UnionType) || !isUnionOfObjects(t)) continue;
+        if (
+            discriminatedUnionForType(t) === undefined &&
+            haveDistinctNames(t)
+        ) {
+            continue;
+        }
+
+        for (const [o, label] of labelsForUnionOfObjects(t)) {
+            labels.set(o, label);
+        }
     }
 
     const queue = new UniqueQueue<Type>();
@@ -202,13 +226,9 @@ export function gatherNames(
                         unionType.members,
                         (member) => member.kind,
                     );
-                    const discriminated = discriminatedUnionForType(unionType);
                     for (const memberType of members) {
                         // `{ kind: "card" }` in `Payment` is a `CardPayment`.
-                        const value =
-                            memberType instanceof ObjectType
-                                ? discriminated?.values.get(memberType)
-                                : undefined;
+                        const value = labels.get(memberType);
                         addNames(
                             memberType,
                             value === undefined || names === null
@@ -450,11 +470,10 @@ export function gatherNames(
             );
         }
 
-        // The objects in a discriminated union may have the union's name so far,
+        // The objects in a union may have the union's name so far,
         // and the ones we gathered are better.
         const keepsNames =
-            t.hasNames &&
-            !(t.getNames().areInferred && discriminatedObjects.has(t));
+            t.hasNames && !(t.getNames().areInferred && labels.has(t));
         setNames(t, keepsNames ? t.getNames().add([typeNames]) : typeNames);
     }
 }

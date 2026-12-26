@@ -1,7 +1,7 @@
 import type { Name } from "../../Naming.js";
 import { type Sourcelike, modifySource } from "../../Source.js";
-import { camelCase } from "../../support/Strings.js";
 import { defined } from "../../support/Support.js";
+import { camelCase } from "../../support/Strings.js";
 import type {
     ArrayType,
     EnumType,
@@ -140,24 +140,22 @@ export class KotlinXRenderer extends KotlinRenderer {
     }
 
     protected emitUsageHeader(): void {
-        this.emitLine(
-            "// To parse the JSON, install kotlin's serialization plugin and do:",
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        "val ",
+                        variable,
+                        " = Json.decodeFromString<",
+                        name,
+                        ">(json)",
+                    ],
+                    ["val json = Json.encodeToString(", variable, ")"],
+                ];
+            }),
+            ["kotlinx-serialization-json"],
         );
-        this.emitLine("//");
-        const table: Sourcelike[][] = [];
-        table.push([
-            "// val ",
-            "json",
-            " = Json { allowStructuredMapKeys = true }",
-        ]);
-        this.forEachTopLevel("none", (_, name) => {
-            table.push([
-                "// val ",
-                modifySource(camelCase, name),
-                ` = json.parse(${this.sourcelikeToString(name)}.serializer(), jsonString)`,
-            ]);
-        });
-        this.emitTable(table);
     }
 
     protected emitFileAnnotations(): void {

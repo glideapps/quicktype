@@ -16,11 +16,13 @@ import { JSONSchemaTargetLanguage } from "./JSONSchema/index.js";
 import { JavaTargetLanguage } from "./Java/index.js";
 import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
+import { JuliaTargetLanguage } from "./Julia/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
 import { LeanTargetLanguage } from "./Lean/index.js";
 import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
 import { OpenAPITargetLanguage } from "./OpenAPI/index.js";
+import { OCamlTargetLanguage } from "./OCaml/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
 import { ProtobufTargetLanguage } from "./Protobuf/index.js";
@@ -62,11 +64,13 @@ export const all = [
     new JavaScriptTargetLanguage(),
     new JavaScriptPropTypesTargetLanguage(),
     new JSONSchemaTargetLanguage(),
+    new JuliaTargetLanguage(),
     new KotlinTargetLanguage(),
     new LeanTargetLanguage(),
     new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
     new OpenAPITargetLanguage(),
+    new OCamlTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
     new ProtobufTargetLanguage(),

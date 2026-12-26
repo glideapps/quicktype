@@ -1,4 +1,4 @@
-import { iterableFirst } from "collection-utils";
+import { iterableEvery, iterableFirst, iterableSome } from "collection-utils";
 
 import { discriminatorTypeAttributeKind } from "../attributes/Discriminator.js";
 import { stringTypesTypeAttributeKind } from "../attributes/StringTypes.js";
@@ -61,6 +61,96 @@ function valuesOfProperty(
         : undefined;
 }
 
+/** The result is `undefined` if not all members are objects with properties. */
+function objectsInMembers(members: Iterable<Type>): ObjectType[] | undefined {
+    const objects: ObjectType[] = [];
+    for (const t of members) {
+        if (!(t instanceof ObjectType) || t.kind === "map") return undefined;
+        objects.push(t);
+    }
+
+    return objects.length < 2 ? undefined : objects;
+}
+
+/** Whether a required property of this type can't be missing. */
+function rejectsMissingValue(t: Type, seen = new Set<Type>()): boolean {
+    if (seen.has(t)) return true;
+    seen.add(t);
+    if (t instanceof UnionType) {
+        return iterableEvery(t.members, (m) => rejectsMissingValue(m, seen));
+    }
+
+    // Some languages treat missing properties like `null`.
+    return !["any", "none", "null", "intersection"].includes(t.kind);
+}
+
+/**
+ * Whether every member of a union is an object that is invalid as any of the
+ * others, so that we find the right one by trying them in any order.
+ *
+ * An object is invalid as another one if it doesn't have a property that the
+ * other one requires. If the target language rejects unknown properties,
+ * it's also invalid if the other one doesn't allow all of its properties.
+ */
+export function areObjectsDistinct(
+    members: Iterable<Type>,
+    rejectsUnknownProperties: boolean,
+): boolean {
+    const objects = objectsInMembers(members);
+    if (objects === undefined) return false;
+
+    function isInvalidAs(o: ObjectType, other: ObjectType): boolean {
+        const properties = o.getProperties();
+        const otherProperties = other.getProperties();
+        for (const [name, p] of otherProperties) {
+            if (properties.has(name) || p.isOptional) continue;
+            if (rejectsMissingValue(p.type)) return true;
+        }
+
+        return (
+            rejectsUnknownProperties &&
+            otherProperties.size > 0 &&
+            other.getAdditionalProperties() === undefined &&
+            iterableSome(
+                properties.keys(),
+                (name) => !otherProperties.has(name),
+            )
+        );
+    }
+
+    return objects.every((o) =>
+        objects.every((other) => o === other || isInvalidAs(o, other)),
+    );
+}
+
+/** Whether this is a union of several objects that we didn't merge. */
+export function isUnionOfObjects(t: Type): boolean {
+    return t instanceof UnionType && objectsInMembers(t.members) !== undefined;
+}
+
+/**
+ * For each object in a union, what to call it to tell it from the others: the
+ * value of the discriminator, or a property that only this object has.
+ */
+export function labelsForUnionOfObjects(
+    u: UnionType,
+): ReadonlyMap<ObjectType, string> {
+    const discriminated = discriminatedUnionForType(u);
+    if (discriminated !== undefined) return discriminated.values;
+
+    const labels = new Map<ObjectType, string>();
+    const objects = objectsInMembers(u.members) ?? [];
+    for (const o of objects) {
+        const own = Array.from(o.getProperties()).filter(([name]) =>
+            objects.every((x) => x === o || !x.getProperties().has(name)),
+        );
+        const label = own.find(([_, p]) => !p.isOptional) ?? own[0];
+        if (label !== undefined) labels.set(o, label[0]);
+    }
+
+    return labels;
+}
+
 /**
  * Find out how to tell the members of a union apart. This only works if all of
  * them are objects. If a value can also be `null`, the discriminated union is
@@ -69,13 +159,8 @@ function valuesOfProperty(
 export function discriminatedUnionForMembers(
     members: Iterable<Type>,
 ): DiscriminatedUnion | undefined {
-    const objects: ObjectType[] = [];
-    for (const t of members) {
-        if (!(t instanceof ObjectType) || t.kind === "map") return undefined;
-        objects.push(t);
-    }
-
-    if (objects.length < 2) return undefined;
+    const objects = objectsInMembers(members);
+    if (objects === undefined) return undefined;
 
     const discriminators = objects.map((o) =>
         discriminatorTypeAttributeKind.tryGetInAttributes(o.getAttributes()),

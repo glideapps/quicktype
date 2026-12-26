@@ -106,6 +106,13 @@
             ],
             "title": "union_asm"
         },
+        "asr": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "asr" }
+            ],
+            "title": "union_asr"
+        },
         "assert": {
             "oneOf": [
                 { "type": "number" },
@@ -176,12 +183,33 @@
             ],
             "title": "union_await"
         },
+        "baremodule": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "baremodule" }
+            ],
+            "title": "union_baremodule"
+        },
         "base": {
             "oneOf": [
                 { "type": "number" },
                 { "type": "object", "additionalProperties": false, "title": "base" }
             ],
             "title": "union_base"
+        },
+        "Base": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Base" }
+            ],
+            "title": "union_Base"
+        },
+        "begin": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "begin" }
+            ],
+            "title": "union_begin"
         },
         "bitand": {
             "oneOf": [
@@ -414,6 +442,13 @@
             ],
             "title": "union_constexpr"
         },
+        "constraint": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "constraint" }
+            ],
+            "title": "union_constraint"
+        },
         "constructor": {
             "oneOf": [
                 { "type": "number" },
@@ -617,6 +652,13 @@
             ],
             "title": "union_dict"
         },
+        "Dict": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Dict" }
+            ],
+            "title": "union_Dict"
+        },
         "dictionary": {
             "oneOf": [
                 { "type": "number" },
@@ -638,6 +680,13 @@
             ],
             "title": "union_do"
         },
+        "done": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "done" }
+            ],
+            "title": "union_done"
+        },
         "double": {
             "oneOf": [
                 { "type": "number" },
@@ -651,6 +700,13 @@
                 { "type": "object", "additionalProperties": false, "title": "DoubleNode" }
             ],
             "title": "union_DoubleNode"
+        },
+        "downto": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "downto" }
+            ],
+            "title": "union_downto"
         },
         "dynamic": {
             "oneOf": [
@@ -666,6 +722,13 @@
             ],
             "title": "union_dynamic_cast"
         },
+        "effect": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "effect" }
+            ],
+            "title": "union_effect"
+        },
         "elif": {
             "oneOf": [
                 { "type": "number" },
@@ -680,6 +743,13 @@
             ],
             "title": "union_else"
         },
+        "elseif": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "elseif" }
+            ],
+            "title": "union_elseif"
+        },
         "encode_quick_type": {
             "oneOf": [
                 { "type": "number" },
@@ -693,6 +763,13 @@
                 { "type": "object", "additionalProperties": false, "title": "Encoder" }
             ],
             "title": "union_Encoder"
+        },
+        "end": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "end" }
+            ],
+            "title": "union_end"
         },
         "enum": {
             "oneOf": [
@@ -785,6 +862,13 @@
             ],
             "title": "union_extern"
         },
+        "external": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "external" }
+            ],
+            "title": "union_external"
+        },
         "fallthrough": {
             "oneOf": [
                 { "type": "number" },
@@ -841,6 +925,13 @@
             ],
             "title": "union_float"
         },
+        "Float64": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Float64" }
+            ],
+            "title": "union_Float64"
+        },
         "for": {
             "oneOf": [
                 { "type": "number" },
@@ -890,6 +981,13 @@
             ],
             "title": "union_from_json"
         },
+        "fun": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "fun" }
+            ],
+            "title": "union_fun"
+        },
         "func": {
             "oneOf": [
                 { "type": "number" },
@@ -903,6 +1001,13 @@
                 { "type": "object", "additionalProperties": false, "title": "function" }
             ],
             "title": "union_function"
+        },
+        "functor": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "functor" }
+            ],
+            "title": "union_functor"
         },
         "get": {
             "oneOf": [
@@ -1016,6 +1121,13 @@
             ],
             "title": "union_in"
         },
+        "include": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "include" }
+            ],
+            "title": "union_include"
+        },
         "indirect": {
             "oneOf": [
                 { "type": "number" },
@@ -1030,12 +1142,26 @@
             ],
             "title": "union_infix"
         },
+        "inherit": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "inherit" }
+            ],
+            "title": "union_inherit"
+        },
         "init": {
             "oneOf": [
                 { "type": "number" },
                 { "type": "object", "additionalProperties": false, "title": "init" }
             ],
             "title": "union_init"
+        },
+        "initializer": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "initializer" }
+            ],
+            "title": "union_initializer"
         },
         "inline": {
             "oneOf": [
@@ -1065,6 +1191,13 @@
             ],
             "title": "union_int"
         },
+        "Int64": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Int64" }
+            ],
+            "title": "union_Int64"
+        },
         "IntNode": {
             "oneOf": [
                 { "type": "number" },
@@ -1085,6 +1218,13 @@
                 { "type": "object", "additionalProperties": false, "title": "internal" }
             ],
             "title": "union_internal"
+        },
+        "isa": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "isa" }
+            ],
+            "title": "union_isa"
         },
         "IsoDateTimeOffsetConverter": {
             "oneOf": [
@@ -1134,6 +1274,13 @@
                 { "type": "object", "additionalProperties": false, "title": "json" }
             ],
             "title": "union_json"
+        },
+        "JSON": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "JSON" }
+            ],
+            "title": "union_JSON"
         },
         "json_converter": {
             "oneOf": [
@@ -1219,6 +1366,13 @@
             ],
             "title": "union_JSONNull"
         },
+        "JSONObject": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "JSONObject" }
+            ],
+            "title": "union_JSONObject"
+        },
         "JsonParser": {
             "oneOf": [
                 { "type": "number" },
@@ -1247,6 +1401,13 @@
             ],
             "title": "union_lambda"
         },
+        "land": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "land" }
+            ],
+            "title": "union_land"
+        },
         "lazy": {
             "oneOf": [
                 { "type": "number" },
@@ -1274,6 +1435,13 @@
                 { "type": "object", "additionalProperties": false, "title": "list" }
             ],
             "title": "union_list"
+        },
+        "local": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "local" }
+            ],
+            "title": "union_local"
         },
         "LocalDate": {
             "oneOf": [
@@ -1310,6 +1478,41 @@
             ],
             "title": "union_long"
         },
+        "macro": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "macro" }
+            ],
+            "title": "union_macro"
+        },
+        "lor": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "lor" }
+            ],
+            "title": "union_lor"
+        },
+        "lsl": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "lsl" }
+            ],
+            "title": "union_lsl"
+        },
+        "lsr": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "lsr" }
+            ],
+            "title": "union_lsr"
+        },
+        "lxor": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "lxor" }
+            ],
+            "title": "union_lxor"
+        },
         "map": {
             "oneOf": [
                 { "type": "number" },
@@ -1331,12 +1534,33 @@
             ],
             "title": "union_MapEntry"
         },
+        "match": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "match" }
+            ],
+            "title": "union_match"
+        },
         "metadata_property_handling": {
             "oneOf": [
                 { "type": "number" },
                 { "type": "object", "additionalProperties": false, "title": "metadata_property_handling" }
             ],
             "title": "union_metadata_property_handling"
+        },
+        "method": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "method" }
+            ],
+            "title": "union_method"
+        },
+        "mod": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "mod" }
+            ],
+            "title": "union_mod"
         },
         "module": {
             "oneOf": [
@@ -1393,6 +1617,27 @@
                 { "type": "object", "additionalProperties": false, "title": "nil" }
             ],
             "title": "union_nil"
+        },
+        "nothing": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "nothing" }
+            ],
+            "title": "union_nothing"
+        },
+        "Nothing": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Nothing" }
+            ],
+            "title": "union_Nothing"
+        },
+        "nonrec": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "nonrec" }
+            ],
+            "title": "union_nonrec"
         },
         "NullNode": {
             "oneOf": [
@@ -1744,6 +1989,13 @@
             ],
             "title": "union_quicktype"
         },
+        "quote": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "quote" }
+            ],
+            "title": "union_quote"
+        },
         "raise": {
             "oneOf": [
                 { "type": "number" },
@@ -1764,6 +2016,13 @@
                 { "type": "object", "additionalProperties": false, "title": "readonly" }
             ],
             "title": "union_readonly"
+        },
+        "rec": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "rec" }
+            ],
+            "title": "union_rec"
         },
         "ref": {
             "oneOf": [
@@ -1989,6 +2248,13 @@
             ],
             "title": "union_short"
         },
+        "sig": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "sig" }
+            ],
+            "title": "union_sig"
+        },
         "signed": {
             "oneOf": [
                 { "type": "number" },
@@ -2009,6 +2275,13 @@
                 { "type": "object", "additionalProperties": false, "title": "sizeof" }
             ],
             "title": "union_sizeof"
+        },
+        "some": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "some" }
+            ],
+            "title": "union_some"
         },
         "stackalloc": {
             "oneOf": [
@@ -2192,6 +2465,13 @@
             ],
             "title": "union_TimeZone"
         },
+        "to": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "to" }
+            ],
+            "title": "union_to"
+        },
         "to_json": {
             "oneOf": [
                 { "type": "number" },
@@ -2332,6 +2612,13 @@
             ],
             "title": "union_union"
         },
+        "Union": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Union" }
+            ],
+            "title": "union_Union"
+        },
         "UnmarshalJSON": {
             "oneOf": [
                 { "type": "number" },
@@ -2402,12 +2689,26 @@
             ],
             "title": "union_UUID"
         },
+        "val": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "val" }
+            ],
+            "title": "union_val"
+        },
         "var": {
             "oneOf": [
                 { "type": "number" },
                 { "type": "object", "additionalProperties": false, "title": "var" }
             ],
             "title": "union_var"
+        },
+        "Vector": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "Vector" }
+            ],
+            "title": "union_Vector"
         },
         "virtual": {
             "oneOf": [
@@ -2443,6 +2744,13 @@
                 { "type": "object", "additionalProperties": false, "title": "weak" }
             ],
             "title": "union_weak"
+        },
+        "when": {
+            "oneOf": [
+                { "type": "number" },
+                { "type": "object", "additionalProperties": false, "title": "when" }
+            ],
+            "title": "union_when"
         },
         "where": {
             "oneOf": [

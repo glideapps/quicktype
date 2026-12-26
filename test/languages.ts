@@ -41,6 +41,7 @@ export type LanguageFeature =
     | "enum"
     | "union"
     | "discriminated-union"
+    | "untagged-union"
     | "no-defaults"
     | "strict-optional"
     | "date-time"
@@ -91,6 +92,7 @@ export const JSONSchemaLanguage: Language = {
     features: [
         "enum",
         "union",
+        "untagged-union",
         "no-defaults",
         "strict-optional",
         "date-time",
@@ -341,6 +343,37 @@ export const LeanLanguage: Language = {
     sourceFiles: ["src/language/Lean/index.ts"],
 };
 
+export const OCamlLanguage: Language = {
+    name: "ocaml",
+    base: "test/fixtures/ocaml",
+    // The warnings that Dune enables for development are errors, because
+    // generated code must compile without them.
+    compileCommand:
+        "ocamlfind ocamlopt -package yojson -linkpkg -strict-sequence -w @1..3@5..28@30..39@43@46..47@49..57@61..62@67@69-40-41-42-44-45-48-58-59-60-66-70 TopLevel.ml main.ml -o main",
+    runCommand(sample: string) {
+        return `./main "${sample}"`;
+    },
+    diffViaSchema: true,
+    skipDiffViaSchema: [],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "integer",
+    ],
+    output: "TopLevel.ml",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    // Optional properties accept `null`, because both are `None`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [{ "array-type": "array" }],
+    sourceFiles: ["src/language/OCaml/index.ts"],
+};
+
 export const JavaLanguage: Language = {
     name: "java",
     base: "test/fixtures/java",
@@ -400,6 +433,7 @@ export const PythonLanguage: Language = {
     allowMissingNull: true,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -711,6 +745,45 @@ export const SorbetLanguage: Language = {
     rendererOptions: {},
     quickTestRendererOptions: [["pokedex.json", { namespace: "Quick::Type" }]],
     sourceFiles: ["src/language/Sorbet/index.ts"],
+};
+
+export const JuliaLanguage: Language = {
+    name: "julia",
+    base: "test/fixtures/julia",
+    setupCommand:
+        "julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'",
+    // Tests are much faster without optimizations.
+    runCommand(sample: string) {
+        return `julia --project=. -O0 --compile=min main.jl "${sample}"`;
+    },
+    diffViaSchema: true,
+    // These only differ in names.
+    skipDiffViaSchema: [
+        "bug427.json",
+        "bug863.json",
+        "keywords.json",
+        "kitchen-sink.json",
+        "nst-test-suite.json",
+    ],
+    allowMissingNull: true,
+    features: [
+        "discriminated-union",
+        "enum",
+        "union",
+        "no-defaults",
+        "strict-optional",
+        "date",
+        "uuid",
+        "integer",
+    ],
+    output: "TopLevel.jl",
+    topLevel: "TopLevel",
+    skipJSON: [],
+    // Optional properties accept `null`, because both are `nothing`.
+    skipSchema: ["optional-property.schema"],
+    rendererOptions: {},
+    quickTestRendererOptions: [["pokedex.json", { namespace: "QuickType" }]],
+    sourceFiles: ["src/language/Julia/index.ts"],
 };
 
 export const LuaLanguage: Language = {
@@ -1039,6 +1112,7 @@ export const ElmLanguage: Language = {
         "vega-lite.schema", // recursion
         "simple-ref.schema", // recursion
         "recursive-union-flattening.schema", // recursion
+        "untagged-union-recursive.schema", // recursion
         "rust-cycle-breaker-union.schema", // recursion
         "recursive-any.schema", // recursion
     ],
@@ -1225,6 +1299,7 @@ export const TypeScriptLanguage: Language = {
         "enum",
         "union",
         "discriminated-union",
+        "untagged-union",
         "no-defaults",
         "strict-optional",
         "date-time",
@@ -1274,6 +1349,7 @@ export const JavaScriptLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1351,6 +1427,7 @@ export const FlowLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1865,6 +1942,7 @@ export const TypeScriptZodLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",
@@ -1905,6 +1983,7 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     allowMissingNull: false,
     features: [
         "discriminated-union",
+        "untagged-union",
         "enum",
         "union",
         "no-defaults",

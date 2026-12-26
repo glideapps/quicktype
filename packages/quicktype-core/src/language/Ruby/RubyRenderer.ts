@@ -16,10 +16,8 @@ import { snakeCase } from "../../support/Strings.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     ArrayType,
-    type ClassProperty,
-    ClassType,
+    type ClassType,
     type EnumType,
-    MapType,
     type Type,
     type UnionType,
     discriminatedUnionForType,
@@ -214,114 +212,6 @@ export class RubyRenderer extends ConvenienceRenderer {
                 optional,
             ],
         );
-    }
-
-    private exampleUse(
-        t: Type,
-        exp: Sourcelike,
-        depth = 6,
-        optional = false,
-    ): Sourcelike {
-        if (depth-- <= 0) {
-            return exp;
-        }
-
-        const safeNav = optional ? "&" : "";
-
-        return matchType<Sourcelike>(
-            t,
-            (_anyType) => exp,
-            (_nullType) => [exp, ".nil?"],
-            (_boolType) => exp,
-            (_integerType) => [exp, ".even?"],
-            (_doubleType) => exp,
-            (_stringType) => exp,
-            (arrayType) =>
-                this.exampleUse(
-                    arrayType.items,
-                    [exp, safeNav, ".first"],
-                    depth,
-                ),
-            (classType) => {
-                let info: { name: Name; prop: ClassProperty } | undefined;
-                this.forEachClassProperty(
-                    classType,
-                    "none",
-                    (name, _json, prop) => {
-                        if (
-                            ["class", "map", "array"].includes(prop.type.kind)
-                        ) {
-                            info = { name, prop };
-                        } else if (info === undefined) {
-                            info = { name, prop };
-                        }
-                    },
-                );
-                if (info !== undefined) {
-                    return this.exampleUse(
-                        info.prop.type,
-                        [exp, safeNav, ".", info.name],
-                        depth,
-                        info.prop.isOptional,
-                    );
-                }
-
-                return exp;
-            },
-            (mapType) =>
-                this.exampleUse(mapType.values, [exp, safeNav, '["…"]'], depth),
-            (enumType) => {
-                let name: Name | undefined;
-                // FIXME: This is a terrible way to get the first enum case name.
-                this.forEachEnumCase(enumType, "none", (theName) => {
-                    if (name === undefined) {
-                        name = theName;
-                    }
-                });
-                if (name !== undefined) {
-                    return [
-                        exp,
-                        " == ",
-                        this.nameForNamedType(enumType),
-                        "::",
-                        name,
-                    ];
-                }
-
-                return exp;
-            },
-            (unionType) => {
-                const nullable = nullableFromUnion(unionType);
-                if (nullable !== null) {
-                    if (["class", "map", "array"].includes(nullable.kind)) {
-                        return this.exampleUse(nullable, exp, depth, true);
-                    }
-
-                    return [exp, ".nil?"];
-                }
-
-                return exp;
-            },
-            (_transformed) => exp,
-        );
-    }
-
-    private jsonSample(t: Type): Sourcelike {
-        function inner(): string {
-            if (t instanceof ArrayType) {
-                return "[…]";
-            }
-            if (t instanceof MapType) {
-                return "{…}";
-            }
-            if (t instanceof ClassType) {
-                return "{…}";
-            }
-
-            return "…";
-        }
-
-        return `"${inner()}"`;
     }
 
     private fromDynamic(
@@ -925,32 +815,15 @@ export class RubyRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitLine(
-                "# This code may look unusually verbose for Ruby (and it is), but",
-            );
-            this.emitLine(
-                "# it performs some subtle and complex validation of JSON data.",
-            );
-            this.emitLine("#");
-            this.emitLine(
-                "# To parse this JSON, add 'dry-struct' and 'dry-types' gems, then do:",
-            );
-            this.emitLine("#");
-            this.forEachTopLevel("none", (topLevel, name) => {
-                const variable = modifySource(snakeCase, name);
-                this.emitLine(
-                    "#   ",
-                    variable,
-                    " = ",
-                    name,
-                    ".from_json! ",
-                    this.jsonSample(topLevel),
-                );
-                this.emitLine("#   puts ", this.exampleUse(topLevel, variable));
-                this.emitLine("#");
-            });
-            this.emitLine(
-                "# If from_json! succeeds, the value returned matches the schema.",
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(snakeCase, name);
+                    return [
+                        [variable, " = ", name, ".from_json!(json)"],
+                        ["json = ", variable, ".to_json"],
+                    ];
+                }),
+                ["dry-struct", "dry-types"],
             );
         }
 

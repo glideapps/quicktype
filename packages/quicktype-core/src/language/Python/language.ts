@@ -143,6 +143,10 @@ export class PythonTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "python">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import { arrayIntercalate } from "collection-utils";
 
 import {
@@ -13,6 +14,7 @@ import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import { AcronymStyleOptions, acronymStyle } from "../../support/Acronyms.js";
 import {
+    camelCase,
     allLowerWordStyle,
     capitalize,
     combineWords,
@@ -632,6 +634,23 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
     protected emitSourceStructure(): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
+        } else {
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(camelCase, name);
+                    return [
+                        [
+                            "const ",
+                            variable,
+                            " = ",
+                            name,
+                            "Schema.parse(JSON.parse(json));",
+                        ],
+                        ["const json = JSON.stringify(", variable, ");"],
+                    ];
+                }),
+                ["zod"],
+            );
         }
 
         this.emitImports();

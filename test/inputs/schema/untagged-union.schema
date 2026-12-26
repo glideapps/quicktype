@@ -1,0 +1,126 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "contact": { "$ref": "#/definitions/Contact" },
+        "backup": {
+            "anyOf": [{ "$ref": "#/definitions/Contact" }, { "type": "null" }]
+        },
+        "other": { "$ref": "#/definitions/Contact" },
+        "assets": {
+            "type": "array",
+            "items": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": { "type": "integer" },
+                            "note": { "type": "string" }
+                        },
+                        "required": ["id"]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "externalId": { "type": "string" },
+                            "note": { "type": "string" }
+                        },
+                        "required": ["externalId"]
+                    }
+                ]
+            }
+        },
+        "shape": {
+            "description": "The required properties are intersections",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "circle": {
+                            "allOf": [
+                                { "$ref": "#/definitions/Point" },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "radius": { "type": "integer" }
+                                    },
+                                    "required": ["radius"]
+                                }
+                            ]
+                        }
+                    },
+                    "required": ["circle"]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "square": {
+                            "allOf": [
+                                { "$ref": "#/definitions/Point" },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "side": { "type": "integer" }
+                                    },
+                                    "required": ["side"]
+                                }
+                            ]
+                        }
+                    },
+                    "required": ["square"]
+                }
+            ]
+        },
+        "filter": {
+            "description": "Only `additionalProperties` tells the members apart",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "from": { "type": "integer" },
+                        "to": { "type": "integer" }
+                    },
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "prefix": { "type": "string" },
+                        "suffix": { "type": "string" }
+                    },
+                    "additionalProperties": false
+                }
+            ]
+        }
+    },
+    "required": ["contact", "backup", "assets", "shape", "filter"],
+    "definitions": {
+        "Point": {
+            "type": "object",
+            "properties": {
+                "x": { "type": "integer" },
+                "y": { "type": "integer" }
+            },
+            "required": ["x", "y"]
+        },
+        "Contact": {
+            "anyOf": [
+                { "$ref": "#/definitions/Email" },
+                { "$ref": "#/definitions/Phone" }
+            ]
+        },
+        "Email": {
+            "type": "object",
+            "properties": { "address": { "type": "string" } },
+            "required": ["address"]
+        },
+        "Phone": {
+            "type": "object",
+            "properties": {
+                "number": { "type": "string" },
+                "extension": { "type": "integer" }
+            },
+            "required": ["number"]
+        }
+    }
+}

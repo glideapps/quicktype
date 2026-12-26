@@ -1,9 +1,11 @@
+import { modifySource } from "../../Source.js";
 import {
     ConvenienceRenderer,
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
 import { DependencyName, type Name, type Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
+import { snakeCase } from "../../support/Strings.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import { defined, panic } from "../../support/Support.js";
@@ -126,6 +128,10 @@ export class BloodRenderer extends ConvenienceRenderer {
 
     protected get commentLineStart(): string {
         return "/// ";
+    }
+
+    protected get plainCommentLineStart(): string {
+        return "// ";
     }
 
     protected isImplicitCycleBreaker(t: Type): boolean {
@@ -594,16 +600,15 @@ export class BloodRenderer extends ConvenienceRenderer {
 
         if (this.topLevels.size === 0) return;
 
-        this.emitLine("// To parse and serialize this data:");
-        this.forEachTopLevel("none", (_t, name) => {
-            this.emitLine("//");
-            this.emitLine(
-                "//     let value = std.json.decode<",
-                name,
-                ">(text)?",
-            );
-            this.emitLine("//     let text = std.json.encode(value)");
-        });
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(snakeCase, name);
+                return [
+                    ["let ", variable, " = std.json.decode<", name, ">(text)?"],
+                    ["let text = std.json.encode(", variable, ")"],
+                ];
+            }),
+        );
     }
 
     protected emitSourceStructure(): void {

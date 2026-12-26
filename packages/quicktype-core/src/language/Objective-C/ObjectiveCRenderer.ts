@@ -1287,29 +1287,47 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             if (this.leadingComments !== undefined) {
                 this.emitComments(this.leadingComments);
             } else if (!this._options.justTypes) {
-                this.emitCommentLines(["To parse this JSON:", ""]);
-                this.emitLine("//   NSError *error;");
-                this.forEachTopLevel("none", (t, topLevelName) => {
-                    const fromJsonExpression =
-                        t instanceof ClassType
-                            ? [
-                                  "[",
-                                  topLevelName,
-                                  " fromJSON:json encoding:NSUTF8Encoding error:&error];",
-                              ]
-                            : [
-                                  topLevelName,
-                                  "FromJSON(json, NSUTF8Encoding, &error);",
-                              ];
-                    this.emitLine(
-                        "//   ",
-                        topLevelName,
-                        " *",
-                        this.variableNameForTopLevel(topLevelName),
-                        " = ",
-                        fromJsonExpression,
-                    );
-                });
+                const encoding = "NSUTF8StringEncoding";
+                this.emitUsageGuide([
+                    "NSError *error;",
+                    ...this.topLevelExamples((t, name) => {
+                        const variable = this.variableNameForTopLevel(name);
+                        const isClass = t instanceof ClassType;
+                        return [
+                            [
+                                name,
+                                " *",
+                                variable,
+                                " = ",
+                                isClass
+                                    ? [
+                                          "[",
+                                          name,
+                                          ` fromJSON:json encoding:${encoding} error:&error];`,
+                                      ]
+                                    : [
+                                          name,
+                                          `FromJSON(json, ${encoding}, &error);`,
+                                      ],
+                            ],
+                            [
+                                "NSString *json = ",
+                                isClass
+                                    ? [
+                                          "[",
+                                          variable,
+                                          ` toJSON:${encoding} error:&error];`,
+                                      ]
+                                    : [
+                                          name,
+                                          "ToJSON(",
+                                          variable,
+                                          `, ${encoding}, &error);`,
+                                      ],
+                            ],
+                        ];
+                    }),
+                ]);
             }
 
             this.ensureBlankLine();

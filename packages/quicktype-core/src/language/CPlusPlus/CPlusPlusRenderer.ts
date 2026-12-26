@@ -30,8 +30,9 @@ import {
 } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
 import {
+    camelCase,
     type NamingStyle,
     makeNameStyle,
     stringEscape,
@@ -541,44 +542,32 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitCommentLines([
-                " To parse this JSON data, first install",
-                "",
-            ]);
-            if (this._options.boost) {
-                this.emitCommentLines(["     Boost     http://www.boost.org"]);
-            }
-
-            this.emitCommentLines([
-                "     json.hpp  https://github.com/nlohmann/json",
-                "",
-                " Then include this file, and then do",
-                "",
-            ]);
-
-            this.forEachTopLevel("none", (_, topLevelName) => {
-                this.emitLine(
-                    "//     ",
-                    topLevelName,
-                    " data = nlohmann::json::parse(jsonString);",
-                );
-            });
-
-            if (this._options.wstring) {
-                this.emitLine("//");
-                this.emitLine(
-                    "//  You can get std::wstring data back out using",
-                );
-                this.emitLine("//");
-                this.forEachTopLevel("none", (_, topLevelName) => {
-                    this.emitLine(
-                        "//     std::wcout << ",
-                        "wdump((nlohmann::json) ",
-                        topLevelName,
-                        ");",
-                    );
-                });
-            }
+            const { boost, wstring } = this._options;
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(camelCase, name);
+                    return [
+                        [
+                            name,
+                            " ",
+                            variable,
+                            " = nlohmann::json::parse(text);",
+                        ],
+                        wstring
+                            ? [
+                                  "std::wstring text = wdump((nlohmann::json) ",
+                                  variable,
+                                  ");",
+                              ]
+                            : [
+                                  "std::string text = nlohmann::json(",
+                                  variable,
+                                  ").dump();",
+                              ],
+                    ];
+                }),
+                boost ? ["nlohmann/json", "Boost"] : ["nlohmann/json"],
+            );
         }
 
         this.ensureBlankLine();

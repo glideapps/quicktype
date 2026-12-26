@@ -88,6 +88,11 @@ describe("threads", () => {
 		expect(lines[reasons.get("nickname")?.line ?? 0]).toContain("nickname");
 	});
 
+	it("color all of the JSON when it is the only object", async () => {
+		const { threads } = await trace([makeSource('{ "id": 1, "tag": "x" }')]);
+		expect(threads.map(({ isWhole }) => isWhole)).toEqual([false]);
+	});
+
 	it("give neighbors different colors", async () => {
 		const { threads } = await trace([makeSource(band)]);
 		expect(find(threads, "Member").color).not.toBe(find(threads, "Show").color);

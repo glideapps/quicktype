@@ -529,6 +529,8 @@ export class PythonRenderer extends ConvenienceRenderer {
 
     protected emitClosingCode(): void {}
 
+    protected emitUsageComments(): void {}
+
     protected emitSourceStructure(_givenOutputFilename: string): void {
         const declarationLines = this.gatherSource(() => {
             this.forEachNamedType(
@@ -544,6 +546,8 @@ export class PythonRenderer extends ConvenienceRenderer {
 
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
+        } else {
+            this.emitUsageComments();
         }
 
         this.ensureBlankLine();

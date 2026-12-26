@@ -1,8 +1,10 @@
+import { modifySource } from "../../Source.js";
 import { iterableSome } from "collection-utils";
 
 import type { Name } from "../../Naming.js";
 import type { Sourcelike } from "../../Source.js";
 import { assertNever, panic } from "../../support/Support.js";
+import { camelCase } from "../../support/Strings.js";
 import {
     ArrayType,
     type ClassProperty,
@@ -671,39 +673,44 @@ export class JacksonRenderer extends JavaRenderer {
         this.emitLine("mapper.registerModule(module);");
     }
 
+    private emitConverterUsageGuide(): void {
+        const { lombok, dateTimeProvider } = this._options;
+        this.emitUsageGuide(
+            this.topLevelExamples((t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        this.javaType(false, t),
+                        " ",
+                        variable,
+                        " = Converter.",
+                        this.decoderName(name),
+                        "(json);",
+                    ],
+                    [
+                        "String json = Converter.",
+                        this.encoderName(name),
+                        "(",
+                        variable,
+                        ");",
+                    ],
+                ];
+            }),
+            [
+                "jackson-databind",
+                ...(dateTimeProvider === "java8"
+                    ? ["jackson-datatype-jsr310"]
+                    : []),
+                ...(lombok ? ["lombok"] : []),
+            ],
+        );
+    }
+
     protected emitConverterClass(): void {
         this.startFile(this._converterClassname);
-        this.emitCommentLines([
-            "To use this code, add the following Maven dependency to your project:",
-            "",
-            this._options.lombok
-                ? "    org.projectlombok : lombok : 1.18.2"
-                : "",
-            "    com.fasterxml.jackson.core     : jackson-databind          : 2.9.0",
-            this._options.dateTimeProvider === "java8"
-                ? "    com.fasterxml.jackson.datatype : jackson-datatype-jsr310   : 2.9.0"
-                : "",
-            "",
-            "Import this package:",
-            "",
-        ]);
-        this.emitLine(
-            "//     import ",
-            this._options.packageName,
-            ".Converter;",
-        );
-        this.emitMultiline(`//
-// Then you can deserialize a JSON string with
-//`);
-        this.forEachTopLevel("none", (t, name) => {
-            this.emitLine(
-                "//     ",
-                this.javaType(false, t),
-                " data = Converter.",
-                this.decoderName(name),
-                "(jsonString);",
-            );
-        });
+        if (this.leadingComments === undefined) {
+            this.emitConverterUsageGuide();
+        }
         this.ensureBlankLine();
         const imports = [
             "java.io.IOException",

@@ -1,4 +1,4 @@
-import { arrayIntercalate } from "collection-utils";
+import { arrayIntercalate, iterableSome } from "collection-utils";
 
 import {
     anyTypeIssueAnnotation,
@@ -242,109 +242,60 @@ export class SwiftRenderer extends ConvenienceRenderer {
         return null;
     }
 
-    private renderSingleFileHeaderComments(): void {
-        this.emitLineOnce(
-            "// This file was generated from JSON Schema using quicktype, do not modify it directly.",
-        );
-        this.emitLineOnce(
-            "// To parse the JSON, add this file to your project and do:",
-        );
-        this.emitLineOnce("//");
-        this.forEachTopLevel("none", (t, topLevelName) => {
-            if (
-                this._options.convenienceInitializers &&
-                !(t instanceof EnumType)
-            ) {
-                this.emitLineOnce(
-                    "//   let ",
-                    modifySource(camelCase, topLevelName),
-                    " = try ",
-                    topLevelName,
-                    "(json)",
-                );
-            } else {
-                this.emitLineOnce(
-                    "//   let ",
-                    modifySource(camelCase, topLevelName),
-                    " = ",
-                    "try? JSONDecoder().decode(",
-                    topLevelName,
-                    ".self, from: jsonData)",
-                );
-            }
-        });
+    private usageExamples(t: Type, name: Name): Sourcelike[] {
+        const variable = modifySource(camelCase, name);
+        const { convenienceInitializers, alamofire } = this._options;
+        const examples: Sourcelike[] = [];
+        if (convenienceInitializers && !(t instanceof EnumType)) {
+            examples.push(
+                ["let ", variable, " = try ", name, "(json)"],
+                ["let json = try ", variable, ".jsonString()"],
+            );
+        } else {
+            // The generated coders know how to handle dates.
+            const prefix =
+                convenienceInitializers || alamofire ? "newJSON" : "JSON";
+            examples.push(
+                [
+                    "let ",
+                    variable,
+                    ` = try ${prefix}Decoder().decode(`,
+                    name,
+                    ".self, from: data)",
+                ],
+                ["let data = try ", prefix, "Encoder().encode(", variable, ")"],
+            );
+        }
+
+        if (alamofire && iterableSome(this.topLevels, ([_, tl]) => tl === t)) {
+            examples.push([
+                "Alamofire.request(url).response",
+                name,
+                " { response in }",
+            ]);
+        }
+
+        return examples;
     }
 
-    private renderHeader(type: Type, name: Name): void {
+    private emitHeaderComments(examples: () => Sourcelike[]): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            if (this._options.multiFileOutput) {
-                this.emitLineOnce(
-                    "// This file was generated from JSON Schema using quicktype, do not modify it directly.",
-                );
-                this.emitLineOnce(
-                    "// To parse the JSON, add this file to your project and do:",
-                );
-                this.emitLineOnce("//");
-                if (
-                    this._options.convenienceInitializers &&
-                    !(type instanceof EnumType)
-                ) {
-                    this.emitLine(
-                        "//   let ",
-                        modifySource(camelCase, name),
-                        " = try ",
-                        name,
-                        "(json)",
-                    );
-                } else {
-                    this.emitLine(
-                        "//   let ",
-                        modifySource(camelCase, name),
-                        " = ",
-                        "try? newJSONDecoder().decode(",
-                        name,
-                        ".self, from: jsonData)",
-                    );
-                }
+            this.emitUsageGuide(examples());
+            const { hashable, equatable } = this._options.protocol;
+            if (hashable || equatable) {
+                this.emitCommentLines([
+                    "",
+                    "Types that contain JSONAny can't be Hashable or Equatable.",
+                ]);
             }
+        }
+    }
 
-            if (this._options.alamofire) {
-                this.emitLine("//");
-                this.emitLine("// To parse values from Alamofire responses:");
-                this.emitLine("//");
-                this.emitLine(
-                    "//   Alamofire.request(url).response",
-                    name,
-                    " { response in",
-                );
-                this.emitLine(
-                    "//     if let ",
-                    modifySource(camelCase, name),
-                    " = response.result.value {",
-                );
-                this.emitLine("//       ...");
-                this.emitLine("//     }");
-                this.emitLine("//   }");
-            }
-
-            if (
-                this._options.protocol.hashable ||
-                this._options.protocol.equatable
-            ) {
-                this.emitLine("//");
-                this.emitLine("// Hashable or Equatable:");
-                this.emitLine(
-                    "// The compiler will not be able to synthesize the implementation of Hashable or Equatable",
-                );
-                this.emitLine(
-                    "// for types that require the use of JSONAny, nor will the implementation of Hashable be",
-                );
-                this.emitLine(
-                    "// synthesized for types that have collections (such as arrays or dictionaries).",
-                );
-            }
+    private renderHeader(type: Type, name: Name): void {
+        if (this._options.multiFileOutput) {
+            this.emitHeaderComments(() => this.usageExamples(type, name));
         }
 
         this.ensureBlankLine();
@@ -1577,7 +1528,9 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
     protected emitSourceStructure(): void {
         if (this._options.multiFileOutput === false) {
-            this.renderSingleFileHeaderComments();
+            this.emitHeaderComments(() =>
+                this.topLevelExamples((t, name) => this.usageExamples(t, name)),
+            );
         }
 
         this.forEachNamedType(

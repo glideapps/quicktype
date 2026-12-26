@@ -1,4 +1,4 @@
-import { arrayIntercalate, mapContains } from "collection-utils";
+import { mapContains } from "collection-utils";
 
 import {
     anyTypeIssueAnnotation,
@@ -722,18 +722,21 @@ export class ElmRenderer extends ConvenienceRenderer {
         });
     }
 
+    private topLevelCoders(name: Name): NamedTypeDependent {
+        const { encoder, decoder } = defined(
+            this._topLevelDependents.get(name),
+        );
+        return {
+            encoder,
+            decoder:
+                decoder ?? defined(this._namedTypeDependents.get(name)).decoder,
+        };
+    }
+
     protected emitSourceStructure(): void {
         const exports: Sourcelike[] = [];
-        const topLevelDecoders: Sourcelike[] = [];
         this.forEachTopLevel("none", (_, name) => {
-            let { encoder, decoder } = defined(
-                this._topLevelDependents.get(name),
-            );
-            if (decoder === undefined) {
-                decoder = defined(this._namedTypeDependents.get(name)).decoder;
-            }
-
-            topLevelDecoders.push(decoder);
+            const { encoder, decoder } = this.topLevelCoders(name);
             exports.push(name, encoder, decoder);
         });
         this.forEachObject("none", (t: ClassType, name: Name) => {
@@ -749,35 +752,16 @@ export class ElmRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitCommentLines([
-                "To decode the JSON data, add this file to your project, run",
-                "",
-                "    elm install NoRedInk/elm-json-decode-pipeline",
-                "",
-                "add these imports",
-                "",
-                "    import Json.Decode exposing (decodeString)",
-            ]);
-            this.emitLine(
-                "--     import ",
-                this._options.moduleName,
-                " exposing (",
-                arrayIntercalate(", ", topLevelDecoders),
-                ")",
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const { encoder, decoder } = this.topLevelCoders(name);
+                    return [
+                        ["Json.Decode.decodeString ", decoder, " json"],
+                        [encoder, " value"],
+                    ];
+                }),
+                ["NoRedInk/elm-json-decode-pipeline"],
             );
-            this.emitMultiline(`--
--- and you're off to the races with
---`);
-            this.forEachTopLevel("none", (_, name) => {
-                let { decoder } = defined(this._topLevelDependents.get(name));
-                if (decoder === undefined) {
-                    decoder = defined(
-                        this._namedTypeDependents.get(name),
-                    ).decoder;
-                }
-
-                this.emitLine("--     decodeString ", decoder, " myJsonString");
-            });
         }
 
         if (!this._options.justTypes) {

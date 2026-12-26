@@ -120,6 +120,7 @@ jobs:
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
                     - sorbet,schema-sorbet
+                    - julia,schema-julia
                     - lua,schema-lua
                     - php,schema-php
                     - crystal,schema-crystal
@@ -150,6 +151,9 @@ jobs:
                       runs-on: ubuntu-latest-16-cores
                     - fixture: pike,schema-pike
                       runs-on: ubuntu-24.04
+                    # Ubuntu 22.04 has versions of OCaml and Yojson from 2021
+                    - fixture: ocaml,schema-ocaml
+                      runs-on: ubuntu-24.04
                     # Blood needs Clang 16 or newer
                     - fixture: blood,schema-blood
                       runs-on: ubuntu-24.04
@@ -177,6 +181,12 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y pike8.0-core
 
+            - name: Install OCaml
+              if: ${{ contains(matrix.fixture, 'ocaml') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y ocaml-nox ocaml-findlib libyojson-ocaml-dev
+
             - name: Setup Crystal
               if: ${{ contains(matrix.fixture, 'crystal') }}
               uses: crystal-lang/install-crystal@v1
@@ -192,6 +202,12 @@ jobs:
               if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
                   ruby-version: "4.0"
+
+            - name: Install Julia
+              uses: julia-actions/setup-julia@v3
+              if: ${{ contains(matrix.fixture, 'julia') }}
+              with:
+                  version: "1.12"
 
             - name: Install Lua
               if: ${{ contains(matrix.fixture, 'lua') }}

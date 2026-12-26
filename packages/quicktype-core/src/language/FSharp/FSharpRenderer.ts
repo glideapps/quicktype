@@ -9,8 +9,8 @@ import {
 import { DependencyName, type Name, type Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
-import { stringEscape } from "../../support/Strings.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
+import { camelCase, stringEscape } from "../../support/Strings.js";
 import { defined, panic } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
@@ -731,13 +731,15 @@ let options = JsonSerializerOptions(TypeInfoResolver = resolver)`);
 
         if (this._options.justTypes) return;
 
-        this.emitLine("// To parse and serialize JSON:");
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_, name) => {
-            const value = ["let value = ", name, ".fromJson json"];
-            this.emitLine("//     ", value);
-            this.emitLine("//     let json = ", name, ".toJson value");
-        });
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    ["let ", variable, " = ", name, ".fromJson json"],
+                    ["let json = ", name, ".toJson ", variable],
+                ];
+            }),
+        );
     }
 
     private emitOpens(): void {
