@@ -1,4 +1,4 @@
-// The Effect Schema fixture bundles the generated code with esbuild, which
+// The fixture for Effect 3 bundles the generated code with esbuild, which
 // doesn't type check it, so it can't notice missing type annotations.
 import { expect, test } from "vitest";
 
@@ -19,7 +19,11 @@ test("annotates references to classes, because recursive ones can't be inferred"
     });
     const inputData = new InputData();
     inputData.addInput(jsonInput);
-    const { lines } = await quicktype({ inputData, lang: language });
+    const { lines } = await quicktype({
+        inputData,
+        lang: language,
+        rendererOptions: { "effect-version": "3" },
+    });
 
     expect(lines.join("\n")).toContain("S.suspend((): S.Schema<Node> => Node)");
 });

@@ -1,4 +1,4 @@
-import { arrayIntercalate } from "collection-utils";
+import { arrayIntercalate, iterableSome } from "collection-utils";
 
 import {
     type ForbiddenWordsInfo,
@@ -12,8 +12,8 @@ import { camelCase, utf16StringEscape } from "../../support/Strings.js";
 import { defined, panic } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
-    ArrayDecodingTransformer,
-    ArrayEncodingTransformer,
+    ContainerDecodingTransformer,
+    ContainerEncodingTransformer,
     ChoiceTransformer,
     DecodingChoiceTransformer,
     DecodingTransformer,
@@ -36,6 +36,7 @@ import {
     type ClassProperty,
     ClassType,
     EnumType,
+    MapType,
     type Type,
     UnionType,
     discriminatedUnionForType,
@@ -378,6 +379,17 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
               : this.csType(t);
     }
 
+    // The general settings can't have the converters that only apply to some
+    // of the values of their type, so a top level that needs one has its own.
+    private settingsForTopLevel(t: Type): Sourcelike {
+        return [
+            this._options.namespace,
+            ".",
+            this.converterForType(t) ?? "Converter",
+            ".Settings",
+        ];
+    }
+
     private emitFromJsonForTopLevel(t: Type, name: Name): void {
         if (t instanceof EnumType) return;
 
@@ -412,8 +424,8 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                         "JsonConvert.DeserializeObject<",
                         csType,
                         ">(json, ",
-                        this._options.namespace,
-                        ".Converter.Settings)",
+                        this.settingsForTopLevel(t),
+                        ")",
                     ],
                 );
             },
@@ -465,8 +477,8 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                             ],
                             [
                                 "JsonConvert.SerializeObject(self, ",
-                                this._options.namespace,
-                                ".Converter.Settings)",
+                                this.settingsForTopLevel(t),
+                                ")",
                             ],
                         );
                     }
@@ -602,9 +614,15 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
     ): boolean {
         if (xfer instanceof DecodingTransformer) {
             const source = xfer.sourceType;
-            const converter = this.converterForType(targetType);
+            // The arrays and maps in a union can have converters, too.
+            const decodedType =
+                this.converterForType(targetType) === undefined &&
+                (source instanceof ArrayType || source instanceof MapType)
+                    ? source
+                    : targetType;
+            const converter = this.converterForType(decodedType);
             if (converter !== undefined) {
-                const typeSource = this.csType(targetType);
+                const typeSource = this.csType(decodedType);
                 this.emitLine(
                     "var ",
                     variableName,
@@ -613,7 +631,7 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                     ")",
                     this.converterObject(converter),
                     ".ReadJson(reader, ",
-                    this.typeofExpression(targetType),
+                    this.typeofExpression(decodedType),
                     ", null, serializer);",
                 );
             } else if (source.kind !== "null") {
@@ -636,34 +654,44 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
             );
         }
 
-        if (xfer instanceof ArrayDecodingTransformer) {
-            // FIXME: Consume StartArray
-            if (!(targetType instanceof ArrayType)) {
-                return panic("Array decoding must produce an array type");
-            }
-
+        if (xfer instanceof ContainerDecodingTransformer) {
+            // FIXME: Consume the start token
+            const isMap = xfer.containerKind === "map";
             // FIXME: handle EOF
             this.emitLine("reader.Read();");
             this.emitLine(
                 "var ",
                 variableName,
-                " = new List<",
-                this.csType(targetType.items),
+                " = new ",
+                isMap ? "Dictionary<string, " : "List<",
+                this.csType(xfer.itemTargetType),
                 ">();",
             );
-            this.emitLine("while (reader.TokenType != JsonToken.EndArray)");
+            this.emitLine(
+                "while (reader.TokenType != JsonToken.",
+                isMap ? "EndObject" : "EndArray",
+                ")",
+            );
             this.emitBlock(() => {
+                if (isMap) {
+                    this.emitLine('var key = reader.Value as string ?? "";');
+                    this.emitLine("reader.Read();");
+                }
+
                 this.emitDecodeTransformer(
                     xfer.itemTransformer,
                     xfer.itemTargetType,
-                    (v) => this.emitLine(variableName, ".Add(", v, ");"),
-                    "arrayItem",
+                    (v) =>
+                        isMap
+                            ? this.emitLine(variableName, "[key] = ", v, ";")
+                            : this.emitLine(variableName, ".Add(", v, ");"),
+                    isMap ? "mapValue" : "arrayItem",
                 );
                 // FIXME: handle EOF
                 this.emitLine("reader.Read();");
             });
             let result: Sourcelike = variableName;
-            if (!this._options.useList) {
+            if (!isMap && !this._options.useList) {
                 result = [result, ".ToArray()"];
             }
 
@@ -874,19 +902,25 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
 
             emitFinish([]);
             return true;
-        } else if (xfer instanceof ArrayEncodingTransformer) {
-            this.emitLine("writer.WriteStartArray();");
-            const itemVariable = "arrayItem";
+        } else if (xfer instanceof ContainerEncodingTransformer) {
+            const isMap = xfer.containerKind === "map";
+            const container = isMap ? "Object" : "Array";
+            const itemVariable = isMap ? "property" : "arrayItem";
+            this.emitLine("writer.WriteStart", container, "();");
             this.emitLine("foreach (var ", itemVariable, " in ", variable, ")");
             this.emitBlock(() => {
+                if (isMap) {
+                    this.emitLine("writer.WritePropertyName(property.Key);");
+                }
+
                 this.emitTransformer(
-                    itemVariable,
+                    isMap ? "property.Value" : itemVariable,
                     xfer.itemTransformer,
                     xfer.itemTargetType,
                     () => {},
                 );
             });
-            this.emitLine("writer.WriteEndArray();");
+            this.emitLine("writer.WriteEnd", container, "();");
             emitFinish([]);
             return true;
         } else if (xfer instanceof ParseStringTransformer) {
@@ -1192,6 +1226,18 @@ export class NewtonsoftCSharpRenderer extends CSharpRenderer {
                     converterName,
                     "();",
                 );
+                if (
+                    this._needHelpers &&
+                    iterableSome(
+                        this.topLevels.values(),
+                        (topLevel) =>
+                            this.converterForType(topLevel) === converterName,
+                    )
+                ) {
+                    this.emitLine(
+                        "public static readonly JsonSerializerSettings Settings = new JsonSerializerSettings { DateParseHandling = DateParseHandling.None, Converters = { Singleton } };",
+                    );
+                }
             },
         );
     }

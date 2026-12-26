@@ -1,5 +1,9 @@
 import type { RenderContext } from "../../Renderer.js";
-import { BooleanOption, getOptionValues } from "../../RendererOptions/index.js";
+import {
+    BooleanOption,
+    EnumOption,
+    getOptionValues,
+} from "../../RendererOptions/index.js";
 import {
     JS_SAFE_INTEGER_RANGE,
     type IntegerRange,
@@ -15,6 +19,15 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { TypeScriptEffectSchemaRenderer } from "./TypeScriptEffectSchemaRenderer.js";
 
 export const typeScriptEffectSchemaOptions = {
+    effectVersion: new EnumOption(
+        "effect-version",
+        "Effect version",
+        {
+            "3": 3,
+            "4": 4,
+        } as const,
+        "4",
+    ),
     justSchema: new BooleanOption("just-schema", "Schema only", false),
 };
 
