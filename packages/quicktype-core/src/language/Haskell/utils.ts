@@ -5,6 +5,7 @@ import {
     combineWords,
     firstUpperWordStyle,
     isAscii,
+    isLetter,
     isLetterOrUnderscore,
     isLetterOrUnderscoreOrDigit,
     legalizeCharacters,
@@ -25,7 +26,8 @@ function haskellNameStyle(original: string, upper: boolean): string {
         upper ? allUpperWordStyle : allLowerWordStyle,
         allUpperWordStyle,
         "",
-        isLetterOrUnderscore,
+        // Names of types and constructors can't start with an underscore.
+        upper ? isLetter : isLetterOrUnderscore,
     );
 }
 
