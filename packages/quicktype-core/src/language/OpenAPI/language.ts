@@ -69,6 +69,14 @@ export class OpenAPITargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
+    public get rejectsUnknownProperties(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "openapi">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,
