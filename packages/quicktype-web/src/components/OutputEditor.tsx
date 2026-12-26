@@ -103,6 +103,11 @@ class OutputEditor extends React.Component<
 		pane.scrollTop = top > pane.clientHeight / 2 ? top - REVEAL_MARGIN : 0;
 	}
 
+	/// Whether there is no room for reasons beside the code
+	get isCompact(): boolean {
+		return this.state.isCompact;
+	}
+
 	private offsetOf(pane: Element, element: Element): number {
 		return (
 			element.getBoundingClientRect().top -
@@ -112,17 +117,20 @@ class OutputEditor extends React.Component<
 	}
 
 	/// Scrolls to the declaration of a type unless it shows already. A compact
-	/// output has more to show under it, so it goes to the top.
+	/// output shows where the type comes from above it, so that goes to the top.
 	revealThread(thread: number) {
 		const pane = this.scrollPane.current;
-		const code = pane?.querySelector(`[data-thread="${thread}"]`);
+		const detail = this.isCompact
+			? pane?.querySelector(`[data-thread-detail="${thread}"]`)
+			: null;
+		const code = detail ?? pane?.querySelector(`[data-thread="${thread}"]`);
 		if (!pane || !code) {
 			return;
 		}
 		const top = this.offsetOf(pane, code);
 		const visible = top - pane.scrollTop;
 		if (
-			!this.state.isCompact &&
+			!this.isCompact &&
 			visible >= 0 &&
 			visible < pane.clientHeight - REVEAL_MARGIN
 		) {
@@ -132,7 +140,7 @@ class OutputEditor extends React.Component<
 			Math.abs(visible) > MAX_SMOOTH_DISTANCE ||
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		pane.scrollTo({
-			top: top - REVEAL_MARGIN,
+			top: detail ? top : top - REVEAL_MARGIN,
 			behavior: calm ? "auto" : "smooth",
 		});
 	}

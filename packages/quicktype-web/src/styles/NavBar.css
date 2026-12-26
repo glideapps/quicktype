@@ -115,6 +115,18 @@
 	}
 }
 
+/* An icon alone doesn't say what this does. */
+@media (min-width: 360px) and (max-width: 800px) {
+	.nav-right .nav-trace {
+		width: auto;
+		padding: 0 8px;
+	}
+
+	.nav-right .nav-trace .qt-btn-label {
+		display: inline;
+	}
+}
+
 /* When space is short, shorten a long output language rather than the input
    type, so that "JSON" stays readable. The cap leaves room for the language
    when the input type is long too. */

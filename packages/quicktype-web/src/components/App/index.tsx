@@ -28,6 +28,7 @@ import * as signal from "../../signals";
 import * as storage from "../../storage";
 import {
 	canTrace,
+	isExplained,
 	makeThreadView,
 	type Region,
 	sampleOfNode,
@@ -183,6 +184,8 @@ class App extends React.Component<AppProps, AppState> {
 	outputEditor = React.createRef<OutputEditor>();
 	/// Picked in the input while the output is on another tab
 	threadToReveal?: number;
+	/// The user turned the threads on, and they aren't ready yet.
+	opensFirstThread = false;
 
 	/// Making a new view each time would draw the ribbons again.
 	threadView = memoizeLast(makeThreadView);
@@ -322,8 +325,14 @@ class App extends React.Component<AppProps, AppState> {
 	constructor(props: AppProps) {
 		super(props);
 
+		let { showThreads } = this.storeState.optionsPad;
 		this.props.store.subscribe(() => {
 			this.forceUpdate();
+
+			if (this.storeState.optionsPad.showThreads !== showThreads) {
+				showThreads = this.storeState.optionsPad.showThreads;
+				this.opensFirstThread = this.wantsThreads && isNarrowScreen();
+			}
 
 			// We watch for all state changes, but only render if the receipt will change
 			const { receipt } = this.getGenerateRequest();
@@ -359,10 +368,7 @@ class App extends React.Component<AppProps, AppState> {
 		if (mobilePane !== this.state.mobilePane) {
 			sendEvent("mobile pane", mobilePane);
 			this.setState({ mobilePane }, () => {
-				if (mobilePane === "output" && this.threadToReveal !== undefined) {
-					this.outputEditor.current?.revealThread(this.threadToReveal);
-					this.threadToReveal = undefined;
-				}
+				if (mobilePane === "output") this.revealPending();
 			});
 		}
 	};
@@ -400,6 +406,29 @@ class App extends React.Component<AppProps, AppState> {
 		this.setState({ pickedThread: isSame ? undefined : name }, then);
 	}
 
+	/// A narrow screen has no ribbons, and the first type is often further down,
+	/// so turning the threads on could look like it did nothing.
+	private openFirstThread() {
+		this.opensFirstThread = false;
+		const view = this.visibleThreads;
+		if (view === undefined) return;
+		const { threads, focus } = view;
+		const colored = threads.findIndex((t) => isExplained(t) && !t.isWhole);
+		const thread = focus ?? (colored >= 0 ? colored : threads.findIndex(isExplained));
+		if (thread < 0) return;
+		this.setState({ pickedThread: threads[thread].name }, () => {
+			this.threadToReveal = thread;
+			if (this.state.mobilePane === "output") this.revealPending();
+			else this.setMobilePane("output");
+		});
+	}
+
+	private revealPending() {
+		if (this.threadToReveal === undefined) return;
+		this.outputEditor.current?.revealThread(this.threadToReveal);
+		this.threadToReveal = undefined;
+	}
+
 	private pickThreadInInput = (thread: number) => {
 		this.pickThread(thread, "input", () => {
 			if (isNarrowScreen()) this.threadToReveal = thread;
@@ -410,7 +439,11 @@ class App extends React.Component<AppProps, AppState> {
 	private pickThreadInOutput = (thread: number) => {
 		this.pickThread(thread, "output", () => {
 			const { pickedThread, threads } = this.state;
-			if (pickedThread === undefined || isNarrowScreen()) return;
+			if (pickedThread === undefined) return;
+			if (this.outputEditor.current?.isCompact) {
+				this.outputEditor.current.revealThread(thread);
+			}
+			if (isNarrowScreen()) return;
 			const { sources, selectedNode } = this.source;
 			const { source, sample } = sampleOfNode(sources, selectedNode);
 			const regions = threads?.[thread]?.regions.filter(
@@ -828,6 +861,10 @@ class App extends React.Component<AppProps, AppState> {
 			if (this.switchToOutputWhenRendered) {
 				this.switchToOutputWhenRendered = false;
 				this.setMobilePane("output");
+			}
+			if (this.opensFirstThread && threads !== undefined) {
+				// Once the output shows them
+				this.setState({}, () => this.openFirstThread());
 			}
 		} else if (error !== undefined) {
 			this.switchToOutputWhenRendered = false;

@@ -238,7 +238,7 @@ html[data-theme="dark"] .thread-whole {
 	}
 }
 
-/* Without room beside the code, a type shows where it comes from under its
+/* Without room beside the code, a type shows where it comes from above its
    declaration. */
 .compact .thread-note,
 .compact .thread-button-long {
@@ -276,7 +276,7 @@ html[data-theme="dark"] .thread-whole {
 	left: 0;
 	box-sizing: border-box;
 	width: 100cqw;
-	padding: 12px 16px 16px;
+	padding: 14px 16px;
 	background: var(--thread-strong);
 	color: var(--color-fg);
 	font: 400 15px / 1.4 var(--font-sans);

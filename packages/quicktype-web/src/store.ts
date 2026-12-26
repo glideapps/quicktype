@@ -32,7 +32,8 @@ const overrideLanguage = (() => {
 })();
 
 const overrideSample = query.get<string>("s", "sample");
-const overrideThreads = query.get<string>("threads");
+// "threads" is the old name, which people have shared
+const overrideThreads = query.get<string>("trace", "threads");
 
 function isTrue(value: string): boolean {
 	return ["true", "yes", "1"].includes(value);

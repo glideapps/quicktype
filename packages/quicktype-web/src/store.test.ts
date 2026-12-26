@@ -54,6 +54,10 @@ describe("threads between the JSON and its types", () => {
 	});
 
 	it("follow the URL", async () => {
+		expect(await showThreads(null, "?trace=true")).toBe(true);
+	});
+
+	it("are turned on by links with the old name", async () => {
 		expect(await showThreads(null, "?threads=true")).toBe(true);
 	});
 });
