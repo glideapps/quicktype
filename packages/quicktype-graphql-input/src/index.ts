@@ -155,7 +155,13 @@ function removeNull(builder: TypeBuilder, tref: TypeRef): TypeRef {
     return panic("Trying to remove null results in empty union.");
 }
 
-function makeScalar(builder: TypeBuilder, ft: GQLType): TypeRef {
+type ScalarTypes = ReadonlyMap<string, "any" | "bool" | "double" | "integer">;
+
+function makeScalar(
+    builder: TypeBuilder,
+    ft: GQLType,
+    scalarTypes: ScalarTypes,
+): TypeRef {
     switch (ft.name) {
         case "Boolean":
             return builder.getPrimitiveType("bool");
@@ -163,12 +169,16 @@ function makeScalar(builder: TypeBuilder, ft: GQLType): TypeRef {
             return builder.getPrimitiveType("integer");
         case "Float":
             return builder.getPrimitiveType("double");
-        default:
+        default: {
             // FIXME: support ID specifically?
+            const kind =
+                ft.name === undefined ? undefined : scalarTypes.get(ft.name);
+            if (kind !== undefined) return builder.getPrimitiveType(kind);
             return builder.getStringType(
                 emptyTypeAttributes,
                 StringTypes.unrestricted,
             );
+        }
     }
 }
 
@@ -221,7 +231,11 @@ class GQLQuery {
 
     public readonly queries: readonly OperationDefinitionNode[];
 
-    public constructor(schema: GQLSchema, queryString: string) {
+    public constructor(
+        schema: GQLSchema,
+        queryString: string,
+        private readonly scalarTypes: ScalarTypes,
+    ) {
         this._schema = schema;
         this._fragments = {};
 
@@ -260,7 +274,7 @@ class GQLQuery {
         let result: TypeRef;
         switch (fieldType.kind) {
             case TypeKind.SCALAR:
-                result = makeScalar(builder, fieldType);
+                result = makeScalar(builder, fieldType, this.scalarTypes);
                 optional = true;
                 break;
             case TypeKind.OBJECT:
@@ -646,9 +660,10 @@ function makeGraphQLQueryTypes(
     builder: TypeBuilder,
     json: { data: GraphQLSchema },
     queryString: string,
+    scalarTypes: ScalarTypes,
 ): Map<string, TypeRef> {
     const schema = new GQLSchemaFromJSON(json);
-    const query = new GQLQuery(schema, queryString);
+    const query = new GQLQuery(schema, queryString, scalarTypes);
     const types = new Map<string, TypeRef>();
     for (const odn of query.queries) {
         const queryName = odn.name ? odn.name.value : topLevelName;
@@ -724,6 +739,8 @@ export class GraphQLInput implements Input<GraphQLSourceData> {
 
     private readonly _topLevels: Map<string, GraphQLTopLevel> = new Map();
 
+    public constructor(private readonly scalarTypes: ScalarTypes = new Map()) {}
+
     public async addSource(source: GraphQLSourceData): Promise<void> {
         this.addSourceSync(source);
     }
@@ -753,6 +770,7 @@ export class GraphQLInput implements Input<GraphQLSourceData> {
                 typeBuilder,
                 schema,
                 query,
+                this.scalarTypes,
             );
             for (const [actualName, t] of newTopLevels) {
                 typeBuilder.addTopLevel(
