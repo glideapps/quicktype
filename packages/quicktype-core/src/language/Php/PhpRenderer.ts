@@ -848,7 +848,7 @@ export class PhpRenderer extends ConvenienceRenderer {
                 if (transformedStringType.kind === "date-time") {
                     this.emitLine("$tmp = ", "new DateTime(", args, ");");
                     this.transformDateTime(className, "", ["$tmp"]);
-                    this.emitLine("return $tmp;");
+                    this.emitLine(...lhs, "$tmp;");
                     return;
                 }
 
