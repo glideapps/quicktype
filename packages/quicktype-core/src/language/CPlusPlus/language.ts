@@ -23,26 +23,6 @@ const namingStyles = {
 } as const;
 
 export const cPlusPlusOptions = {
-    typeSourceStyle: new EnumOption(
-        "source-style",
-        "Source code generation type,  whether to generate single or multiple source files",
-        {
-            "single-source": true,
-            "multi-source": false,
-        } as const,
-        "single-source",
-        "secondary",
-    ),
-    includeLocation: new EnumOption(
-        "include-location",
-        "Whether json.hpp is to be located globally or locally",
-        {
-            "local-include": true,
-            "global-include": false,
-        } as const,
-        "local-include",
-        "secondary",
-    ),
     codeFormat: new EnumOption(
         "code-format",
         "Generate classes with getters/setters, instead of structs",
@@ -52,37 +32,20 @@ export const cPlusPlusOptions = {
         } as const,
         "with-getter-setter",
     ),
-    wstring: new EnumOption(
-        "wstring",
-        "Store strings using Utf-16 std::wstring, rather than Utf-8 std::string",
-        {
-            "use-string": false,
-            "use-wstring": true,
-        } as const,
-        "use-string",
-    ),
-    westConst: new EnumOption(
-        "const-style",
-        "Put const to the left/west (const T) or right/east (T const)",
-        {
-            "west-const": true,
-            "east-const": false,
-        } as const,
-        "west-const",
-    ),
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
     namespace: new StringOption(
         "namespace",
         "Name of the generated namespace(s)",
         "NAME",
         "quicktype",
     ),
-    enumType: new StringOption(
-        "enum-type",
-        "Type of enum class",
-        "NAME",
-        "int",
-        "secondary",
+    includeLocation: new EnumOption(
+        "include-location",
+        "Whether json.hpp is to be located globally or locally",
+        {
+            "local-include": true,
+            "global-include": false,
+        } as const,
+        "local-include",
     ),
     typeNamingStyle: new EnumOption(
         "type-style",
@@ -102,6 +65,7 @@ export const cPlusPlusOptions = {
         namingStyles,
         "upper-underscore-case",
     ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
     boost: new BooleanOption(
         "boost",
         "Require a dependency on boost. Without boost, C++17 is required",
@@ -111,6 +75,43 @@ export const cPlusPlusOptions = {
         "hide-null-optional",
         "Hide null value for optional field",
         false,
+    ),
+    typeSourceStyle: new EnumOption(
+        "source-style",
+        "Source code generation type,  whether to generate single or multiple source files",
+        {
+            "single-source": true,
+            "multi-source": false,
+        } as const,
+        "single-source",
+        "secondary",
+    ),
+    wstring: new EnumOption(
+        "wstring",
+        "Store strings using Utf-16 std::wstring, rather than Utf-8 std::string",
+        {
+            "use-string": false,
+            "use-wstring": true,
+        } as const,
+        "use-string",
+        "secondary",
+    ),
+    westConst: new EnumOption(
+        "const-style",
+        "Put const to the left/west (const T) or right/east (T const)",
+        {
+            "west-const": true,
+            "east-const": false,
+        } as const,
+        "west-const",
+        "secondary",
+    ),
+    enumType: new StringOption(
+        "enum-type",
+        "Type of enum class",
+        "NAME",
+        "int",
+        "secondary",
     ),
 };
 

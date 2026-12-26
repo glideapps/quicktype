@@ -227,10 +227,14 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 		options: OptionDefinition[],
 		isSchema: boolean,
 	): React.ReactElement {
+		// Right after the options for how much code to generate
+		const [first, rest] = _.partition(
+			options,
+			(def) => def.optionType !== "boolean" || def.name.startsWith("just-"),
+		);
 		return (
 			<div>
-				{options.map(this.componentForOption)}
-
+				{first.map(this.componentForOption)}
 				{isSchema ? null : (
 					<BooleanOption
 						key={"allOptional"}
@@ -246,6 +250,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 						}
 					/>
 				)}
+				{rest.map(this.componentForOption)}
 			</div>
 		);
 	}
@@ -296,6 +301,7 @@ class OptionsPad extends React.Component<OptionsPadProps, OptionsPadState> {
 		const { sourceType } = this.props.store.getState().sourcePad;
 		const isSchema = !infersTypes(sourceType);
 
+		// Each language lists its options in the order to show them
 		const options = _.chain(this.targetLanguage.optionDefinitions)
 			.sortBy((o) => o.optionType === "boolean")
 			.groupBy((o) => o.kind)

@@ -16,7 +16,12 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { FSharpRenderer } from "./FSharpRenderer.js";
 
 export const fSharpOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    namespace: new StringOption(
+        "namespace",
+        "Generated namespace",
+        "NAME",
+        "QuickType",
+    ),
     useList: new EnumOption(
         "array-type",
         "Use T list or T array",
@@ -26,12 +31,7 @@ export const fSharpOptions = {
         } as const,
         "list",
     ),
-    namespace: new StringOption(
-        "namespace",
-        "Generated namespace",
-        "NAME",
-        "QuickType",
-    ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const fSharpLanguageConfig = {

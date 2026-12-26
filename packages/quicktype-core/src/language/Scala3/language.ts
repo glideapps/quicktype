@@ -15,7 +15,6 @@ import { Scala3Renderer } from "./Scala3Renderer.js";
 import { UpickleRenderer } from "./UpickleRenderer.js";
 
 export const scala3Options = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
     framework: new EnumOption(
         "framework",
         "Serialization framework",
@@ -26,6 +25,7 @@ export const scala3Options = {
         "circe",
     ),
     packageName: new StringOption("package", "Package", "PACKAGE", "quicktype"),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const scala3LanguageConfig = {

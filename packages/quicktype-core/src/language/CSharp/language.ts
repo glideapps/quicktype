@@ -28,41 +28,6 @@ export interface OutputFeatures {
 export type CSharpTypeForAny = "object" | "dynamic";
 
 export const cSharpOptions = {
-    framework: new EnumOption(
-        "framework",
-        "Serialization framework",
-        {
-            NewtonSoft: "NewtonSoft",
-            SystemTextJson: "SystemTextJson",
-        } as const,
-        "SystemTextJson",
-    ),
-    useList: new EnumOption(
-        "array-type",
-        "Use T[] or List<T>",
-        {
-            array: false,
-            list: true,
-        },
-        "array",
-    ),
-    dense: new EnumOption(
-        "density",
-        "Property density",
-        {
-            normal: false,
-            dense: true,
-        } as const,
-        "normal",
-        "secondary",
-    ),
-    // FIXME: Do this via a configurable named eventually.
-    namespace: new StringOption(
-        "namespace",
-        "Generated namespace",
-        "NAME",
-        "QuickType",
-    ),
     version: new EnumOption(
         "csharp-version",
         "C# version",
@@ -79,33 +44,15 @@ export const cSharpOptions = {
             "15": 15,
         } as const,
         "15",
-        "secondary",
     ),
-    virtual: new BooleanOption("virtual", "Generate virtual properties", false),
-    useRecords: new BooleanOption(
-        "use-records",
-        "Generate records instead of classes (C# 9+)",
-        true,
-    ),
-    typeForAny: new EnumOption(
-        "any-type",
-        'Type to use for "any"',
+    framework: new EnumOption(
+        "framework",
+        "Serialization framework",
         {
-            object: "object",
-            dynamic: "dynamic",
+            NewtonSoft: "NewtonSoft",
+            SystemTextJson: "SystemTextJson",
         } as const,
-        "object",
-        "secondary",
-    ),
-    useDecimal: new EnumOption(
-        "number-type",
-        "Type to use for numbers",
-        {
-            double: false,
-            decimal: true,
-        } as const,
-        "double",
-        "secondary",
+        "SystemTextJson",
     ),
     features: new EnumOption(
         "features",
@@ -120,7 +67,67 @@ export const cSharpOptions = {
         } as const,
         "complete",
     ),
+    useList: new EnumOption(
+        "array-type",
+        "Use T[] or List<T>",
+        {
+            array: false,
+            list: true,
+        },
+        "array",
+    ),
+    // FIXME: Do this via a configurable named eventually.
+    namespace: new StringOption(
+        "namespace",
+        "Generated namespace",
+        "NAME",
+        "QuickType",
+    ),
+    useDecimal: new EnumOption(
+        "number-type",
+        "Type to use for numbers",
+        {
+            double: false,
+            decimal: true,
+        } as const,
+        "double",
+    ),
     justTypes: new BooleanOption("just-types", "Plain types only", false),
+    useRecords: new BooleanOption(
+        "use-records",
+        "Generate records instead of classes (C# 9+)",
+        true,
+    ),
+    keepPropertyName: new BooleanOption(
+        "keep-property-name",
+        "Keep original field name generate",
+        false,
+    ),
+    checkRequired: new BooleanOption(
+        "check-required",
+        "Fail if required properties are missing",
+        false,
+    ),
+    dense: new EnumOption(
+        "density",
+        "Property density",
+        {
+            normal: false,
+            dense: true,
+        } as const,
+        "normal",
+        "secondary",
+    ),
+    typeForAny: new EnumOption(
+        "any-type",
+        'Type to use for "any"',
+        {
+            object: "object",
+            dynamic: "dynamic",
+        } as const,
+        "object",
+        "secondary",
+    ),
     baseclass: new EnumOption(
         "base-class",
         "Base class",
@@ -131,15 +138,11 @@ export const cSharpOptions = {
         "Object",
         "secondary",
     ),
-    checkRequired: new BooleanOption(
-        "check-required",
-        "Fail if required properties are missing",
+    virtual: new BooleanOption(
+        "virtual",
+        "Generate virtual properties",
         false,
-    ),
-    keepPropertyName: new BooleanOption(
-        "keep-property-name",
-        "Keep original field name generate",
-        false,
+        "secondary",
     ),
 } as const;
 
@@ -151,7 +154,6 @@ export const systemTextJsonCSharpOptions = {
         "dateonly-timeonly-converters",
         "Emit DateOnly/TimeOnly converters (requires .NET 6 or later)",
         true,
-        "secondary",
     ),
 };
 

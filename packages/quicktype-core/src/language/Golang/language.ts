@@ -15,22 +15,11 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { GoRenderer } from "./GolangRenderer.js";
 
 export const goOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
-    justTypesAndPackage: new BooleanOption(
-        "just-types-and-package",
-        "Plain types with package only",
-        false,
-    ),
     packageName: new StringOption(
         "package",
         "Generated package name",
         "NAME",
         "main",
-    ),
-    multiFileOutput: new BooleanOption(
-        "multi-file-output",
-        "Renders each top-level object in its own Go file",
-        false,
     ),
     fieldTags: new StringOption(
         "field-tags",
@@ -38,9 +27,20 @@ export const goOptions = {
         "TAGS",
         "json",
     ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    justTypesAndPackage: new BooleanOption(
+        "just-types-and-package",
+        "Plain types with package only",
+        false,
+    ),
     omitEmpty: new BooleanOption(
         "omit-empty",
         'If set, all non-required objects will be tagged with ",omitempty"',
+        false,
+    ),
+    multiFileOutput: new BooleanOption(
+        "multi-file-output",
+        "Renders each top-level object in its own Go file",
         false,
     ),
     enumTypeNameSuffix: new BooleanOption(

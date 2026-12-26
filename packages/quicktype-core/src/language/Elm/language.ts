@@ -15,7 +15,13 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { ElmRenderer } from "./ElmRenderer.js";
 
 export const elmOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    // FIXME: Do this via a configurable named eventually.
+    moduleName: new StringOption(
+        "module",
+        "Generated module name",
+        "NAME",
+        "QuickType",
+    ),
     useList: new EnumOption(
         "array-type",
         "Use Array or List",
@@ -25,13 +31,7 @@ export const elmOptions = {
         } as const,
         "list",
     ),
-    // FIXME: Do this via a configurable named eventually.
-    moduleName: new StringOption(
-        "module",
-        "Generated module name",
-        "NAME",
-        "QuickType",
-    ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const elmLanguageConfig = {
