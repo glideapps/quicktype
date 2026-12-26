@@ -94,6 +94,25 @@ describe("unions of objects without a discriminator", () => {
         }
     });
 
+    test("the union doesn't take the name of a member", async () => {
+        const output = await generate("typescript", {
+            ...object({}, ["op"]),
+            properties: {
+                op: {
+                    oneOf: [
+                        { $ref: "#/definitions/Foo" },
+                        { $ref: "#/definitions/Bar" },
+                    ],
+                },
+            },
+            definitions: {
+                Foo: object({ foo: "string" }, ["foo"]),
+                Bar: object({ bar: "string" }, ["bar"]),
+            },
+        });
+        expect(output).toContain("export type Op = Foo | Bar;");
+    });
+
     test("languages without support merge the members", async () => {
         const output = await generate("swift", required);
         expect(output).toContain("struct Asset");

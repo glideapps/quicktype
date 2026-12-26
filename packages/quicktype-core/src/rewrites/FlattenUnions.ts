@@ -1,14 +1,17 @@
 import {
     iterableEvery,
     iterableFind,
+    iterableFirst,
     iterableSome,
     setFilter,
 } from "collection-utils";
 
 import {
     type TypeAttributes,
+    combineTypeAttributes,
     emptyTypeAttributes,
 } from "../attributes/TypeAttributes.js";
+import { namesTypeAttributeKind } from "../attributes/TypeNames.js";
 import type { GraphRewriteBuilder } from "../GraphRewriting.js";
 import { messageAssert } from "../Messages.js";
 import { assert } from "../support/Support.js";
@@ -22,11 +25,7 @@ import {
 import type { StringTypeMapping } from "../Type/TypeBuilderUtils.js";
 import type { TypeGraph } from "../Type/TypeGraph.js";
 import { type TypeRef, derefTypeRef, typeRefIndex } from "../Type/TypeRef.js";
-import {
-    combineTypeAttributesOfTypes,
-    makeGroupsToFlatten,
-    nullableFromUnion,
-} from "../Type/TypeUtils.js";
+import { makeGroupsToFlatten, nullableFromUnion } from "../Type/TypeUtils.js";
 import { UnifyUnionBuilder, unifyTypes } from "../UnifyClasses.js";
 
 export function flattenUnions(
@@ -185,9 +184,31 @@ export function flattenUnions(
                     builder.reconstituteTypeRef(t.typeRef),
                 ),
             );
-        const attributesOf = (ts: Iterable<Type>): TypeAttributes =>
+        // A `$ref` to one of the objects is a union with only that object. Its
+        // name is the object's, and not a name for the whole union.
+        for (const u of unions) {
+            const t =
+                u.members.size === 1 ? iterableFirst(u.members) : undefined;
+            if (!u.hasNames || u.getNames().areInferred || !t) continue;
+            if (!objects.has(t)) continue;
+            builder.addAttributes(
+                builder.reconstituteTypeRef(t.typeRef),
+                namesTypeAttributeKind.makeAttributes(u.getNames()),
+            );
+        }
+
+        const attributesOf = (us: Iterable<UnionType>): TypeAttributes =>
             builder.reconstituteTypeAttributes(
-                combineTypeAttributesOfTypes("union", ts),
+                combineTypeAttributes(
+                    "union",
+                    Array.from(us).map((u) =>
+                        u.members.size === 1
+                            ? namesTypeAttributeKind.removeInAttributes(
+                                  u.getAttributes(),
+                              )
+                            : u.getAttributes(),
+                    ),
+                ),
             );
         if (objects.size === members.size) {
             return builder.getUnionType(
