@@ -32,6 +32,7 @@ import type { elixirOptions } from "./language.js";
 import {
     capitalizeFirstLetter,
     memberNameStyle,
+    moduleNameStyle,
     simpleNameStyle,
     stringEscape,
 } from "./utils.js";
@@ -92,7 +93,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
     }
 
     protected makeNamedTypeNamer(): Namer {
-        return new Namer("types", (n) => simpleNameStyle(n, true), []);
+        return new Namer("types", moduleNameStyle, []);
     }
 
     protected namerForObjectProperty(): Namer {
@@ -498,10 +499,6 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
         this.ensureBlankLine();
 
-        typesToMatch.forEach((type) => {
-            this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
-        });
-
         if (optional && !typesToMatch.find((type) => type.kind === "null")) {
             this.emitLine(
                 "def encode_",
@@ -509,6 +506,16 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 suffix,
                 "(value) when is_nil(value), do: value",
             );
+        }
+
+        // Enum cases are atoms, but so are `nil`, `true` and `false`, so the
+        // clause for an enum has to come after the ones for those.
+        const isEnum = (type: Type): boolean => type instanceof EnumType;
+        for (const type of [
+            ...typesToMatch.filter((type) => !isEnum(type)),
+            ...typesToMatch.filter(isEnum),
+        ]) {
+            this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
         }
 
         this.emitLine(
@@ -591,13 +598,13 @@ export class ElixirRenderer extends ConvenienceRenderer {
             (arrayType) => {
                 const arrayElement = arrayType.items;
                 if (arrayElement instanceof ArrayType) {
-                    return optional ? primitive : checked;
+                    return optional ? optionalChecked : checked;
                 }
                 if (arrayElement.isPrimitive()) {
-                    return optional ? primitive : checked;
+                    return optional ? optionalChecked : checked;
                 }
                 if (arrayElement instanceof MapType) {
-                    return optional ? primitive : checked;
+                    return optional ? optionalChecked : checked;
                 }
 
                 if (optional) {
@@ -645,6 +652,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
                 if (mapType.values.kind === "union") {
                     return [
+                        optional ? [primitive, " && "] : "",
                         'm["',
                         jsonName,
                         '"]\n|> Map.new(fn {key, value} -> {key, ',
@@ -664,6 +672,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                     (mapType.values.isPrimitive() && !optional)
                 ) {
                     return [
+                        optional ? [primitive, " && "] : "",
                         'm["',
                         jsonName,
                         '"]\n|> Map.new(fn {key, value} -> {key, ',
@@ -804,6 +813,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
                 if (mapType.values.kind === "union") {
                     return [
+                        optional ? ["struct.", e, " && "] : "",
                         "struct.",
                         e,
                         "\n|> Map.new(fn {key, value} -> {key, ",
@@ -818,6 +828,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         mapType.values.items instanceof ClassType)
                 ) {
                     return [
+                        optional ? ["struct.", e, " && "] : "",
                         "struct.",
                         e,
                         "\n|> Map.new(fn {key, value} -> {key, ",
@@ -966,7 +977,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         (p.type.isPrimitive() || p.type.kind === "array") &&
                         p.type.kind !== "any" &&
                         (!p.isOptional ||
-                            ["integer", "double", "string"].includes(
+                            ["integer", "double", "string", "array"].includes(
                                 p.type.kind,
                             ))
                     ) {

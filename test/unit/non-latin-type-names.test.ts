@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { camelNamingFunction as crystalTypeNamer } from "../../packages/quicktype-core/src/language/Crystal/utils.js";
+import { moduleNameStyle } from "../../packages/quicktype-core/src/language/Elixir/utils.js";
 import { upperNamingFunction as haskellTypeNamer } from "../../packages/quicktype-core/src/language/Haskell/utils.js";
 import { constantNameStyle } from "../../packages/quicktype-core/src/language/Sorbet/utils.js";
 
@@ -11,9 +12,10 @@ describe("type names that don't start with a Latin letter", () => {
         ["名前_element", "The_Element"],
         ["名前Element", "Element"],
         ["名前", "Empty"],
-    ])("start with a letter in Haskell and Crystal: %s", (name, expected) => {
+    ])("start with a letter in Haskell, Crystal and Elixir: %s", (name, expected) => {
         expect(haskellTypeNamer.nameStyle(name)).toBe(expected);
         expect(crystalTypeNamer.nameStyle(name)).toBe(expected);
+        expect(moduleNameStyle(name)).toBe(expected);
     });
 
     test.each([
