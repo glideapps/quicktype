@@ -11,14 +11,13 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { SorbetRenderer } from "./SorbetRenderer.js";
 
 export const sorbetOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
     namespace: new StringOption(
         "namespace",
         "Specify a wrapping Namespace",
         "NAME",
         "",
-        "secondary",
     ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const sorbetLanguageConfig = {

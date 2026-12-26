@@ -18,20 +18,6 @@ import { JacksonRenderer } from "./JavaJacksonRenderer.js";
 import { JavaRenderer } from "./JavaRenderer.js";
 
 export const javaOptions = {
-    useList: new EnumOption(
-        "array-type",
-        "Use T[] or List<T>",
-        { array: false, list: true } as const,
-        "list",
-    ),
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
-    dateTimeProvider: new EnumOption(
-        "datetime-provider",
-        "Date time provider type",
-        { java8: "java8", legacy: "legacy" } as const,
-        "java8",
-    ),
-    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
     // FIXME: Do this via a configurable named eventually.
     packageName: new StringOption(
         "package",
@@ -39,7 +25,21 @@ export const javaOptions = {
         "NAME",
         "io.quicktype",
     ),
+    useList: new EnumOption(
+        "array-type",
+        "Use T[] or List<T>",
+        { array: false, list: true } as const,
+        "list",
+    ),
+    dateTimeProvider: new EnumOption(
+        "datetime-provider",
+        "Date time provider type",
+        { java8: "java8", legacy: "legacy" } as const,
+        "java8",
+    ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
     lombok: new BooleanOption("lombok", "Use lombok", false, "primary"),
+    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
     lombokCopyAnnotations: new BooleanOption(
         "lombok-copy-annotations",
         "Copy accessor annotations",

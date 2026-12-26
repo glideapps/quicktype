@@ -75,15 +75,15 @@ export const pythonOptions = {
         "3.10",
     ),
     justTypes: new BooleanOption("just-types", "Classes only", false),
-    nicePropertyNames: new BooleanOption(
-        "nice-property-names",
-        "Transform property names to be Pythonic",
-        true,
-    ),
     pydanticBaseModel: new BooleanOption(
         "pydantic-base-model",
         "Uses pydantic BaseModel",
         false,
+    ),
+    nicePropertyNames: new BooleanOption(
+        "nice-property-names",
+        "Transform property names to be Pythonic",
+        true,
     ),
 };
 

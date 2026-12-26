@@ -19,32 +19,6 @@ import { SwiftRenderer } from "./SwiftRenderer.js";
 import { SwiftDateTimeRecognizer } from "./utils.js";
 
 export const swiftOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
-    convenienceInitializers: new BooleanOption(
-        "initializers",
-        "Generate initializers and mutators",
-        true,
-    ),
-    explicitCodingKeys: new BooleanOption(
-        "coding-keys",
-        "Explicit CodingKey values in Codable types",
-        true,
-    ),
-    codingKeysProtocol: new StringOption(
-        "coding-keys-protocol",
-        "CodingKeys implements protocols",
-        "protocol1, protocol2...",
-        "",
-        "secondary",
-    ),
-    alamofire: new BooleanOption("alamofire", "Alamofire extensions", false),
-    namedTypePrefix: new StringOption(
-        "type-prefix",
-        "Prefix for type names",
-        "PREFIX",
-        "",
-        "secondary",
-    ),
     useClasses: new EnumOption(
         "struct-or-class",
         "Structs or classes",
@@ -54,17 +28,6 @@ export const swiftOptions = {
         } as const,
         "struct",
     ),
-    finalClasses: new BooleanOption(
-        "final-classes",
-        "Mark classes as final",
-        false,
-    ),
-    mutableProperties: new BooleanOption(
-        "mutable-properties",
-        "Use var instead of let for object properties",
-        false,
-    ),
-    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
     dense: new EnumOption(
         "density",
         "Code density",
@@ -73,23 +36,26 @@ export const swiftOptions = {
             normal: false,
         } as const,
         "normal",
-        "secondary",
     ),
-    linux: new BooleanOption(
-        "support-linux",
-        "Support Linux",
-        false,
-        "secondary",
+    accessLevel: new EnumOption(
+        "access-level",
+        "Access level",
+        {
+            internal: "internal",
+            public: "public",
+        } as const,
+        "internal",
     ),
-    objcSupport: new BooleanOption(
-        "objective-c-support",
-        "Objects inherit from NSObject and @objcMembers is added to classes",
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    mutableProperties: new BooleanOption(
+        "mutable-properties",
+        "Use var instead of let for object properties",
         false,
     ),
-    optionalEnums: new BooleanOption(
-        "optional-enums",
-        "If no matching case is found enum value is set to null",
-        false,
+    explicitCodingKeys: new BooleanOption(
+        "coding-keys",
+        "Explicit CodingKey values in Codable types",
+        true,
     ),
     sendable: new BooleanOption(
         "sendable",
@@ -101,14 +67,17 @@ export const swiftOptions = {
         "Renders each top-level object in its own Swift file",
         false,
     ),
-    accessLevel: new EnumOption(
-        "access-level",
-        "Access level",
-        {
-            internal: "internal",
-            public: "public",
-        } as const,
-        "internal",
+    convenienceInitializers: new BooleanOption(
+        "initializers",
+        "Generate initializers and mutators",
+        true,
+    ),
+    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
+    namedTypePrefix: new StringOption(
+        "type-prefix",
+        "Prefix for type names",
+        "PREFIX",
+        "",
         "secondary",
     ),
     protocol: new EnumOption(
@@ -120,6 +89,43 @@ export const swiftOptions = {
             hashable: { equatable: false, hashable: true },
         } as const,
         "none",
+        "secondary",
+    ),
+    codingKeysProtocol: new StringOption(
+        "coding-keys-protocol",
+        "CodingKeys implements protocols",
+        "protocol1, protocol2...",
+        "",
+        "secondary",
+    ),
+    finalClasses: new BooleanOption(
+        "final-classes",
+        "Mark classes as final",
+        false,
+        "secondary",
+    ),
+    optionalEnums: new BooleanOption(
+        "optional-enums",
+        "If no matching case is found enum value is set to null",
+        false,
+        "secondary",
+    ),
+    objcSupport: new BooleanOption(
+        "objective-c-support",
+        "Objects inherit from NSObject and @objcMembers is added to classes",
+        false,
+        "secondary",
+    ),
+    alamofire: new BooleanOption(
+        "alamofire",
+        "Alamofire extensions",
+        false,
+        "secondary",
+    ),
+    linux: new BooleanOption(
+        "support-linux",
+        "Support Linux",
+        false,
         "secondary",
     ),
 };

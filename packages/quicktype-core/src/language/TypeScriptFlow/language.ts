@@ -17,18 +17,7 @@ import { FlowRenderer } from "./FlowRenderer.js";
 import { TypeScriptRenderer } from "./TypeScriptRenderer.js";
 
 export const tsFlowOptions = {
-    ...javaScriptOptions,
     justTypes: new BooleanOption("just-types", "Interfaces only", false),
-    nicePropertyNames: new BooleanOption(
-        "nice-property-names",
-        "Transform property names to be JavaScripty",
-        false,
-    ),
-    declareUnions: new BooleanOption(
-        "explicit-unions",
-        "Explicitly name unions",
-        false,
-    ),
     preferUnions: new BooleanOption(
         "prefer-unions",
         "Use union type instead of enum",
@@ -39,17 +28,28 @@ export const tsFlowOptions = {
         "Use types instead of interfaces",
         false,
     ),
-    preferConstValues: new BooleanOption(
-        "prefer-const-values",
-        "Use string instead of enum for string enums with single value",
-        false,
-    ),
-    readonly: new BooleanOption("readonly", "Use readonly type members", false),
     preferUnknown: new BooleanOption(
         "prefer-unknown",
         "Use unknown (TypeScript) or mixed (Flow) instead of any",
         true,
     ),
+    ...javaScriptOptions,
+    preferConstValues: new BooleanOption(
+        "prefer-const-values",
+        "Use string instead of enum for string enums with single value",
+        false,
+    ),
+    nicePropertyNames: new BooleanOption(
+        "nice-property-names",
+        "Transform property names to be JavaScripty",
+        false,
+    ),
+    declareUnions: new BooleanOption(
+        "explicit-unions",
+        "Explicitly name unions",
+        false,
+    ),
+    readonly: new BooleanOption("readonly", "Use readonly type members", false),
 };
 
 export const typeScriptLanguageConfig = {

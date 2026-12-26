@@ -52,15 +52,23 @@ const namingStyles = {
 
 /* cJSON generator options */
 export const cJSONOptions = {
-    typeSourceStyle: new EnumOption(
-        "source-style",
-        "Source code generation type, whether to generate single or multiple source files",
-        {
-            "single-source": true,
-            "multi-source": false,
-        } as const,
-        "single-source",
-        "secondary",
+    typeNamingStyle: new EnumOption(
+        "type-style",
+        "Naming style for types",
+        namingStyles,
+        "pascal-case",
+    ),
+    memberNamingStyle: new EnumOption(
+        "member-style",
+        "Naming style for members",
+        namingStyles,
+        "underscore-case",
+    ),
+    enumeratorNamingStyle: new EnumOption(
+        "enumerator-style",
+        "Naming style for enumerators",
+        namingStyles,
+        "upper-underscore-case",
     ),
     typeIntegerSize: new EnumOption(
         "integer-size",
@@ -72,13 +80,16 @@ export const cJSONOptions = {
             int64_t: "int64_t",
         } as const,
         "int64_t",
-        "secondary",
     ),
-    hashtableSize: new StringOption(
-        "hashtable-size",
-        "Hashtable size, used when maps are created (64 by default)",
-        "SIZE",
-        "64",
+    typeSourceStyle: new EnumOption(
+        "source-style",
+        "Source code generation type, whether to generate single or multiple source files",
+        {
+            "single-source": true,
+            "multi-source": false,
+        } as const,
+        "single-source",
+        "secondary",
     ),
     addTypedefAlias: new EnumOption(
         "typedef-alias",
@@ -100,23 +111,12 @@ export const cJSONOptions = {
         "print-formatted",
         "secondary",
     ),
-    typeNamingStyle: new EnumOption(
-        "type-style",
-        "Naming style for types",
-        namingStyles,
-        "pascal-case",
-    ),
-    memberNamingStyle: new EnumOption(
-        "member-style",
-        "Naming style for members",
-        namingStyles,
-        "underscore-case",
-    ),
-    enumeratorNamingStyle: new EnumOption(
-        "enumerator-style",
-        "Naming style for enumerators",
-        namingStyles,
-        "upper-underscore-case",
+    hashtableSize: new StringOption(
+        "hashtable-size",
+        "Hashtable size, used when maps are created (64 by default)",
+        "SIZE",
+        "64",
+        "secondary",
     ),
     headerOnly: new BooleanOption(
         "header-only",

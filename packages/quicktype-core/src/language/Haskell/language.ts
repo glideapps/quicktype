@@ -11,7 +11,12 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { HaskellRenderer } from "./HaskellRenderer.js";
 
 export const haskellOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    moduleName: new StringOption(
+        "module",
+        "Generated module name",
+        "NAME",
+        "QuickType",
+    ),
     useList: new EnumOption(
         "array-type",
         "Use Array or List",
@@ -21,12 +26,7 @@ export const haskellOptions = {
         } as const,
         "list",
     ),
-    moduleName: new StringOption(
-        "module",
-        "Generated module name",
-        "NAME",
-        "QuickType",
-    ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const haskellLanguageConfig = {

@@ -21,19 +21,11 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { JavaScriptRenderer } from "./JavaScriptRenderer.js";
 
 export const javaScriptOptions = {
-    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
     runtimeTypecheck: new BooleanOption(
         "runtime-typecheck",
         "Verify JSON.parse results at runtime",
         true,
     ),
-    runtimeTypecheckIgnoreUnknownProperties: new BooleanOption(
-        "runtime-typecheck-ignore-unknown-properties",
-        "Ignore unknown properties when verifying at runtime",
-        false,
-        "secondary",
-    ),
-    converters: convertersOption(),
     rawType: new EnumOption(
         "raw-type",
         "Type of raw input (json by default)",
@@ -42,6 +34,14 @@ export const javaScriptOptions = {
             any: "any",
         } as const,
         "json",
+        "secondary",
+    ),
+    converters: convertersOption(),
+    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
+    runtimeTypecheckIgnoreUnknownProperties: new BooleanOption(
+        "runtime-typecheck-ignore-unknown-properties",
+        "Ignore unknown properties when verifying at runtime",
+        false,
         "secondary",
     ),
 };

@@ -37,4 +37,17 @@ describe("optionText", () => {
 			textForOption("swift", { name: "brand-new", description: "New option" }),
 		).toEqual({ label: "New option" });
 	});
+
+	it("has the options that most people need on the Language tab", () => {
+		const secondary = definitions
+			.filter(
+				({ def }) =>
+					def.kind === "secondary" &&
+					/(^|-)version$|^(framework|namespace|package|module)$|^just-/.test(
+						def.name,
+					),
+			)
+			.map(({ language, def }) => `${language.name}:${def.name}`);
+		expect(secondary).toEqual([]);
+	});
 });

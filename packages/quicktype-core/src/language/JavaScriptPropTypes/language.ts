@@ -17,8 +17,6 @@ import type { LanguageName, RendererOptions } from "../../types.js";
 import { JavaScriptPropTypesRenderer } from "./JavaScriptPropTypesRenderer.js";
 
 export const javaScriptPropTypesOptions = {
-    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
-    converters: convertersOption(),
     moduleSystem: new EnumOption(
         "module-system",
         "Which module system to use",
@@ -28,6 +26,8 @@ export const javaScriptPropTypesOptions = {
         } as const,
         "es6",
     ),
+    converters: convertersOption(),
+    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
 };
 
 export const javaScriptPropTypesLanguageConfig = {

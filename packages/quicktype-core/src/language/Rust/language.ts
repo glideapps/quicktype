@@ -22,15 +22,6 @@ export enum IntegerType {
 }
 
 export const rustOptions = {
-    density: new EnumOption(
-        "density",
-        "Density",
-        {
-            normal: Density.Normal,
-            dense: Density.Dense,
-        } as const,
-        "normal",
-    ),
     visibility: new EnumOption(
         "visibility",
         "Field visibility",
@@ -50,6 +41,15 @@ export const rustOptions = {
             "force-i64": IntegerType.ForceI64,
         } as const,
         "conservative",
+    ),
+    density: new EnumOption(
+        "density",
+        "Density",
+        {
+            normal: Density.Normal,
+            dense: Density.Dense,
+        } as const,
+        "normal",
     ),
     deriveDebug: new BooleanOption("derive-debug", "Derive Debug impl", true),
     deriveClone: new BooleanOption("derive-clone", "Derive Clone impl", true),
