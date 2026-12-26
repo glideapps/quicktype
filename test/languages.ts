@@ -714,8 +714,10 @@ export const RubyLanguage: Language = {
     skipSchema: [],
     rendererOptions: {},
     quickTestRendererOptions: [
-        { strictness: "coercible" },
-        { strictness: "none" },
+        // Unions can't round-trip with these: coercion makes a number valid
+        // as a string, and without strictness every member is valid.
+        ["simple-object.json", { strictness: "coercible" }],
+        ["direct-recursive.json", { strictness: "none" }],
         ["pokedex.json", { namespace: "QuickType" }],
     ],
     sourceFiles: ["src/language/ruby/index.ts"],
