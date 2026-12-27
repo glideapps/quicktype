@@ -3021,7 +3021,10 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                                     cJSON
                                                                                         .items
                                                                                         ?.cjsonType ===
-                                                                                    "cJSON_Array"
+                                                                                        "cJSON_Array" &&
+                                                                                    !this.hasNullableArrayItem(
+                                                                                        cJSON.items,
+                                                                                    )
                                                                                 ) {
                                                                                     if (
                                                                                         type instanceof
@@ -3054,7 +3057,11 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                                                     cJSON
                                                                                         .items
                                                                                         ?.cjsonType ===
-                                                                                    "cJSON_Map"
+                                                                                        "cJSON_Map" ||
+                                                                                    cJSON
+                                                                                        .items
+                                                                                        ?.cjsonType ===
+                                                                                        "cJSON_Array"
                                                                                 ) {
                                                                                     this.emitParseNestedCollection(
                                                                                         property.type,
@@ -4088,7 +4095,10 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                                     cJSON
                                                                                         .items
                                                                                         ?.cjsonType ===
-                                                                                    "cJSON_Array"
+                                                                                        "cJSON_Array" &&
+                                                                                    !this.hasNullableArrayItem(
+                                                                                        cJSON.items,
+                                                                                    )
                                                                                 ) {
                                                                                     if (
                                                                                         type instanceof
@@ -4117,7 +4127,11 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                                                     cJSON
                                                                                         .items
                                                                                         ?.cjsonType ===
-                                                                                    "cJSON_Map"
+                                                                                        "cJSON_Map" ||
+                                                                                    cJSON
+                                                                                        .items
+                                                                                        ?.cjsonType ===
+                                                                                        "cJSON_Array"
                                                                                 ) {
                                                                                     this.emitCreateNestedCollection(
                                                                                         property.type,
@@ -5009,7 +5023,10 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                         if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
-                                                            "cJSON_Array"
+                                                                "cJSON_Array" &&
+                                                            !this.hasNullableArrayItem(
+                                                                cJSON.items,
+                                                            )
                                                         ) {
                                                             if (
                                                                 property.type instanceof
@@ -5036,7 +5053,10 @@ ${this.sourcelikeToString(cJSON.items?.deleteType ?? "")}(validated);`,
                                                         } else if (
                                                             cJSON.items
                                                                 ?.cjsonType ===
-                                                            "cJSON_Map"
+                                                                "cJSON_Map" ||
+                                                            cJSON.items
+                                                                ?.cjsonType ===
+                                                                "cJSON_Array"
                                                         ) {
                                                             this.emitDeleteNestedCollection(
                                                                 property.type,
@@ -6672,6 +6692,15 @@ static inline size_t quicktype_strlen_codepoints(const char * s)
      */
     protected canBeForwardDeclared(type: Type): boolean {
         return type.kind === "class";
+    }
+
+    /** The legacy array emitter cannot recurse through nullable array unions. */
+    private hasNullableArrayItem(item: TypeCJSON | undefined): boolean {
+        while (item?.cjsonType === "cJSON_Array") {
+            if (item.isNullable) return true;
+            item = item.items;
+        }
+        return false;
     }
 
     /** Type of the elements of an array or map, looking through `| null`. */
