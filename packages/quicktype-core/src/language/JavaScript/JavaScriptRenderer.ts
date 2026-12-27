@@ -118,9 +118,20 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
         });
     }
 
+    private readonly usedTypeMapHelpers = new Set<string>();
+
+    protected typeMapHelper(name: string): string {
+        this.usedTypeMapHelpers.add(name);
+        return name;
+    }
+
     protected typeMapTypeFor(t: Type): Sourcelike {
         if (["class", "object", "enum"].includes(t.kind)) {
-            return ['r("', this.nameForNamedType(t), '")'];
+            return [
+                `${this.typeMapHelper("r")}("`,
+                this.nameForNamedType(t),
+                '")',
+            ];
         }
 
         return matchType<Sourcelike>(
@@ -128,7 +139,11 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
             (_anyType) => '"any"',
             (_nullType) => "null",
             (_boolType) => "true",
-            (integerType) => this.typeMapNumber(integerType, "i(0)"),
+            (integerType) =>
+                this.typeMapNumber(
+                    integerType,
+                    `${this.typeMapHelper("i")}(0)`,
+                ),
             (doubleType) => this.typeMapNumber(doubleType, "3.14"),
             (stringType) => this.typeMapString(stringType),
             (arrayType) => {
@@ -137,16 +152,28 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
                     min === undefined && max === undefined
                         ? ")"
                         : `, ${min ?? "undefined"}, ${max ?? "undefined"})`;
-                return ["a(", this.typeMapTypeFor(arrayType.items), suffix];
+                return [
+                    `${this.typeMapHelper("a")}(`,
+                    this.typeMapTypeFor(arrayType.items),
+                    suffix,
+                ];
             },
             (_classType) => panic("We handled this above"),
-            (mapType) => ["m(", this.typeMapTypeFor(mapType.values), ")"],
+            (mapType) => [
+                `${this.typeMapHelper("m")}(`,
+                this.typeMapTypeFor(mapType.values),
+                ")",
+            ],
             (_enumType) => panic("We handled this above"),
             (unionType) => {
                 const children = Array.from(unionType.getChildren()).map(
                     (type: Type) => this.typeMapTypeFor(type),
                 );
-                return ["u(", ...arrayIntercalate(", ", children), ")"];
+                return [
+                    `${this.typeMapHelper("u")}(`,
+                    ...arrayIntercalate(", ", children),
+                    ")",
+                ];
             },
             (transformedStringType) => {
                 if (transformedStringType.kind === "date-time") {
@@ -163,18 +190,20 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
     private typeMapString(t: Type): Sourcelike {
         const pattern = patternForType(t);
         const type =
-            pattern === undefined ? '""' : `p(${JSON.stringify(pattern)})`;
+            pattern === undefined
+                ? '""'
+                : `${this.typeMapHelper("p")}(${JSON.stringify(pattern)})`;
         const [min, max] = minMaxLengthForType(t) ?? [];
         return min === undefined && max === undefined
             ? type
-            : `s(${type}, ${min ?? "undefined"}, ${max ?? "undefined"})`;
+            : `${this.typeMapHelper("s")}(${type}, ${min ?? "undefined"}, ${max ?? "undefined"})`;
     }
 
     private typeMapNumber(t: Type, example: string): Sourcelike {
         const [min, max] = minMaxValueForType(t) ?? [];
         return min === undefined && max === undefined
             ? example
-            : `n(${example}, ${min ?? "undefined"}, ${max ?? "undefined"})`;
+            : `${this.typeMapHelper("n")}(${example}, ${min ?? "undefined"}, ${max ?? "undefined"})`;
     }
 
     private typeMapTypeForProperty(p: ClassProperty): Sourcelike {
@@ -183,7 +212,7 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
             return typeMap;
         }
 
-        return ["u(undefined, ", typeMap, ")"];
+        return [`${this.typeMapHelper("u")}(undefined, `, typeMap, ")"];
     }
 
     protected emitBlock(
@@ -212,7 +241,7 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
                     additionalProperties !== undefined
                         ? this.typeMapTypeFor(additionalProperties)
                         : "false";
-                this.emitLine('"', name, '": o([');
+                this.emitLine('"', name, `": ${this.typeMapHelper("o")}([`);
                 this.indent(() => {
                     this.forEachClassProperty(
                         t,
@@ -538,46 +567,48 @@ ${this.castFunctionLines[1]} {
 
 function l(typ${anyAnnotation}) {
     return { literal: typ };
-}
-
-function a(typ${anyAnnotation}${hasArrayConstraints ? `, min${anyAnnotation} = undefined, max${anyAnnotation} = undefined` : ""}) {
+}`);
+            // Record calls in the type map as well as the top-level converters before
+            // emitting helpers, so --noUnusedLocals accepts the generated module.
+            const typeMap = this.gatherSource(() => this.emitTypeMap());
+            const helpers: Record<string, string> = {
+                a: `function a(typ${anyAnnotation}${hasArrayConstraints ? `, min${anyAnnotation} = undefined, max${anyAnnotation} = undefined` : ""}) {
     return { arrayItems: typ${hasArrayConstraints ? ", min, max" : ""} };
-}
-
-function i(typ${anyAnnotation}) {
+}`,
+                i: `function i(typ${anyAnnotation}) {
     return { integer: typ };
-}
-
-function p(pattern${anyAnnotation}) {
+}`,
+                p: `function p(pattern${anyAnnotation}) {
     return { pattern };
-}
-
-function s(typ${anyAnnotation}, min${anyAnnotation}, max${anyAnnotation}) {
+}`,
+                s: `function s(typ${anyAnnotation}, min${anyAnnotation}, max${anyAnnotation}) {
     return { string: typ, min, max };
-}
-
-function n(typ${anyAnnotation}, min${anyAnnotation}, max${anyAnnotation}) {
+}`,
+                n: `function n(typ${anyAnnotation}, min${anyAnnotation}, max${anyAnnotation}) {
     return { number: typ, min, max };
-}
-
-function u(...typs${anyArrayAnnotation}) {
+}`,
+                u: `function u(...typs${anyArrayAnnotation}) {
     return { unionMembers: typs };
-}
-
-function o(props${anyArrayAnnotation}, additional${anyAnnotation}) {
+}`,
+                o: `function o(props${anyArrayAnnotation}, additional${anyAnnotation}) {
     return { props, additional };
-}
-
-function m(additional${anyAnnotation}) {
+}`,
+                m: `function m(additional${anyAnnotation}) {
     const props${anyArrayAnnotation} = [];
     return { props, additional };
-}
-
-function r(name${stringAnnotation}) {
+}`,
+                r: `function r(name${stringAnnotation}) {
     return { ref: name };
-}
-`);
-            this.emitTypeMap();
+}`,
+            };
+            for (const [name, definition] of Object.entries(helpers)) {
+                if (this.usedTypeMapHelpers.has(name)) {
+                    this.ensureBlankLine();
+                    this.emitMultiline(definition);
+                }
+            }
+            this.ensureBlankLine();
+            this.emitGatheredSource(typeMap);
         }
     }
 
