@@ -290,27 +290,39 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
         }
 
         this.ensureBlankLine();
-        const hasOptionalConstructor =
-            t.getProperties().get("constructor")?.isOptional === true;
+        // An optional property named after an Object.prototype member (e.g.
+        // "constructor" or "toString") would otherwise be satisfied by the
+        // inherited value, so the input is copied onto a null-prototype
+        // object before zod checks it.
+        const hasOptionalInheritedProperty = Array.from(
+            t.getProperties(),
+        ).some(
+            ([jsonName, property]) =>
+                property.isOptional && jsonName in Object.prototype,
+        );
         this.emitLine(
             "\nexport const ",
             name,
             "Schema = ",
-            hasOptionalConstructor
+            hasOptionalInheritedProperty
                 ? 'z.preprocess(value => typeof value === "object" && value !== null && !Array.isArray(value) ? Object.assign(Object.create(null), value) : value, z.object({'
                 : "z.object({",
         );
         this.indent(() => {
             this.forEachClassProperty(t, "none", (_, jsonName, property) => {
+                // A plain "__proto__" key would set the prototype instead of
+                // defining a property, so emit it as a computed key.
                 this.emitLine(
-                    `"${utf16StringEscape(jsonName)}"`,
+                    jsonName === "__proto__"
+                        ? '["__proto__"]'
+                        : `"${utf16StringEscape(jsonName)}"`,
                     ": ",
                     this.typeMapTypeForProperty(property),
                     ",",
                 );
             });
         });
-        this.emitLine(hasOptionalConstructor ? "}));" : "});");
+        this.emitLine(hasOptionalInheritedProperty ? "}));" : "});");
         if (!this._options.justSchema) {
             this.emitLine(
                 "export type ",
@@ -337,8 +349,11 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
                 (hasMember("bool") && hasMember("bool-string")) ||
                 (hasMember("integer") && hasMember("integer-string")) ||
                 (type instanceof ObjectType &&
-                    type.getProperties().get("constructor")?.isOptional ===
-                        true) ||
+                    Array.from(type.getProperties()).some(
+                        ([jsonName, property]) =>
+                            property.isOptional &&
+                            jsonName in Object.prototype,
+                    )) ||
                 Array.from(type.getChildren()).some(visit)
             );
         };
@@ -391,7 +406,17 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
         }
 
         this.indent(() => {
-            this.emitLine("z.object({");
+            const hasOptionalInheritedProperty = Array.from(
+                t.getProperties(),
+            ).some(
+                ([jsonName, property]) =>
+                    property.isOptional && jsonName in Object.prototype,
+            );
+            this.emitLine(
+                hasOptionalInheritedProperty
+                    ? "z.preprocess((obj: any) => Object.assign(Object.create(null), obj), z.object({"
+                    : "z.object({",
+            );
             this.indent(() => {
                 this.forEachClassProperty(
                     t,
@@ -406,7 +431,7 @@ export class TypeScriptZodRenderer extends ConvenienceRenderer {
                     },
                 );
             });
-            this.emitLine("})");
+            this.emitLine(hasOptionalInheritedProperty ? "}))" : "})");
         });
         this.emitLine(");");
     }
