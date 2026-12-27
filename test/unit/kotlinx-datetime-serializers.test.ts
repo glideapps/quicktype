@@ -4,8 +4,7 @@
 // kotlinx renderer must emit custom KSerializer objects and register them
 // with a `@file:UseSerializers(...)` annotation — otherwise the generated
 // code doesn't compile ("Serializer has not been found for type
-// 'OffsetDateTime'"). There is no kotlinx fixture in CI, so this unit test
-// covers it.
+// 'OffsetDateTime'").
 
 import { InputData, JSONSchemaInput, quicktype } from "quicktype-core";
 import { describe, expect, test } from "vitest";
@@ -13,11 +12,17 @@ import { describe, expect, test } from "vitest";
 async function kotlinxOutput(
     properties: Record<string, unknown>,
 ): Promise<string> {
-    const schema = JSON.stringify({
-        $schema: "http://json-schema.org/draft-06/schema#",
+    return renderSchema({
         type: "object",
         properties,
         required: Object.keys(properties),
+    });
+}
+
+async function renderSchema(root: Record<string, unknown>): Promise<string> {
+    const schema = JSON.stringify({
+        $schema: "http://json-schema.org/draft-06/schema#",
+        ...root,
     });
     const schemaInput = new JSONSchemaInput(undefined);
     await schemaInput.addSource({ name: "TopLevel", schema });
@@ -71,6 +76,43 @@ describe("kotlinx date/time serializers", () => {
         expect(output).toContain("object LocalDateSerializer");
         expect(output).not.toContain("OffsetDateTimeSerializer");
         expect(output).not.toContain("OffsetTimeSerializer");
+    });
+
+    test("keeps top-level date serializers in the generated file", async () => {
+        const output = await renderSchema({
+            type: "array",
+            items: { type: "string", format: "date-time" },
+        });
+
+        expect(output).toContain(
+            "@Serializable\n@JvmInline\nvalue class TopLevel(val value: List<OffsetDateTime>) : List<OffsetDateTime> by value",
+        );
+    });
+
+    test("follows nested collections and nullable dates", async () => {
+        const output = await renderSchema({
+            type: "object",
+            additionalProperties: {
+                type: "array",
+                items: { type: ["string", "null"], format: "date" },
+            },
+        });
+
+        expect(output).toContain(
+            "value class TopLevel(val value: Map<String, List<LocalDate?>>)",
+        );
+    });
+
+    test("keeps aliases for lists of classes with date properties", async () => {
+        const output = await renderSchema({
+            type: "array",
+            items: {
+                type: "object",
+                properties: { date: { type: "string", format: "date" } },
+            },
+        });
+
+        expect(output).toContain("typealias TopLevel = List<");
     });
 
     test("emits no serializer machinery without date/time types", async () => {
