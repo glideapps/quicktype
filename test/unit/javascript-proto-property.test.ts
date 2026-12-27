@@ -32,3 +32,52 @@ describe("JavaScript properties named __proto__ that the type doesn't list", () 
         );
     });
 });
+
+
+describe("properties named __proto__ in Zod, Effect Schema and PropTypes", () => {
+    async function generate(lang: string, schema: object): Promise<string> {
+        const schemaInput = new JSONSchemaInput(undefined);
+        await schemaInput.addSource({
+            name: "TopLevel",
+            schema: JSON.stringify(schema),
+        });
+        const inputData = new InputData();
+        inputData.addInput(schemaInput);
+        const { lines } = await quicktype({ inputData, lang });
+        return lines.join("\n");
+    }
+
+    test.each([
+        "typescript-zod",
+        "typescript-effect-schema",
+        "javascript-prop-types",
+    ])("emits a computed key in %s", async (lang) => {
+        const output = await generate(lang, {
+            type: "object",
+            properties: {
+                a: {
+                    type: "object",
+                    properties: { __proto__: { type: "integer" } },
+                    required: ["__proto__"],
+                },
+            },
+            required: ["a"],
+        });
+        expect(output).toContain('["__proto__"]:');
+        expect(output).not.toContain('"__proto__":');
+    });
+
+    test("preprocesses optional inherited properties in Zod", async () => {
+        const output = await generate("typescript-zod", {
+            type: "object",
+            properties: {
+                a: {
+                    type: "object",
+                    properties: { toString: { type: "string" } },
+                },
+            },
+            required: ["a"],
+        });
+        expect(output).toContain("Object.create(null)");
+    });
+});

@@ -1442,10 +1442,7 @@ export const JavaScriptPropTypesLanguage: Language = {
     ],
     output: "toplevel.js",
     topLevel: "TopLevel",
-    skipJSON: [
-        // Loses properties named `__proto__`.
-        "proto-property.json",
-    ],
+    skipJSON: [],
     skipSchema: ["optional-property.schema"],
     rendererOptions: { "module-system": "es6" },
     quickTestRendererOptions: [{ converters: "top-level" }],
@@ -2005,7 +2002,7 @@ export const TypeScriptZodLanguage: Language = {
     output: "TopLevel.ts",
     topLevel: "TopLevel",
     skipJSON: [
-        // Loses properties named `__proto__`.
+        // The generated schema defines a computed ["__proto__"] key, but the library drops it when parsing, so the round trip still loses the property.
         "proto-property.json",
     ],
     skipSchema: [],
@@ -2046,7 +2043,7 @@ export const TypeScriptEffectSchemaLanguage: Language = {
     output: "TopLevel.ts",
     topLevel: "TopLevel",
     skipJSON: [
-        // Loses properties named `__proto__`.
+        // The generated schema defines a computed ["__proto__"] key, but the library drops it when parsing, so the round trip still loses the property.
         "proto-property.json",
     ],
     skipSchema: [],

@@ -394,8 +394,12 @@ export class TypeScriptEffectSchemaRenderer extends ConvenienceRenderer {
         );
         this.indent(() => {
             this.forEachClassProperty(t, "none", (_, jsonName, property) => {
+                // A plain "__proto__" key would set the prototype instead of
+                // defining a property, so emit it as a computed key.
                 this.emitLine(
-                    `"${utf16StringEscape(jsonName)}"`,
+                    jsonName === "__proto__"
+                        ? '["__proto__"]'
+                        : `"${utf16StringEscape(jsonName)}"`,
                     ": ",
                     this.typeMapTypeForProperty(property),
                     ",",
