@@ -70,7 +70,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
 
     protected typeMapTypeFor(t: Type): Sourcelike {
         if (this.emptyObjectTypeFor(t) !== undefined) {
-            return 'm("any")';
+            return `${this.typeMapHelper("m")}("any")`;
         }
 
         return super.typeMapTypeFor(t);
