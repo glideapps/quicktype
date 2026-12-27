@@ -269,6 +269,10 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
         return ["function cast(val, typ)", "function uncast(val, typ)"];
     }
 
+    protected get hasOwnPropertyFunction(): string {
+        return "Object.prototype.hasOwnProperty.call";
+    }
+
     protected get typeAnnotations(): JavaScriptTypeAnnotations {
         return {
             any: "",
@@ -486,11 +490,11 @@ ${hasArrayConstraints ? '        if ((typ.min !== undefined && val.length < typ.
         const result${anyAnnotation} = {};
         Object.getOwnPropertyNames(props).forEach(key => {
             const prop = props[key];
-            const v = Object.prototype.hasOwnProperty.call(val, key) ? val[key] : undefined;
+            const v = ${this.hasOwnPropertyFunction}(val, key) ? val[key] : undefined;
             setProperty(result, prop.key, transform(v, prop.typ, getProps, key, ref));
         });
         Object.getOwnPropertyNames(val).forEach(key => {
-            if (!Object.prototype.hasOwnProperty.call(props, key)) {
+            if (!${this.hasOwnPropertyFunction}(props, key)) {
                 setProperty(result, key, ${
                     this._jsOptions.runtimeTypecheckIgnoreUnknownProperties
                         ? "val[key]"
@@ -512,6 +516,8 @@ ${hasArrayConstraints ? '        if ((typ.min !== undefined && val.length < typ.
         ref = typ.ref;
         typ = typeMap[typ.ref];
     }
+    // Numbers can be parsed by Date but shouldn't be.
+    if (typ === Date && (typeof val === "string" || val instanceof Date)) return transformDate(val);
     if (Array.isArray(typ)) return transformEnum(typ, val);
     if (typeof typ === "object") {
         return ${hasUUID ? 'typ.hasOwnProperty("uuid")         ? typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val) ? val : invalidValue(typ, val, key, parent)\n            : ' : ""}typ.hasOwnProperty("pattern")      ? typeof val === "string" && new RegExp(typ.pattern).test(val) ? val : invalidValue(typ, val, key, parent)
@@ -523,8 +529,6 @@ ${hasArrayConstraints ? '        if ((typ.min !== undefined && val.length < typ.
             : typ.hasOwnProperty("props")         ? transformObject(getProps(typ), typ.additional, val)
             : invalidValue(typ, val, key, parent);
     }
-    // Numbers can be parsed by Date but shouldn't be.
-    if (typ === Date && (typeof val === "string" || val instanceof Date)) return transformDate(val);
     return transformPrimitive(typ, val);
 }
 

@@ -1455,8 +1455,9 @@ export const JavaScriptPropTypesLanguage: Language = {
 export const FlowLanguage: Language = {
     name: "flow",
     base: "test/fixtures/flow",
+    compileCommand: "flow full-check --max-workers 2 --temp-dir .flow-tmp",
     runCommand(sample: string) {
-        return `flow check 1>&2 && flow-node main.js "${sample}"`;
+        return `flow-node main.js "${sample}"`;
     },
     diffViaSchema: false,
     skipDiffViaSchema: [],
@@ -1486,6 +1487,10 @@ export const FlowLanguage: Language = {
         { "runtime-typecheck": "false" },
         { "runtime-typecheck-ignore-unknown-properties": "true" },
         { "nice-property-names": "true" },
+        [
+            "simple-object.json",
+            { "raw-type": "any", "runtime-typecheck": "false" },
+        ],
         // Flow always renders enums as unions of string literals, so
         // this only asserts that the flipped default stays a no-op for
         // Flow output.
