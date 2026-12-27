@@ -2,14 +2,13 @@ import type { Name } from "../../Naming.js";
 import { type Sourcelike, modifySource } from "../../Source.js";
 import { defined } from "../../support/Support.js";
 import { camelCase } from "../../support/Strings.js";
-import type {
+import type { EnumType, PrimitiveType, Type } from "../../Type/index.js";
+import {
     ArrayType,
-    EnumType,
     MapType,
-    PrimitiveType,
-    Type,
+    UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
-import { UnionType, discriminatedUnionForType } from "../../Type/index.js";
 import { nullableFromUnion } from "../../Type/TypeUtils.js";
 
 import { KotlinRenderer } from "./KotlinRenderer.js";
@@ -39,6 +38,18 @@ const dateTimeSerializers = [
         formatter: "ISO_OFFSET_TIME",
     },
 ] as const;
+
+// A typealias is expanded in the caller's file, outside @file:UseSerializers.
+// Stop at named classes, which have their own generated serializers.
+function needsCollectionSerializer(t: Type): boolean {
+    if (t instanceof ArrayType) return needsCollectionSerializer(t.items);
+    if (t instanceof MapType) return needsCollectionSerializer(t.values);
+    if (t instanceof UnionType) {
+        const member = nullableFromUnion(t);
+        return member !== null && needsCollectionSerializer(member);
+    }
+    return dateTimeSerializers.some((s) => s.kind === t.kind);
+}
 
 function isRawJson(u: UnionType): boolean {
     return (
@@ -125,7 +136,26 @@ export class KotlinXRenderer extends KotlinRenderer {
         return super.mapType(mapType, withIssues, noOptional);
     }
 
+    private emitCollectionWrapper(t: ArrayType | MapType, name: Name): void {
+        const collection = this.kotlinType(t);
+        this.emitLine("@Serializable");
+        this.emitLine("@JvmInline");
+        this.emitLine([
+            "value class ",
+            name,
+            "(val value: ",
+            collection,
+            ") : ",
+            collection,
+            " by value",
+        ]);
+    }
+
     protected emitTopLevelMap(t: MapType, name: Name): void {
+        if (needsCollectionSerializer(t)) {
+            this.emitCollectionWrapper(t, name);
+            return;
+        }
         const elementType = this.kotlinType(t.values);
         if (elementType === "JsonObject") {
             this.emitLine(["typealias ", name, " = JsonObject"]);
@@ -135,6 +165,10 @@ export class KotlinXRenderer extends KotlinRenderer {
     }
 
     protected emitTopLevelArray(t: ArrayType, name: Name): void {
+        if (needsCollectionSerializer(t)) {
+            this.emitCollectionWrapper(t, name);
+            return;
+        }
         const elementType = this.kotlinType(t.items);
         this.emitLine(["typealias ", name, " = List<", elementType, ">"]);
     }
