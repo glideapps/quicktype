@@ -54,6 +54,7 @@ export type LanguageFeature =
     | "minmax"
     | "minmaxInteger"
     | "minmaxlength"
+    | "nullable-constraints"
     | "minmaxitems"
     | "pattern";
 
@@ -452,6 +453,7 @@ export const PythonLanguage: Language = {
         "minmaxInteger",
         "minmaxitems",
         "minmaxlength",
+        "nullable-constraints",
         "pattern",
     ],
     output: "quicktype.py",
