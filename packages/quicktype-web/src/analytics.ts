@@ -10,13 +10,17 @@ import type { SourceType } from "./quicktype";
 import type { LanguageOptions } from "./types";
 
 let posthogEnabled = false;
+const HONEYDOG_HOST = "https://ingest.honeydog.app";
 const POSTHOG_PROJECT_TOKEN =
 	"phc_CvPo3CPYCQLrQvd5rXPzwZD7bpsntKgwFgki4dB2Xc3D";
 
 export function initialize() {
+	const apiHost = import.meta.env.VITE_POSTHOG_HOST?.trim() || HONEYDOG_HOST;
+	const viaHoneydog = apiHost.replace(/\/$/, "") === HONEYDOG_HOST;
 	posthog.init(POSTHOG_PROJECT_TOKEN, {
-		api_host:
-			import.meta.env.VITE_POSTHOG_HOST || "https://us.i.posthog.com",
+		api_host: apiHost,
+		ui_host: viaHoneydog ? "https://us.posthog.com" : null,
+		asset_host: viaHoneydog ? "https://us-assets.i.posthog.com" : null,
 		defaults: "2026-05-30",
 		autocapture: false,
 		disable_external_dependency_loading: true,

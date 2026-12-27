@@ -8,7 +8,7 @@ export const POSTHOG_PROJECT_API_KEY =
   "phc_CvPo3CPYCQLrQvd5rXPzwZD7bpsntKgwFgki4dB2Xc3D";
 
 export const POSTHOG_HOST =
-  process.env.POSTHOG_HOST ?? "https://us.i.posthog.com";
+  process.env.POSTHOG_HOST?.trim() || "https://ingest.honeydog.app";
 
 type RequestStore = {
   request: Request;

@@ -56,4 +56,6 @@ a new release shows up with the next deployment after it is tagged.
 
 Google Analytics 4 is loaded in `index.html`. PostHog is initialized in
 `src/analytics.ts`, whose event helpers send to both. The IDs in those files are
-public client identifiers, not secrets.
+public client identifiers, not secrets. PostHog requests go through
+`https://ingest.honeydog.app` by default. UI links and static assets stay on
+PostHog. Set `VITE_POSTHOG_HOST` at build time to override the intake host.
