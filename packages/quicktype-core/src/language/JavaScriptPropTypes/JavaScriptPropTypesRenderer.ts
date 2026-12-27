@@ -417,8 +417,12 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
                               "(props, name, ...args) : null",
                           ]
                         : type;
+                // A plain "__proto__" key would set the prototype instead of
+                // defining a property, so emit it as a computed key.
                 this.emitLine(
-                    `"${utf16StringEscape(jsonName)}"`,
+                    jsonName === "__proto__"
+                        ? '["__proto__"]'
+                        : `"${utf16StringEscape(jsonName)}"`,
                     ": ",
                     validator,
                     ",",
