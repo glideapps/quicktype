@@ -39,5 +39,6 @@ authorize them.
 `src/analytics.ts` reports usage to PostHog, including the client's IP address
 and user agent, the language, the type name, and sizes. It never sends the JSON
 or the generated code. The project key in that file is a public client
-identifier, not a secret. `POSTHOG_PROJECT_API_KEY` and `POSTHOG_HOST` override
-the defaults, for example to keep local runs out of the production data.
+identifier, not a secret. Events go through `https://ingest.honeydog.app` by
+default. Set `POSTHOG_PROJECT_API_KEY` and `POSTHOG_HOST` at runtime to override
+the project and intake host, for example to keep local runs out of production data.
