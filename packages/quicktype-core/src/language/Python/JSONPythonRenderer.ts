@@ -34,10 +34,10 @@ import {
     type ClassProperty,
     type ClassType,
     type Type,
-    type UnionType,
+    UnionType,
     discriminatedUnionForType,
 } from "../../Type/index.js";
-import { matchType } from "../../Type/TypeUtils.js";
+import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
 import { PythonRenderer } from "./PythonRenderer.js";
 import { snakeNameStyle } from "./utils.js";
@@ -1230,7 +1230,13 @@ export class JSONPythonRenderer extends PythonRenderer {
                             : local,
                     );
                     {
-                        const [min, max] = minMaxItemsForType(cp.type) ?? [];
+                        // A nullable property's constraints belong to its non-null member.
+                        const propertyType =
+                            cp.type instanceof UnionType
+                                ? (nullableFromUnion(cp.type) ?? cp.type)
+                                : cp.type;
+                        const [min, max] =
+                            minMaxItemsForType(propertyType) ?? [];
                         const check = (condition: Sourcelike): void =>
                             this.emitLine(
                                 "assert ",
@@ -1243,12 +1249,13 @@ export class JSONPythonRenderer extends PythonRenderer {
                         if (max !== undefined)
                             check(["len(", local, ") <= ", max.toString()]);
                         const [minValue, maxValue] =
-                            minMaxValueForType(cp.type) ?? [];
+                            minMaxValueForType(propertyType) ?? [];
                         if (minValue !== undefined)
                             check([minValue.toString(), " <= ", local]);
                         if (maxValue !== undefined)
                             check([local, " <= ", maxValue.toString()]);
-                        const [lo, hi] = minMaxLengthForType(cp.type) ?? [];
+                        const [lo, hi] =
+                            minMaxLengthForType(propertyType) ?? [];
                         if (lo !== undefined || hi !== undefined) {
                             const raw = this.cast("str", property.value);
                             if (lo !== undefined)
@@ -1256,7 +1263,7 @@ export class JSONPythonRenderer extends PythonRenderer {
                             if (hi !== undefined)
                                 check(["len(", raw, ") <= ", hi.toString()]);
                         }
-                        const pattern = patternForType(cp.type);
+                        const pattern = patternForType(propertyType);
                         if (pattern !== undefined)
                             check([
                                 this.withModuleImport("re"),

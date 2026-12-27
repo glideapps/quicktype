@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": ["string", "null"],
+      "minLength": 2,
+      "maxLength": 4,
+      "pattern": "^[a-z]+$"
+    },
+    "count": { "type": ["integer", "null"], "minimum": 1 },
+    "tags": {
+      "type": ["array", "null"],
+      "items": { "type": "string" },
+      "maxItems": 1
+    }
+  },
+  "required": ["name", "count", "tags"]
+}
