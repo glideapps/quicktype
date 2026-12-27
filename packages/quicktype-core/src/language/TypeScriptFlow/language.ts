@@ -30,7 +30,7 @@ export const tsFlowOptions = {
     ),
     preferUnknown: new BooleanOption(
         "prefer-unknown",
-        "Use unknown (TypeScript) or mixed (Flow) instead of any",
+        "Use unknown instead of any",
         true,
     ),
     ...javaScriptOptions,

@@ -290,7 +290,7 @@ jobs:
             - name: Install flow
               if: ${{ contains(matrix.fixture, 'flow') }}
               run: |
-                  npm install -g flow-bin@0.66.0 flow-remove-types@1.2.3
+                  npm install -g flow-bin@0.353.0 flow-remove-types@2.353.0
             - name: Install Java
               if: ${{ matrix.fixture == 'java,schema-java' || contains(matrix.fixture, 'kotlin') }}
               uses: actions/setup-java@v3

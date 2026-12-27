@@ -37,9 +37,9 @@ const emptyObjectSchema = {
 
 describe("TypeScript/Flow unnamed top-level aliases", () => {
     test.each([
-        ["typescript", "unknown"],
-        ["flow", "mixed"],
-    ] as const)("%s emits an empty-object map alias", async (lang, anyType) => {
+        "typescript",
+        "flow",
+    ] as const)("%s emits an empty-object map alias", async (lang) => {
         const output = await renderSchema(
             lang,
             "EmptySchema",
@@ -47,7 +47,7 @@ describe("TypeScript/Flow unnamed top-level aliases", () => {
         );
 
         expect(output).toContain(
-            `export type EmptySchema = { [key: string]: ${anyType} };`,
+            "export type EmptySchema = { [key: string]: unknown };",
         );
     });
 

@@ -9,10 +9,6 @@ import { TypeScriptFlowBaseRenderer } from "./TypeScriptFlowBaseRenderer.js";
 import { tsFlowTypeAnnotations } from "./utils.js";
 
 export class FlowRenderer extends TypeScriptFlowBaseRenderer {
-    protected anyType(): string {
-        return this._tsFlowOptions.preferUnknown ? "mixed" : "any";
-    }
-
     protected get undefinedType(): string {
         return "void";
     }
@@ -27,27 +23,28 @@ export class FlowRenderer extends TypeScriptFlowBaseRenderer {
             "JSON",
             "Error",
             "RegExp",
+            "Readonly",
+            "Values",
         ];
     }
 
     protected uncheckedParsedJson(t: Type, parsedJson: Sourcelike): Sourcelike {
         // With `raw-type any` and `prefer-unknown` the deserializer's
-        // parameter is `mixed`, which can't be returned as the target
+        // parameter is `unknown`, which can't be returned as the target
         // type without a cast.
         if (
             this._tsFlowOptions.rawType !== "json" &&
             this._tsFlowOptions.preferUnknown
         ) {
-            return [
-                "((",
-                parsedJson,
-                ": any): ",
-                this.sourceFor(t).source,
-                ")",
-            ];
+            return [parsedJson, " as any as ", this.sourceFor(t).source];
         }
 
         return parsedJson;
+    }
+
+    // Flow disallows rebinding Object.prototype.hasOwnProperty with call.
+    protected get hasOwnPropertyFunction(): string {
+        return "Object.hasOwn";
     }
 
     protected get typeAnnotations(): JavaScriptTypeAnnotations {

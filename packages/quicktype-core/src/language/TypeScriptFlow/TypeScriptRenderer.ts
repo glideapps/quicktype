@@ -25,10 +25,6 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
         return "object";
     }
 
-    protected anyType(): string {
-        return this._tsFlowOptions.preferUnknown ? "unknown" : "any";
-    }
-
     protected forbiddenNamesForGlobalNamespace(): string[] {
         return ["Array", "Date", "Convert"];
     }

@@ -83,10 +83,8 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
         );
     }
 
-    // Flow (pinned at flow-bin 0.66 in CI) has no tuple-rest syntax, so
-    // the base implementation always renders plain array types; the
-    // TypeScript renderer overrides this to spell out `minItems`
-    // guarantees as a tuple.
+    // Flow emits plain arrays. The TypeScript renderer overrides this
+    // to spell out `minItems` guarantees as a tuple.
     protected sourceForArrayType(arrayType: ArrayType): MultiWord {
         const itemType = this.sourceFor(arrayType.items);
         if (
@@ -158,11 +156,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
             (mapType) =>
                 singleWord([
                     "{ ",
-                    this._tsFlowOptions.readonly
-                        ? this.targetLanguage.name === "flow"
-                            ? "+"
-                            : "readonly "
-                        : "",
+                    this._tsFlowOptions.readonly ? "readonly " : "",
                     "[key: string]: ",
                     this.sourceFor(mapType.values).source,
                     " }",
@@ -188,11 +182,9 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
         );
     }
 
-    /** The type emitted for `any`-typed values in type declarations
-     * and converter signatures: the language's type-safe top type
-     * (`unknown` for TypeScript, `mixed` for Flow) with the
-     * `prefer-unknown` option, plain `any` without it. */
-    protected abstract anyType(): string;
+    protected anyType(): string {
+        return this._tsFlowOptions.preferUnknown ? "unknown" : "any";
+    }
 
     /** The type spelling for a missing optional property. */
     protected get undefinedType(): string {
@@ -212,8 +204,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
 
             if (this._tsFlowOptions.readonly) {
                 propertyName = modifySource(
-                    (_propertyName) =>
-                        `${this.targetLanguage.name === "flow" ? "+" : "readonly "}${_propertyName}`,
+                    (_propertyName) => `readonly ${_propertyName}`,
                     propertyName,
                 );
             }
@@ -258,7 +249,7 @@ export abstract class TypeScriptFlowBaseRenderer extends JavaScriptRenderer {
             this.emitTable([
                 [
                     this._tsFlowOptions.readonly
-                        ? `${this.targetLanguage.name === "flow" ? "+" : "readonly "}[property: string]`
+                        ? "readonly [property: string]"
                         : "[property: string]",
                     ": ",
                     multiWord(" | ", ...indexTypes).source,
