@@ -33,6 +33,7 @@ import { forbiddenModuleNames, reservedWords } from "./constants.js";
 import type { elixirOptions } from "./language.js";
 import {
     capitalizeFirstLetter,
+    helperNameStyle,
     memberNameStyle,
     moduleNameStyle,
     simpleNameStyle,
@@ -464,6 +465,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
     ): void {
         this.ensureBlankLine();
 
+        const helperName = modifySource(helperNameStyle, name);
         let typesToMatch = this.sortAndFilterPatternMatchTypes(types);
         if (typesToMatch.length === 0) {
             return;
@@ -476,13 +478,15 @@ export class ElixirRenderer extends ConvenienceRenderer {
         }
 
         typesToMatch.forEach((type) => {
-            this.emitLine(this.patternMatchClauseDecode(type, name, suffix));
+            this.emitLine(
+                this.patternMatchClauseDecode(type, helperName, suffix),
+            );
         });
 
         if (optional && !typesToMatch.find((type) => type.kind === "null")) {
             this.emitLine(
                 "def decode_",
-                name,
+                helperName,
                 suffix,
                 "(value) when is_nil(value), do: value",
             );
@@ -490,7 +494,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
         this.emitLine(
             "def decode_",
-            name,
+            helperName,
             suffix,
             '(_), do: {:error, "Unexpected type when decoding ',
             parentName,
@@ -504,7 +508,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
         if (optional && !typesToMatch.find((type) => type.kind === "null")) {
             this.emitLine(
                 "def encode_",
-                name,
+                helperName,
                 suffix,
                 "(value) when is_nil(value), do: value",
             );
@@ -517,12 +521,14 @@ export class ElixirRenderer extends ConvenienceRenderer {
             ...typesToMatch.filter((t) => !isEnum(t)),
             ...typesToMatch.filter(isEnum),
         ]) {
-            this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
+            this.emitLine(
+                this.patternMatchClauseEncode(type, helperName, suffix),
+            );
         }
 
         this.emitLine(
             "def encode_",
-            name,
+            helperName,
             suffix,
             '(_), do: {:error, "Unexpected type when encoding ',
             parentName,
@@ -545,14 +551,16 @@ export class ElixirRenderer extends ConvenienceRenderer {
             mode = "encode";
         }
 
+        const helperName = modifySource(helperNameStyle, name);
+
         return matchType<Sourcelike>(
             t,
             (_anyType) => [],
-            (_nullType) => [`${mode}_`, name, prefix],
-            (_boolType) => [`${mode}_`, name, prefix],
-            (_integerType) => [`${mode}_`, name, prefix],
-            (_doubleType) => [`${mode}_`, name, prefix],
-            (_stringType) => [`${mode}_`, name, prefix],
+            (_nullType) => [`${mode}_`, helperName, prefix],
+            (_boolType) => [`${mode}_`, helperName, prefix],
+            (_integerType) => [`${mode}_`, helperName, prefix],
+            (_doubleType) => [`${mode}_`, helperName, prefix],
+            (_stringType) => [`${mode}_`, helperName, prefix],
             (arrayType) => [
                 "(fn value -> Enum.map(value, &",
                 this.nameOfTransformFunction(arrayType.items, name, encode),
@@ -570,7 +578,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
             (_unionType) => {
-                return [`${mode}_`, name, prefix];
+                return [`${mode}_`, helperName, prefix];
             },
         );
     }
@@ -584,7 +592,8 @@ export class ElixirRenderer extends ConvenienceRenderer {
         allowNull = true,
     ): Sourcelike {
         const primitive = ['m["', jsonName, '"]'];
-        const checked = ["decode_", name, "(", primitive, ")"];
+        const helperName = modifySource(helperNameStyle, name);
+        const checked = ["decode_", helperName, "(", primitive, ")"];
         const optionalChecked = allowNull
             ? [primitive, " && ", checked]
             : ['(if Map.has_key?(m, "', jsonName, '"), do: ', checked, ")"];
@@ -729,20 +738,21 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         'm["',
                         jsonName,
                         '"] && decode_',
-                        name,
+                        helperName,
                         '(m["',
                         jsonName,
                         '"])',
                     ];
                 }
 
-                return ["decode_", name, '(m["', jsonName, '"])'];
+                return ["decode_", helperName, '(m["', jsonName, '"])'];
             },
         );
     }
 
     private toDynamic(t: Type, e: Sourcelike, optional = false): Sourcelike {
         const expression = ["struct.", e];
+        const helperName = modifySource(helperNameStyle, e);
         return matchType<Sourcelike>(
             t,
             (_anyType) => expression,
@@ -873,10 +883,18 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         return this.toDynamic(nullable, e, true);
                     }
 
-                    return ["struct.", e, " && encode_", e, "(struct.", e, ")"];
+                    return [
+                        "struct.",
+                        e,
+                        " && encode_",
+                        helperName,
+                        "(struct.",
+                        e,
+                        ")",
+                    ];
                 }
 
-                return ["encode_", e, "(struct.", e, ")"];
+                return ["encode_", helperName, "(struct.", e, ")"];
             },
         );
     }
