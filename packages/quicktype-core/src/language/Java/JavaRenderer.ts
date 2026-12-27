@@ -520,6 +520,26 @@ export class JavaRenderer extends ConvenienceRenderer {
         return [...new Set(imports)];
     }
 
+    private emitGetterDescription(
+        c: ClassType,
+        name: Name,
+        jsonName: string,
+    ): void {
+        const description = this.descriptionForClassProperty(c, jsonName);
+        if (description === undefined) return;
+
+        // Keep the summary, and respect both block and inline Javadoc return tags.
+        if (description.some((line) => /^\s*\{?@return(?:\s|$)/.test(line))) {
+            this.emitDescriptionBlock(description);
+            return;
+        }
+        const returnTag: Sourcelike =
+            jsonName.length === 0
+                ? "@return a map containing the value for the empty key"
+                : ["@return the value of {@code ", name, "}"];
+        this.emitDescriptionBlock([...description, returnTag]);
+    }
+
     protected emitClassDefinition(c: ClassType, className: Name): void {
         const imports = [...this.importsForType(c), ...this.importsForClass(c)];
 
@@ -575,9 +595,7 @@ export class JavaRenderer extends ConvenienceRenderer {
                     "leading-and-interposing",
                     (name, jsonName, p) => {
                         if (this._options.lombok && jsonName.length > 0) return;
-                        this.emitDescription(
-                            this.descriptionForClassProperty(c, jsonName),
-                        );
+                        this.emitGetterDescription(c, name, jsonName);
                         const [getterName, setterName] = defined(
                             this._gettersAndSettersForPropertyName.get(name),
                         );
