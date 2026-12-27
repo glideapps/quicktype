@@ -610,6 +610,35 @@ export class JacksonRenderer extends JavaRenderer {
             this.emitLine("});");
         }
 
+        if (this._options.dateTimeProvider === "java8") {
+            this.emitLine(
+                "module.addSerializer(",
+                this._dateTimeProvider.timeType,
+                ".class, new JsonSerializer<",
+                this._dateTimeProvider.timeType,
+                ">() {",
+            );
+            this.indent(() => {
+                this.emitLine("@Override");
+                this.emitBlock(
+                    [
+                        "public void serialize(",
+                        this._dateTimeProvider.timeType,
+                        " value, com.fasterxml.jackson.core.JsonGenerator jsonGenerator, SerializerProvider serializerProvider) ",
+                        "throws IOException",
+                    ],
+                    () => {
+                        this.emitLine(
+                            "jsonGenerator.writeString(",
+                            this._dateTimeProvider.convertTimeToString("value"),
+                            ");",
+                        );
+                    },
+                );
+            });
+            this.emitLine("});");
+        }
+
         if (!this._dateTimeProvider.shouldEmitTimeConverter) {
             this.emitLine(
                 "module.addDeserializer(",
