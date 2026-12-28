@@ -1684,6 +1684,7 @@ export const KotlinLanguage: Language = {
         // Klaxon can't parse arrays nested more than two deep, or nested
         // arrays of date-times.
         "nested-arrays.json",
+        "nullable-nested-arrays.json",
     ],
     skipSchema: [
         "optional-property.schema",
