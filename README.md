@@ -218,6 +218,28 @@ main();
 
 The argument to `quicktype` is a complex object with many optional properties. [Explore its definition](https://github.com/quicktype/quicktype/blob/master/packages/quicktype-core/src/Run.ts#L126) to understand what options are allowed.
 
+#### Generating code from TypeScript source
+
+Pass the source text to `schemaForTypeScript` and give the resulting schema directly to `JSONSchemaInput.addSource`. Save this example as `generate.mjs` and run `node generate.mjs` to print the Python code for `Person`.
+
+```javascript
+import {
+    InputData,
+    JSONSchemaInput,
+    quicktype,
+    schemaForTypeScript
+} from "quicktype-core";
+
+const source = "export interface Person { name: string; active: boolean }";
+const schemaInput = new JSONSchemaInput(undefined);
+await schemaInput.addSource(schemaForTypeScript([{ source }]));
+
+const inputData = new InputData();
+inputData.addInput(schemaInput);
+const { lines } = await quicktype({ inputData, lang: "python" });
+console.log(lines.join("\n"));
+```
+
 #### TypeScript: the `lang` option is a `LanguageName`, not a `string`
 
 In TypeScript, the `lang` option of `quicktype` and the argument of `jsonInputForTargetLanguage` are typed as `LanguageName`, a union of all supported language names — passing a plain `string` is a compile-time error. If the language name is known statically, just pass the literal (`lang: "swift"`). For wrappers that take the language name at runtime — from CLI arguments or configuration — validate it with the `isLanguageName` type guard instead of casting:
