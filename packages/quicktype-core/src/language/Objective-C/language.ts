@@ -13,6 +13,12 @@ import { ObjectiveCRenderer } from "./ObjectiveCRenderer.js";
 import { DEFAULT_CLASS_PREFIX } from "./utils.js";
 
 export const objectiveCOptions = {
+    classPrefix: new StringOption(
+        "class-prefix",
+        "Class prefix",
+        "PREFIX",
+        DEFAULT_CLASS_PREFIX,
+    ),
     features: new EnumOption(
         "features",
         "Interface and implementation",
@@ -28,12 +34,6 @@ export const objectiveCOptions = {
         "functions",
         "C-style functions",
         false,
-    ),
-    classPrefix: new StringOption(
-        "class-prefix",
-        "Class prefix",
-        "PREFIX",
-        DEFAULT_CLASS_PREFIX,
     ),
     extraComments: new BooleanOption("extra-comments", "Extra comments", false),
 };

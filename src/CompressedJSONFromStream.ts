@@ -1,7 +1,9 @@
 import type { Readable } from "readable-stream";
 import { parser } from "stream-json";
 
-import { CompressedJSON, type Value } from "quicktype-core";
+import { CompressedJSON, type NumberLiteral, type Value } from "quicktype-core";
+
+const maxForgivingLength = 100_000_000;
 
 const methodMap: { [name: string]: string } = {
     startObject: "pushObjectContext",
@@ -26,27 +28,75 @@ export class CompressedJSONFromStream extends CompressedJSON<Readable> {
 
     public async parse(readStream: Readable): Promise<Value> {
         const combo = parser.asStream({ packKeys: true, packStrings: true });
-        combo.on(
-            "data",
-            (item: { name: string; value: string | undefined }) => {
-                if (typeof methodMap[item.name] === "string") {
-                    // @ts-expect-error FIXME: strongly type this
-                    this[methodMap[item.name]](item.value);
-                }
-            },
-        );
         const promise = new Promise<Value>((resolve, reject) => {
+            combo.on(
+                "data",
+                (item: { name: string; value: string | undefined }) => {
+                    if (typeof methodMap[item.name] === "string") {
+                        // @ts-expect-error FIXME: strongly type this
+                        this[methodMap[item.name]](item.value);
+                    }
+                },
+            );
             combo.on("end", () => {
-                resolve(this.finish());
+                try {
+                    resolve(this.finish());
+                } catch (e) {
+                    reject(e);
+                }
             });
-            combo.on("error", (err: unknown) => {
-                reject(err);
-            });
+            combo.on("error", reject);
+            readStream.on("error", reject);
         });
         readStream.setEncoding("utf8");
         readStream.pipe(combo);
         readStream.resume();
         return await promise;
+    }
+
+    public async parseSamples(readStream: Readable): Promise<Value[]> {
+        // Keep the text, so that we can parse it again if it isn't strict
+        // JSON.  Bigger inputs than this have to be strict JSON.
+        let chunks: string[] | undefined = [];
+        let length = 0;
+        readStream.on("data", (chunk: string) => {
+            length += chunk.length;
+            if (length > maxForgivingLength) {
+                chunks = undefined;
+            }
+
+            chunks?.push(chunk);
+        });
+        const ended = new Promise<void>((resolve, reject) => {
+            readStream.on("end", resolve);
+            readStream.on("error", reject);
+        });
+        // `parse` reports the error if reading fails.
+        ended.catch(() => {});
+
+        try {
+            return [await this.parse(readStream)];
+        } catch (e) {
+            if (chunks === undefined) throw e;
+        }
+
+        // The parser stopped reading at the error.
+        readStream.resume();
+        await ended;
+        if (chunks === undefined) {
+            throw new Error(
+                "Inputs this big must be strict JSON, without comments or several values",
+            );
+        }
+
+        return this.parseForgiving(chunks.join(""));
+    }
+
+    protected literalIsDouble({ text, value }: NumberLiteral): boolean {
+        // Decide from the literal, like for strict JSON: `1.0` is a double.
+        return /^[-+]?\d+$/.test(text)
+            ? !this.integerStringFits(text.replace("+", ""))
+            : !/^[-+]?0x/i.test(text) || this.parsedNumberIsDouble(value);
     }
 
     protected handleStartNumber = (): void => {

@@ -148,7 +148,10 @@ export type ErrorProperties =
       }
 
     // TypeScript input
-    | { kind: "TypeScriptCompilerError"; properties: { message: string } };
+    | { kind: "TypeScriptCompilerError"; properties: { message: string } }
+
+    // OpenAPI input
+    | { kind: "OpenAPIError"; properties: { message: string } };
 
 export type ErrorKinds = ErrorProperties["kind"];
 
@@ -259,6 +262,9 @@ const errorMessages: ErrorMessages = {
 
     // TypeScript input
     TypeScriptCompilerError: "TypeScript error: ${message}",
+
+    // OpenAPI input
+    OpenAPIError: "OpenAPI error: ${message}",
 };
 
 export type ErrorPropertiesForKind<K extends ErrorKinds = ErrorKinds> =

@@ -40,6 +40,15 @@ export class BloodTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
+    // Deriving `std.Json` with a tag doesn't work for recursive types.
+    public canInlineDiscriminatedUnion(isRecursive: boolean): boolean {
+        return !isRecursive;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "blood">(
         renderContext: RenderContext,
         untypedOptionValues: RendererOptions<Lang>,

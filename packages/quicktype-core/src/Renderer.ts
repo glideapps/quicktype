@@ -1,6 +1,10 @@
 import { iterableEnumerate } from "collection-utils";
 
-import { type AnnotationData, IssueAnnotationData } from "./Annotation.js";
+import {
+    type AnnotationData,
+    IssueAnnotationData,
+    TypeBoundaryAnnotationData,
+} from "./Annotation.js";
 import { type Name, type Namespace, assignNames } from "./Naming.js";
 import {
     type NewlineSource,
@@ -13,6 +17,7 @@ import {
 import type { Comment } from "./support/Comments.js";
 import { assert, panic } from "./support/Support.js";
 import type { TargetLanguage } from "./TargetLanguage.js";
+import type { Type } from "./Type/Type.js";
 import type { TypeGraph } from "./Type/TypeGraph.js";
 
 export interface RenderResult {
@@ -60,10 +65,21 @@ function lineIndentation(line: string): {
 
 export interface RenderContext {
     leadingComments?: Comment[];
+    /** Whether to annotate where the code for each type is */
+    traceTypes?: boolean;
     typeGraph: TypeGraph;
 }
 
 export type ForEachPosition = "first" | "last" | "middle" | "only";
+
+function isTypeBoundary(item: Sourcelike): boolean {
+    return (
+        typeof item === "object" &&
+        "kind" in item &&
+        item.kind === "annotated" &&
+        item.annotation instanceof TypeBoundaryAnnotationData
+    );
+}
 
 class EmitContext {
     private _lastNewline?: NewlineSource;
@@ -76,6 +92,11 @@ class EmitContext {
 
     private _preventBlankLine: boolean;
 
+    /** The last line of the file, after everything that's emitted. */
+    public footer?: Sourcelike;
+
+    private _numTypeBoundaries = 0;
+
     public constructor() {
         this._emitted = [];
         this._currentEmitTarget = this._emitted;
@@ -84,7 +105,7 @@ class EmitContext {
     }
 
     public get isEmpty(): boolean {
-        return this._emitted.length === 0;
+        return this._emitted.length === this._numTypeBoundaries;
     }
 
     public get isNested(): boolean {
@@ -106,7 +127,21 @@ class EmitContext {
         this._lastNewline = nl;
     }
 
+    /**
+     * Type boundaries have no text, so they must not affect where blank lines
+     * go.
+     */
+    public emitTypeBoundary(item: Sourcelike): void {
+        this._numTypeBoundaries += 1;
+        this._currentEmitTarget.push(item);
+    }
+
     public emitItem(item: Sourcelike): void {
+        if (isTypeBoundary(item)) {
+            this.emitTypeBoundary(item);
+            return;
+        }
+
         if (!this.isEmpty) {
             for (let i = 0; i < this._numBlankLinesNeeded; i++) {
                 this.emitNewline();
@@ -159,12 +194,18 @@ export abstract class Renderer {
 
     private _emitContext: EmitContext;
 
+    private readonly _traceTypes: boolean;
+
+    /** The blocks of `emitTypeBlock` that have not ended, from outer to inner. */
+    private _openTypeBlocks: Array<{ block: object; type: Type }> = [];
+
     public constructor(
         protected readonly targetLanguage: TargetLanguage,
         renderContext: RenderContext,
     ) {
         this.typeGraph = renderContext.typeGraph;
         this.leadingComments = renderContext.leadingComments;
+        this._traceTypes = renderContext.traceTypes ?? false;
 
         this._finishedFiles = new Map();
         this._finishedEmitContexts = new Map();
@@ -270,6 +311,36 @@ export abstract class Renderer {
         this._emitContext.emitItem(annotated(annotation, source));
     }
 
+    /**
+     * Everything that `emitter` emits is code for the type `t`.  This does not
+     * change the output, only what we can tell about it with `traceTypes`.
+     */
+    protected emitTypeBlock(t: Type, emitter: () => void): void {
+        if (!this._traceTypes) {
+            emitter();
+            return;
+        }
+
+        const typeBlock = { type: t, block: {} };
+        this._openTypeBlocks.push(typeBlock);
+        this.emitTypeBoundary(typeBlock, true);
+        emitter();
+        // If the type has a file of its own, the block ended with the file.
+        if (this._openTypeBlocks.includes(typeBlock)) {
+            this._openTypeBlocks.pop();
+            this.emitTypeBoundary(typeBlock, false);
+        }
+    }
+
+    private emitTypeBoundary(
+        { type, block }: { block: object; type: Type },
+        isStart: boolean,
+    ): void {
+        this._emitContext.emitTypeBoundary(
+            annotated(new TypeBoundaryAnnotationData(type, block, isStart), []),
+        );
+    }
+
     protected emitIssue(message: string, emitter: () => void): void {
         this.emitAnnotated(new IssueAnnotationData(message), emitter);
     }
@@ -372,6 +443,20 @@ export abstract class Renderer {
         }
     }
 
+    /** Sets the last line of the current file. */
+    protected setFooter(footer: Sourcelike): void {
+        this._emitContext.footer = footer;
+    }
+
+    protected get hasBlankLineBeforeFooter(): boolean {
+        return true;
+    }
+
+    /** A line that must come after everything else in a file. */
+    protected get closingLine(): Sourcelike | undefined {
+        return undefined;
+    }
+
     protected finishFile(filename: string): void {
         const contextKey = filename.toLowerCase();
         if (
@@ -383,7 +468,26 @@ export abstract class Renderer {
             );
         }
 
-        const source = sourcelikeToSource(this._emitContext.source);
+        for (const typeBlock of this._openTypeBlocks) {
+            this.emitTypeBoundary(typeBlock, false);
+        }
+
+        this._openTypeBlocks = [];
+
+        // The last lines aren't emitted into the context, because the context
+        // can be reused to add more to this file.
+        const { source: emitted, footer } = this._emitContext;
+        const lines = [...emitted];
+        if (footer !== undefined) {
+            if (this.hasBlankLineBeforeFooter) lines.push(newline());
+            lines.push(footer, newline());
+        }
+
+        if (this.closingLine !== undefined) {
+            lines.push(this.closingLine, newline());
+        }
+
+        const source = sourcelikeToSource(lines);
         this._finishedFiles.set(filename, source);
 
         // [Michael Fey (@MrRooni), 2019-5-9] We save the current EmitContext for possible reuse later. We put it into the map with a lowercased version of the key so we can do a case-insensitive lookup later. The reason we lowercase it is because some schema (looking at you keyword-unions.schema) define objects of the same name with different casing. BOOL vs. bool, for example.

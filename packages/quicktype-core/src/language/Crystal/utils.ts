@@ -6,6 +6,7 @@ import {
     firstUpperWordStyle,
     intToHex,
     isAscii,
+    isLetter,
     isLetterOrUnderscore,
     isLetterOrUnderscoreOrDigit,
     isPrintable,
@@ -20,6 +21,10 @@ function isAsciiLetterOrUnderscoreOrDigit(codePoint: number): boolean {
     }
 
     return isLetterOrUnderscoreOrDigit(codePoint);
+}
+
+function isAsciiLetter(codePoint: number): boolean {
+    return isAscii(codePoint) && isLetter(codePoint);
 }
 
 function isAsciiLetterOrUnderscore(codePoint: number): boolean {
@@ -45,7 +50,8 @@ function crystalStyle(original: string, isSnakeCase: boolean): string {
         wordStyle,
         wordStyle,
         isSnakeCase ? "_" : "",
-        isAsciiLetterOrUnderscore,
+        // Names of types can't start with an underscore.
+        isSnakeCase ? isAsciiLetterOrUnderscore : isAsciiLetter,
     );
 
     return combined === "_" ? "_underscore" : combined;

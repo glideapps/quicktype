@@ -1,0 +1,15 @@
+{
+    "tree": {
+        "left": {
+            "leaf": "a"
+        },
+        "right": {
+            "left": {
+                "leaf": "b"
+            },
+            "right": {
+                "leaf": "c"
+            }
+        }
+    }
+}

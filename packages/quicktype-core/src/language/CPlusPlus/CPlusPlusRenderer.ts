@@ -30,8 +30,9 @@ import {
 } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
 import {
+    camelCase,
     type NamingStyle,
     makeNameStyle,
     stringEscape,
@@ -44,14 +45,17 @@ import {
     panic,
 } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
+import { isPrimitiveStringTypeKind } from "../../Type/TransformedStringType.js";
 import {
     ArrayType,
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     EnumType,
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     directlyReachableTypes,
@@ -435,10 +439,31 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
     }
 
     protected forbiddenForObjectProperties(
-        _c: ClassType,
-        _className: Name,
+        c: ClassType,
+        className: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        const names: Name[] = [];
+        // A member can't have the name of its class, or of a type that the
+        // class uses.  With the default styles, these names always differ.
+        const { typeNamingStyle, memberNamingStyle } = this._options;
+        if (
+            typeNamingStyle !== "pascal" ||
+            memberNamingStyle.startsWith("pascal") ||
+            memberNamingStyle === "original"
+        ) {
+            names.push(className);
+            for (const p of c.getProperties().values()) {
+                for (const t of directlyReachableTypes(p.type, (type) =>
+                    isNamedType(type) &&
+                    (!(type instanceof UnionType) || this.unionNeedsName(type))
+                        ? new Set([type])
+                        : null,
+                ))
+                    names.push(this.addNameForNamedType(t));
+            }
+        }
+
+        return { names, includeGlobalForbidden: true };
     }
 
     protected forbiddenForEnumCases(
@@ -539,44 +564,32 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitCommentLines([
-                " To parse this JSON data, first install",
-                "",
-            ]);
-            if (this._options.boost) {
-                this.emitCommentLines(["     Boost     http://www.boost.org"]);
-            }
-
-            this.emitCommentLines([
-                "     json.hpp  https://github.com/nlohmann/json",
-                "",
-                " Then include this file, and then do",
-                "",
-            ]);
-
-            this.forEachTopLevel("none", (_, topLevelName) => {
-                this.emitLine(
-                    "//     ",
-                    topLevelName,
-                    " data = nlohmann::json::parse(jsonString);",
-                );
-            });
-
-            if (this._options.wstring) {
-                this.emitLine("//");
-                this.emitLine(
-                    "//  You can get std::wstring data back out using",
-                );
-                this.emitLine("//");
-                this.forEachTopLevel("none", (_, topLevelName) => {
-                    this.emitLine(
-                        "//     std::wcout << ",
-                        "wdump((nlohmann::json) ",
-                        topLevelName,
-                        ");",
-                    );
-                });
-            }
+            const { boost, wstring } = this._options;
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(camelCase, name);
+                    return [
+                        [
+                            name,
+                            " ",
+                            variable,
+                            " = nlohmann::json::parse(text);",
+                        ],
+                        wstring
+                            ? [
+                                  "std::wstring text = wdump((nlohmann::json) ",
+                                  variable,
+                                  ");",
+                              ]
+                            : [
+                                  "std::string text = nlohmann::json(",
+                                  variable,
+                                  ").dump();",
+                              ],
+                    ];
+                }),
+                boost ? ["nlohmann/json", "Boost"] : ["nlohmann/json"],
+            );
         }
 
         this.ensureBlankLine();
@@ -584,13 +597,7 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         this.emitLine("#pragma once");
         this.ensureBlankLine();
 
-        if (
-            this.haveOptionalProperties ||
-            (!this._options.codeFormat &&
-                iterableSome(this.namedUnions, (u) =>
-                    this.recursiveUnionUsesStackOptional(u),
-                ))
-        ) {
+        if (this.usesStackOptional) {
             if (this._options.boost) {
                 this.emitInclude(true, "boost/optional.hpp");
             } else {
@@ -667,6 +674,16 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         } else {
             this.emitLine("}");
         }
+    }
+
+    private get usesStackOptional(): boolean {
+        return (
+            this.haveOptionalProperties ||
+            (!this._options.codeFormat &&
+                iterableSome(this.namedUnions, (u) =>
+                    this.recursiveUnionUsesStackOptional(u),
+                ))
+        );
     }
 
     protected emitNamespaces(
@@ -890,7 +907,8 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                     this.nameForNamedType(unionType),
                 ];
             },
-            (_transformedStringType) => this._stringType.getType(),
+            (_transformedStringType) =>
+                forceNarrowString ? "std::string" : this._stringType.getType(),
         );
         if (!isOptional) return typeSource;
         return [this.optionalType(t), "<", typeSource, ">"];
@@ -1290,16 +1308,38 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         );
     }
 
+    /**
+     * The JSON library reads `std::wstring` as an array of numbers.  Classes
+     * and unions convert their own strings, but a top-level map or array has
+     * no converter.
+     */
+    private topLevelNeedsConversion(t: Type): boolean {
+        if (this._stringType === this.NarrowString) return false;
+        const hasStrings = (type: Type): boolean => {
+            if (type instanceof MapType) return true;
+            if (type instanceof ArrayType) return hasStrings(type.items);
+            if (type instanceof UnionType) {
+                const nullable = nullableFromUnion(type);
+                return nullable !== null && hasStrings(nullable);
+            }
+
+            return isPrimitiveStringTypeKind(type.kind);
+        };
+        return (
+            (t instanceof MapType || t instanceof ArrayType) && hasStrings(t)
+        );
+    }
+
     protected emitTopLevelHeaders(t: Type, className: Name): void {
-        // Forward declarations for std::map<std::wstring, Key> (need to convert UTF16 <-> UTF8)
-        if (t instanceof MapType && this._stringType !== this.NarrowString) {
+        // Forward declarations for collections of std::wstring (need to convert UTF16 <-> UTF8)
+        if (this.topLevelNeedsConversion(t)) {
             const ourQualifier = this.ourQualifier(true);
 
+            this.emitLine("template <>");
             this.emitBlock(
                 ["struct adl_serializer<", ourQualifier, className, ">"],
                 true,
                 () => {
-                    this.emitLine("template <>");
                     this.emitLine(
                         "static void from_json(",
                         this.withConst("json"),
@@ -1337,8 +1377,8 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
     }
 
     protected emitTopLevelFunction(t: Type, className: Name): void {
-        // Function definitions for std::map<std::wstring, Key> (need to convert UTF16 <-> UTF8)
-        if (t instanceof MapType && this._stringType !== this.NarrowString) {
+        // Function definitions for collections of std::wstring (need to convert UTF16 <-> UTF8)
+        if (this.topLevelNeedsConversion(t)) {
             const ourQualifier = this.ourQualifier(true);
             let cppType: Sourcelike;
             let toType: Sourcelike;
@@ -1554,13 +1594,16 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                                 stringEscape(json),
                             ]),
                         );
+                        const guard = p.isOptional
+                            ? `j.find(${key}) != j.end() && `
+                            : "";
                         if (minItems !== undefined)
                             this.emitLine(
-                                `if (j.at(${key}).size() < ${minItems}) throw std::runtime_error("Too few items");`,
+                                `if (${guard}j.at(${key}).size() < ${minItems}) throw std::runtime_error("Too few items");`,
                             );
                         if (maxItems !== undefined)
                             this.emitLine(
-                                `if (j.at(${key}).size() > ${maxItems}) throw std::runtime_error("Too many items");`,
+                                `if (${guard}j.at(${key}).size() > ${maxItems}) throw std::runtime_error("Too many items");`,
                             );
                     }
 
@@ -1992,6 +2035,42 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
         );
     }
 
+    private emitDiscriminatedUnionDecoder({
+        property,
+        values,
+    }: DiscriminatedUnion): void {
+        this.emitLine(
+            "const auto discriminator = j.at(",
+            this.NarrowString.createStringLiteral([stringEscape(property)]),
+            ").get<std::string>();",
+        );
+        let onFirst = true;
+        values.forEach((value, o) => {
+            const cppType = this.cppType(
+                o,
+                {
+                    needsForwardIndirection: true,
+                    needsOptionalIndirection: true,
+                    inJsonNamespace: true,
+                },
+                false,
+                false,
+                false,
+            );
+            this.emitLine(
+                onFirst ? "if" : "else if",
+                " (discriminator == ",
+                this.NarrowString.createStringLiteral([stringEscape(value)]),
+                ")",
+            );
+            this.indent(() => this.emitLine("x = j.get<", cppType, ">();"));
+            onFirst = false;
+        });
+        this.emitLine(
+            'else throw std::runtime_error("Could not deserialise!");',
+        );
+    }
+
     protected emitUnionFunctions(u: UnionType): void {
         // Function definitions for boost::variant<Ts...>.
 
@@ -2033,6 +2112,12 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
             ],
             false,
             () => {
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated !== undefined) {
+                    this.emitDiscriminatedUnionDecoder(discriminated);
+                    return;
+                }
+
                 let onFirst = true;
                 for (const [kind, func] of functionForKind) {
                     const typeForKind = iterableFind(
@@ -3743,7 +3828,10 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                 );
                 this.superThis.ensureBlankLine();
 
-                if (this.superThis.haveOptionalProperties) {
+                if (
+                    this.superThis.usesStackOptional ||
+                    this.superThis._options.codeFormat
+                ) {
                     this.superThis.emitLine(
                         "template<typename TF, typename TT>",
                     );

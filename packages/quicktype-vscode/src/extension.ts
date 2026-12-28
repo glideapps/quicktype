@@ -11,10 +11,11 @@ import {
     inferenceFlagNames,
     isLanguageName,
     jsonInputForTargetLanguage,
+    parseJSONSamples,
     languageNamed,
     quicktype,
+    schemaForTypeScript,
 } from "quicktype-core";
-import { schemaForTypeScriptSources } from "quicktype-typescript-input";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the vscode module is provided by the VS Code host at runtime
 import * as vscode from "vscode";
 
@@ -34,7 +35,7 @@ enum Command {
 
 function jsonIsValid(json: string): boolean {
     try {
-        JSON.parse(json);
+        parseJSONSamples(json);
     } catch {
         return false;
     }
@@ -132,7 +133,7 @@ async function runQuicktype(
         case "typescript":
             await inputData.addSource(
                 "schema",
-                schemaForTypeScriptSources([`${topLevelName}.ts`]),
+                schemaForTypeScript([{ source: content }]),
                 () => new JSONSchemaInput(undefined),
             );
             break;

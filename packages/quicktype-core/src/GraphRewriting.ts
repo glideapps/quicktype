@@ -23,7 +23,6 @@ import {
     typeAndAttributesForTypeRef,
     typeRefIndex,
 } from "./Type/TypeRef.js";
-import { combineTypeAttributesOfTypes } from "./Type/TypeUtils.js";
 
 export interface TypeLookerUp {
     lookupTypeRefs: (
@@ -594,7 +593,12 @@ export class GraphRemapBuilder extends BaseGraphRewriteBuilder {
                     "union",
                     attributes,
                     this.reconstituteTypeAttributes(
-                        combineTypeAttributesOfTypes("union", attributeSources),
+                        // The sources are references to the type, not members
+                        // of a union, so the type keeps its constraints.
+                        combineTypeAttributes(
+                            "union",
+                            attributeSources.map((t) => t.getAttributes()),
+                        ),
                     ),
                 );
             }

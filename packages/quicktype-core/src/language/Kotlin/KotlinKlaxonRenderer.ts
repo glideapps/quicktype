@@ -1,5 +1,6 @@
 import { arrayIntercalate, iterableSome } from "collection-utils";
 
+import type { ForbiddenWordsInfo } from "../../ConvenienceRenderer.js";
 import {
     minMaxItemsForType,
     minMaxLengthForType,
@@ -7,8 +8,7 @@ import {
     patternForType,
 } from "../../attributes/Constraints.js";
 import type { Name } from "../../Naming.js";
-import { type Sourcelike, modifySource } from "../../Source.js";
-import { camelCase } from "../../support/Strings.js";
+import type { Sourcelike } from "../../Source.js";
 import { mustNotHappen } from "../../support/Support.js";
 import {
     ArrayType,
@@ -16,9 +16,11 @@ import {
     ClassType,
     type EnumType,
     MapType,
+    type ObjectType,
     type PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -26,6 +28,17 @@ import { KotlinRenderer } from "./KotlinRenderer.js";
 import { stringEscape, unionMemberMatchPriority } from "./utils.js";
 
 export class KotlinKlaxonRenderer extends KotlinRenderer {
+    protected forbiddenForObjectProperties(
+        o: ObjectType,
+        className: Name,
+    ): ForbiddenWordsInfo {
+        const info = super.forbiddenForObjectProperties(o, className);
+        // `toJson` of the top-level classes uses the `klaxon` variable.
+        return iterableSome(this.topLevels.values(), (t) => t === o)
+            ? { ...info, names: [...info.names, "klaxon"] }
+            : info;
+    }
+
     private unionMemberFromJsonValue(t: Type, e: Sourcelike): Sourcelike {
         return matchType<Sourcelike>(
             t,
@@ -156,17 +169,7 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
     }
 
     protected emitUsageHeader(): void {
-        this.emitLine("// To parse the JSON, install Klaxon and do:");
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_, name) => {
-            this.emitLine(
-                "//   val ",
-                modifySource(camelCase, name),
-                " = ",
-                name,
-                ".fromJson(jsonString)",
-            );
-        });
+        this.emitFromJsonUsageGuide("Klaxon");
     }
 
     protected emitHeader(): void {
@@ -617,6 +620,7 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
         });
         this.emitLine("})");
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlock("companion object", () => {
             if (isTopLevel) {
                 this.emitLine(
@@ -626,6 +630,24 @@ export class KotlinKlaxonRenderer extends KotlinRenderer {
                 );
                 this.ensureBlankLine();
             }
+            if (discriminated !== undefined) {
+                const { property, values } = discriminated;
+                this.emitBlock(
+                    [
+                        "public fun fromJson(jv: JsonValue): ",
+                        unionName,
+                        ` = when (jv.obj?.get("${stringEscape(property)}"))`,
+                    ],
+                    () => {
+                        this.emitDiscriminatedUnionCases(u, values, (o) => [
+                            this.unionMemberFromJsonValue(o, "jv"),
+                            "!!",
+                        ]);
+                    },
+                );
+                return;
+            }
+
             this.emitLine(
                 "public fun fromJson(jv: JsonValue): ",
                 unionName,

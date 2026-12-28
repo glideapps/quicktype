@@ -13,7 +13,6 @@ import { RubyRenderer } from "./RubyRenderer.js";
 import { Strictness } from "./utils.js";
 
 export const rubyOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
     strictness: new EnumOption(
         "strictness",
         "Type strictness",
@@ -29,8 +28,8 @@ export const rubyOptions = {
         "Specify a wrapping Namespace",
         "NAME",
         "",
-        "secondary",
     ),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
 };
 
 export const rubyLanguageConfig = {
@@ -68,6 +67,10 @@ export class RubyTargetLanguage extends TargetLanguage<
 
     protected get defaultIndentation(): string {
         return "  ";
+    }
+
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
     }
 
     protected makeRenderer<Lang extends LanguageName = "ruby">(

@@ -7,15 +7,23 @@ import {
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
 import type { Name, Namer } from "../../Naming.js";
-import { type Sourcelike, maybeAnnotated } from "../../Source.js";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source.js";
+import { snakeCase } from "../../support/Strings.js";
 import {
     matchType,
     nullableFromUnion,
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
-import type { ClassType, EnumType, Type, UnionType } from "../../Type/index.js";
+import {
+    type ClassProperty,
+    type ClassType,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
+} from "../../Type/index.js";
 
-import { keywords } from "./constants.js";
+import { keywords, standardLibraryNames } from "./constants.js";
 import {
     camelNamingFunction,
     crystalStringEscape,
@@ -40,28 +48,28 @@ export class CrystalRenderer extends ConvenienceRenderer {
     }
 
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
-        return keywords;
+        return [...keywords, ...standardLibraryNames];
     }
 
     protected forbiddenForObjectProperties(
         _c: ClassType,
         _className: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected forbiddenForUnionMembers(
         _u: UnionType,
         _unionName: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected forbiddenForEnumCases(
         _e: EnumType,
         _enumName: Name,
     ): ForbiddenWordsInfo {
-        return { names: [], includeGlobalForbidden: true };
+        return { names: [...keywords], includeGlobalForbidden: false };
     }
 
     protected get commentLineStart(): string {
@@ -131,25 +139,73 @@ export class CrystalRenderer extends ConvenienceRenderer {
         }
     }
 
+    // `JSON::Serializable` pastes the keys of required properties into a string
+    // literal without escaping them, so keys that are not literal text there
+    // must be checked by the generated code instead.
+    private needsExplicitRequiredCheck(
+        jsonName: string,
+        prop: ClassProperty,
+    ): boolean {
+        const { type } = prop;
+        return (
+            /["\\]|#\{/.test(jsonName) &&
+            !type.isNullable &&
+            type.kind !== "any" &&
+            type.kind !== "null"
+        );
+    }
+
     protected emitStructDefinition(c: ClassType, className: Name): void {
         this.emitDescription(this.descriptionForType(c));
 
-        const structBody = (): void =>
+        const structBody = (): void => {
+            const checked: Array<[Name, string]> = [];
             this.forEachClassProperty(c, "none", (name, jsonName, prop) => {
                 this.ensureBlankLine();
                 this.emitDescription(
                     this.descriptionForClassProperty(c, jsonName),
                 );
                 this.emitRenameAttribute(name, jsonName);
+                const needsCheck = this.needsExplicitRequiredCheck(
+                    jsonName,
+                    prop,
+                );
+                if (needsCheck) checked.push([name, jsonName]);
                 this.emitLine(
-                    "property ",
+                    needsCheck ? "property! " : "property ",
                     name,
                     " : ",
                     this.crystalType(prop.type, true),
                 );
             });
+            if (checked.length === 0) return;
 
-        this.emitBlock(["class ", className], structBody);
+            this.ensureBlankLine();
+            this.emitLine("protected def after_initialize");
+            this.indent(() => {
+                for (const [name, jsonName] of checked) {
+                    this.emitLine(
+                        'raise JSON::SerializableError.new("Missing JSON attribute: ',
+                        crystalStringEscape(jsonName),
+                        '", self.class.to_s, nil, 0, 0, nil) if @',
+                        name,
+                        ".nil?",
+                    );
+                }
+            });
+            this.emitLine("end");
+        };
+
+        this.emitBlock(["class ", className], () => {
+            for (const u of this.namedUnions) {
+                const values = discriminatedUnionForType(u)?.values;
+                if (values?.has(c) === true) {
+                    this.emitLine("include ", this.nameForNamedType(u));
+                }
+            }
+
+            structBody();
+        });
     }
 
     protected emitBlock(line: Sourcelike, f: () => void): void {
@@ -175,6 +231,9 @@ export class CrystalRenderer extends ConvenienceRenderer {
             return;
         }
 
+        // The objects include a module, which must come before them.
+        if (discriminatedUnionForType(u) !== undefined) return;
+
         this.emitDescription(this.descriptionForType(u));
 
         const [, nonNulls] = removeNullFromUnion(u);
@@ -195,6 +254,42 @@ export class CrystalRenderer extends ConvenienceRenderer {
         ]);
     }
 
+    private emitDiscriminatedUnions(): void {
+        this.forEachUnion("leading-and-interposing", (u, name) => {
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated === undefined) return;
+
+            this.emitDescription(this.descriptionForType(u));
+            this.emitBlock(["module ", name], () => {
+                const { property, values } = discriminated;
+                this.emitLine(
+                    'use_json_discriminator "',
+                    crystalStringEscape(property),
+                    '", {',
+                );
+                this.indent(() => {
+                    values.forEach((value, o) => {
+                        this.emitLine(
+                            '"',
+                            crystalStringEscape(value),
+                            '" => ',
+                            this.nameForNamedType(o),
+                            ",",
+                        );
+                    });
+                });
+                this.emitLine("}");
+                this.ensureBlankLine();
+                // Only classes have this method already.
+                this.emitLine("def self.from_json(string_or_io)");
+                this.indent(() =>
+                    this.emitLine("new(JSON::PullParser.new(string_or_io))"),
+                );
+                this.emitLine("end");
+            });
+        });
+    }
+
     protected emitTopLevelAlias(t: Type, name: Name): void {
         this.emitLine("alias ", name, " = ", this.crystalType(t));
     }
@@ -202,7 +297,18 @@ export class CrystalRenderer extends ConvenienceRenderer {
     protected emitLeadingComments(): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
+            return;
         }
+
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => {
+                const variable = modifySource(snakeCase, name);
+                return [
+                    [variable, " = ", name, ".from_json(json)"],
+                    ["json = ", variable, ".to_json"],
+                ];
+            }),
+        );
     }
 
     protected emitSourceStructure(): void {
@@ -218,6 +324,7 @@ export class CrystalRenderer extends ConvenienceRenderer {
                 this.namedTypeToNameForTopLevel(t) === undefined,
         );
 
+        this.emitDiscriminatedUnions();
         this.forEachObject(
             "leading-and-interposing",
             (c: ClassType, name: Name) => this.emitStructDefinition(c, name),

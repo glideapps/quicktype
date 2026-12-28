@@ -78,21 +78,30 @@ export abstract class TargetLanguage<
         leadingComments: Comment[] | undefined,
         rendererOptions: RendererOptions<Lang>,
         indentation?: string,
+        traceTypes = false,
     ): MultiFileRenderResult {
         if (indentation === undefined) {
             indentation = this.defaultIndentation;
         }
 
-        const renderContext = { typeGraph, leadingComments };
+        const renderContext = { typeGraph, leadingComments, traceTypes };
         const renderer = this.makeRenderer(renderContext, rendererOptions);
         if (renderer instanceof ConvenienceRenderer) {
             renderer.setAlphabetizeProperties(alphabetizeProperties);
         }
 
         const renderResult = renderer.render(givenOutputFilename);
-        return mapMap(renderResult.sources, (s) =>
-            serializeRenderResult(s, renderResult.names, defined(indentation)),
-        );
+        return mapMap(renderResult.sources, (s) => {
+            const serialized = serializeRenderResult(
+                s,
+                renderResult.names,
+                defined(indentation),
+                traceTypes,
+            );
+            return traceTypes && renderer instanceof ConvenienceRenderer
+                ? renderer.traceTypes(serialized)
+                : serialized;
+        });
     }
 
     protected get defaultIndentation(): string {
@@ -112,6 +121,39 @@ export abstract class TargetLanguage<
     }
 
     public get supportsFullObjectType(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the renderer can handle unions of several objects that one of
+     * their properties tells apart. If not, we merge the objects into one.
+     */
+    public get supportsDiscriminatedUnions(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the renderer can handle unions of several objects that only their
+     * properties tell apart, by trying each of them. If not, we merge the
+     * objects into one.
+     */
+    public get supportsUntaggedUnions(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the generated code rejects properties that an object doesn't
+     * allow. If so, it can tell more objects in untagged unions apart.
+     */
+    public get rejectsUnknownProperties(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the renderer can make the objects in a discriminated union part
+     * of the union, instead of declaring them as separate types.
+     */
+    public canInlineDiscriminatedUnion(_isRecursive: boolean): boolean {
         return false;
     }
 

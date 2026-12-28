@@ -14,6 +14,8 @@ import {
     transformedStringTypeTargetTypeKindsMap,
 } from "../Type/index.js";
 
+import { parseForgivingJSON } from "./ForgivingJSON.js";
+
 export enum Tag {
     Null = 1,
     False = 2,
@@ -29,6 +31,13 @@ export enum Tag {
 }
 
 export type Value = number;
+
+export class NumberLiteral {
+    public constructor(
+        public readonly text: string,
+        public readonly value: number,
+    ) {}
+}
 
 const TAG_BITS = 4;
 const TAG_MASK = (1 << TAG_BITS) - 1;
@@ -65,7 +74,9 @@ export abstract class CompressedJSON<T> {
 
     private readonly _strings: string[] = [];
 
-    private readonly _stringIndexes: { [str: string]: number } = {};
+    // A Map, not a plain object: once an object has 2^23 properties, V8
+    // re-sorts all of them on every insert, which stalls big inputs.
+    private readonly _stringIndexes = new Map<string, number>();
 
     private readonly _objects: Value[][] = [];
 
@@ -109,10 +120,46 @@ export abstract class CompressedJSON<T> {
      * switches to exponential notation, so those are doubles outright.
      */
     protected parsedNumberIsDouble(n: number): boolean {
-        if (n !== Math.floor(n)) return true;
+        if (!Number.isInteger(n)) return true;
         if (this.supportedIntegerRange === null) return false;
         if (Math.abs(n) >= 1e21) return true;
         return !this.integerStringFits(n.toFixed(0));
+    }
+
+    /**
+     * Whether a number in forgiving JSON should be inferred as `double`.
+     */
+    protected literalIsDouble({ value }: NumberLiteral): boolean {
+        return this.parsedNumberIsDouble(value);
+    }
+
+    /**
+     * Parses all the samples in `input`: one, unless the input is JSON Lines.
+     */
+    public async parseSamples(input: T): Promise<Value[]> {
+        return [await this.parse(input)];
+    }
+
+    public parseSamplesSync(input: T): Value[] {
+        return [this.parseSync(input)];
+    }
+
+    /**
+     * Parses text that turned out not to be strict JSON.
+     */
+    protected parseForgiving(text: string): Value[] {
+        // Parsing strict JSON may have stopped in the middle.
+        this._ctx = undefined;
+        this._contextStack.length = 0;
+        this._rootValue = undefined;
+
+        return parseForgivingJSON(
+            text,
+            (literal, value) => new NumberLiteral(literal, value),
+        ).map((sample) => {
+            this.process(sample);
+            return this.finish();
+        });
     }
 
     public parseSync(_input: T): Value {
@@ -147,14 +194,14 @@ export abstract class CompressedJSON<T> {
     }
 
     protected internString(s: string): number {
-        // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn is not in quicktype-core's es6 lib
-        if (Object.prototype.hasOwnProperty.call(this._stringIndexes, s)) {
-            return this._stringIndexes[s];
+        const existing = this._stringIndexes.get(s);
+        if (existing !== undefined) {
+            return existing;
         }
 
         const index = this._strings.length;
         this._strings.push(s);
-        this._stringIndexes[s] = index;
+        this._stringIndexes.set(s, index);
         return index;
     }
 
@@ -260,6 +307,37 @@ export abstract class CompressedJSON<T> {
         this.commitValue(value);
     }
 
+    protected process(json: unknown): void {
+        if (json === null) {
+            this.commitNull();
+        } else if (typeof json === "boolean") {
+            this.commitBoolean(json);
+        } else if (typeof json === "string") {
+            this.commitString(json);
+        } else if (typeof json === "number") {
+            this.commitNumber(this.parsedNumberIsDouble(json));
+        } else if (json instanceof NumberLiteral) {
+            this.commitNumber(this.literalIsDouble(json));
+        } else if (Array.isArray(json)) {
+            this.pushArrayContext();
+            for (const v of json) {
+                this.process(v);
+            }
+
+            this.finishArray();
+        } else if (typeof json === "object") {
+            this.pushObjectContext();
+            for (const key of Object.getOwnPropertyNames(json)) {
+                this.setPropertyKey(key);
+                this.process(json[key as keyof typeof json]);
+            }
+
+            this.finishObject();
+        } else {
+            return panic("Invalid JSON object");
+        }
+    }
+
     protected finish(): Value {
         const value = this._rootValue;
         if (value === undefined) {
@@ -337,13 +415,11 @@ export abstract class CompressedJSON<T> {
             hashAccumulator = addHashCode(hashAccumulator, hashString(s));
         }
 
-        for (const s of Object.getOwnPropertyNames(
-            this._stringIndexes,
-        ).sort()) {
+        for (const s of Array.from(this._stringIndexes.keys()).sort()) {
             hashAccumulator = addHashCode(hashAccumulator, hashString(s));
             hashAccumulator = addHashCode(
                 hashAccumulator,
-                this._stringIndexes[s],
+                defined(this._stringIndexes.get(s)),
             );
         }
 
@@ -374,32 +450,19 @@ export class CompressedJSONFromString extends CompressedJSON<string> {
         return this.finish();
     }
 
-    private process(json: unknown): void {
-        if (json === null) {
-            this.commitNull();
-        } else if (typeof json === "boolean") {
-            this.commitBoolean(json);
-        } else if (typeof json === "string") {
-            this.commitString(json);
-        } else if (typeof json === "number") {
-            this.commitNumber(this.parsedNumberIsDouble(json));
-        } else if (Array.isArray(json)) {
-            this.pushArrayContext();
-            for (const v of json) {
-                this.process(v);
-            }
+    public async parseSamples(input: string): Promise<Value[]> {
+        return this.parseSamplesSync(input);
+    }
 
-            this.finishArray();
-        } else if (typeof json === "object") {
-            this.pushObjectContext();
-            for (const key of Object.getOwnPropertyNames(json)) {
-                this.setPropertyKey(key);
-                this.process(json[key as keyof typeof json]);
-            }
-
-            this.finishObject();
-        } else {
-            return panic("Invalid JSON object");
+    public parseSamplesSync(input: string): Value[] {
+        let json: unknown;
+        try {
+            json = JSON.parse(input);
+        } catch {
+            return this.parseForgiving(input);
         }
+
+        this.process(json);
+        return [this.finish()];
     }
 }

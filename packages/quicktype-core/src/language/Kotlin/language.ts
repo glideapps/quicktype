@@ -24,7 +24,6 @@ import { KotlinXRenderer } from "./KotlinXRenderer.js";
 import { KotlinDateTimeRecognizer } from "./utils.js";
 
 export const kotlinOptions = {
-    justTypes: new BooleanOption("just-types", "Plain types only", false),
     framework: new EnumOption(
         "framework",
         "Serialization framework",
@@ -35,8 +34,9 @@ export const kotlinOptions = {
         } as const,
         "jackson",
     ),
-    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
     packageName: new StringOption("package", "Package", "PACKAGE", "quicktype"),
+    justTypes: new BooleanOption("just-types", "Plain types only", false),
+    acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
 };
 
 export const kotlinLanguageConfig = {
@@ -77,6 +77,10 @@ export class KotlinTargetLanguage extends TargetLanguage<
     // formatters round-trip byte-identically; see KotlinDateTimeRecognizer.
     public get dateTimeRecognizer(): DateTimeRecognizer {
         return new KotlinDateTimeRecognizer();
+    }
+
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
     }
 
     protected makeRenderer<Lang extends LanguageName = "kotlin">(

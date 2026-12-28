@@ -42,10 +42,21 @@ describe("C# use-records", () => {
         expect(output).toContain("internal static partial class Converter");
     });
 
-    test("default remains partial class", async () => {
-        const output = await renderCSharp({ framework: "SystemTextJson" });
+    test("is on by default", async () => {
+        const output = await renderCSharp({});
+        expect(output).toContain("public partial record Person");
+    });
+
+    test.each([
+        { "use-records": false },
+        // Records need C# 9.
+        { "csharp-version": "8" },
+        // Records can't inherit from a class.
+        { "base-class": "EntityData" },
+    ] as const)("emits partial class with %o", async (options) => {
+        const output = await renderCSharp(options);
         expect(output).toContain("public partial class Person");
-        expect(output).not.toContain("public partial record Person");
+        expect(output).not.toContain("partial record");
     });
 
     test("avoids compiler-generated record member names", async () => {
@@ -66,5 +77,41 @@ describe("C# use-records", () => {
         expect(output).toContain("public partial record Person");
         expect(output).not.toContain("JsonConverter");
         expect(output).not.toContain("FromJson");
+    });
+});
+
+describe("C# csharp-version", () => {
+    const sample = '{"id":1,"mixed":[1,"a",{"b":true}]}';
+
+    test.each([
+        "NewtonSoft",
+        "SystemTextJson",
+    ] as const)("%s uses the syntax of C# 15", async (framework) => {
+        const output = await renderCSharp(
+            { framework, "csharp-version": "15", "use-records": true },
+            sample,
+        );
+        expect(output).toContain("namespace QuickType;");
+        expect(output).toContain("public required long Id { get; init; }");
+        expect(output).toContain(
+            "public partial union MixedElement(long, MixedClass, string);",
+        );
+    });
+
+    test("doesn't use newer syntax than the version has", async () => {
+        const options = { "use-records": true } as const;
+        const nine = await renderCSharp(
+            { ...options, "csharp-version": "9" },
+            sample,
+        );
+        expect(nine).toContain("public long Id { get; init; }");
+        expect(nine).not.toContain("namespace QuickType;");
+
+        const fourteen = await renderCSharp(
+            { ...options, "csharp-version": "14" },
+            sample,
+        );
+        expect(fourteen).toContain("public required long Id { get; init; }");
+        expect(fourteen).toContain("public partial struct MixedElement");
     });
 });

@@ -4,8 +4,70 @@ on:
         branches:
             - master
     pull_request:
+
+# A new push to a pull request cancels the run for its previous commit. Every
+# commit on master gets a complete run.
+concurrency:
+    group: test-${{ github.event.pull_request.number || github.sha }}
+    cancel-in-progress: true
+
 jobs:
+    # Changes that only touch the web app, the MCP server, or documentation skip
+    # the library jobs. This is a job rather than a `paths-ignore` filter because
+    # `test-complete` is a required check, which would never report if the
+    # workflow did not run, and because the apps share `package-lock.json` with
+    # the library.
+    changes:
+        runs-on: ubuntu-22.04
+        outputs:
+            library: ${{ steps.diff.outputs.library }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
+            - id: diff
+              shell: bash
+              env:
+                  BEFORE: ${{ github.event.before }}
+              run: |
+                  base=HEAD^1
+                  if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+                      # A push can contain several commits
+                      git fetch --depth=1 origin "$BEFORE" || true
+                      base=$BEFORE
+                  fi
+                  node script/library-changed.mjs "$base" HEAD | tee -a "$GITHUB_OUTPUT"
+
+    web:
+        name: Web app
+        runs-on: ubuntu-22.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            # The same install and build that Vercel runs
+            - run: npm ci --workspace quicktype-core --workspace quicktype-web
+            - run: npm run build:web
+            - run: npm test --workspace quicktype-web
+
+    mcp:
+        name: MCP server
+        runs-on: ubuntu-22.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            # The same install and build that Vercel runs
+            - run: npm ci --workspace quicktype-core --workspace quicktype-mcp
+            - run: npm run build:mcp
+
     build:
+        needs: changes
+        if: ${{ needs.changes.outputs.library == 'true' }}
         name: Build and unit tests (Node ${{ matrix.node-version }})
         runs-on: ubuntu-22.04
         strategy:
@@ -26,7 +88,7 @@ jobs:
             - run: node dist/index.js --version
             - name: Run representative fixtures on the minimum Node version
               if: ${{ matrix.node-version == '20' }}
-              run: CPUs=2 QUICKTEST=true FIXTURE=javascript,typescript npm run test:fixtures -- test/inputs/json/samples/pokedex.json
+              run: CPUs=2 FIXTURE=javascript,typescript npm run test:fixtures -- test/inputs/json/samples/pokedex.json
 
     test:
         needs: [build]
@@ -37,7 +99,8 @@ jobs:
 
             matrix:
                 fixture:
-                    - typescript,schema-typescript,typescript-zod,schema-typescript-zod,typescript-effect-schema,schema-typescript-effect-schema
+                    - typescript,schema-typescript,typescript-zod,schema-typescript-zod
+                    - typescript-effect-schema,schema-typescript-effect-schema,typescript-effect-schema-3,schema-typescript-effect-schema-3
                     - javascript,schema-javascript
                     - golang,schema-golang
                     - cjson,schema-cjson
@@ -49,15 +112,26 @@ jobs:
                     - haskell,schema-haskell
                     - csharp,schema-csharp,csharp-records,schema-csharp-records,schema-json-csharp,graphql-csharp,csharp-SystemTextJson,schema-csharp-SystemTextJson
                     - json-ts-csharp
+                    - csharp-15,schema-csharp-15,csharp-15-NewtonSoft,schema-csharp-15-NewtonSoft
+                    - fsharp,schema-fsharp
+                    - lean
+                    - schema-lean
+                    - zig,schema-zig
                     - dart,schema-dart
                     - javascript-prop-types,schema-javascript-prop-types
                     - ruby,schema-ruby-syntax
+                    - sorbet,schema-sorbet
+                    - julia,schema-julia
+                    - lua,schema-lua
                     - php,schema-php
                     - crystal,schema-crystal
                     - scala3,schema-scala3
                     - scala3-upickle,schema-scala3-upickle
                     - elixir,schema-elixir,graphql-elixir
                     - elm,schema-elm
+                    - protobuf,schema-protobuf
+                    - gleam,schema-gleam
+                    - openapi,schema-openapi,openapi-3.0,schema-openapi-3.0
                     - comment-injection-treesitter,comment-injection-typescript,comment-injection-typescript-zod,comment-injection-typescript-effect-schema
 
                     # Not yet started
@@ -78,6 +152,9 @@ jobs:
                       runs-on: ubuntu-latest-16-cores
                     - fixture: pike,schema-pike
                       runs-on: ubuntu-24.04
+                    # Ubuntu 22.04 has versions of OCaml and Yojson from 2021
+                    - fixture: ocaml,schema-ocaml
+                      runs-on: ubuntu-24.04
                     # Blood needs Clang 16 or newer
                     - fixture: blood,schema-blood
                       runs-on: ubuntu-24.04
@@ -97,13 +174,19 @@ jobs:
               if: ${{ contains(matrix.fixture, 'php') }}
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.2"
+                  php-version: "8.6"
 
             - name: Install Pike
               if: ${{ contains(matrix.fixture, 'pike') }}
               run: |
                   sudo apt-get update
                   sudo apt-get install -y pike8.0-core
+
+            - name: Install OCaml
+              if: ${{ contains(matrix.fixture, 'ocaml') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y ocaml-nox ocaml-findlib libyojson-ocaml-dev
 
             - name: Setup Crystal
               if: ${{ contains(matrix.fixture, 'crystal') }}
@@ -113,19 +196,43 @@ jobs:
               if: ${{ contains(matrix.fixture, 'dart') }}
               uses: dart-lang/setup-dart@v1.3
               with:
-                  sdk: 2.14.4
+                  sdk: 3.13.0
 
             - name: Install Ruby
               uses: ruby/setup-ruby@v1
-              if: ${{ contains(matrix.fixture, 'ruby') }}
+              if: ${{ contains(matrix.fixture, 'ruby') || contains(matrix.fixture, 'sorbet') }}
               with:
-                  ruby-version: "3.2.0"
+                  ruby-version: "4.0"
+
+            - name: Install Julia
+              uses: julia-actions/setup-julia@v3
+              if: ${{ contains(matrix.fixture, 'julia') }}
+              with:
+                  version: "1.12"
+
+            - name: Install Lua
+              if: ${{ contains(matrix.fixture, 'lua') }}
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y lua5.4 liblua5.4-dev luarocks
+                  sudo luarocks --lua-version 5.4 install lua-cjson 2.1.0.10-1
+                  curl -fsSL -o luals.tar.gz https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-x64.tar.gz
+                  mkdir "$HOME/luals"
+                  tar -xzf luals.tar.gz -C "$HOME/luals"
+                  echo "$HOME/luals/bin" >> $GITHUB_PATH
 
             - name: Setup .NET Core SDK
-              if: ${{ contains(matrix.fixture, 'csharp') }}
+              if: ${{ contains(matrix.fixture, 'csharp') || contains(matrix.fixture, 'fsharp') }}
               uses: actions/setup-dotnet@v3
               with:
-                  dotnet-version: 8
+                  dotnet-version: ${{ contains(matrix.fixture, 'csharp-15') && '11.0.x' || '8.0.x' }}
+
+            - name: Install Lean
+              if: ${{ contains(matrix.fixture, 'lean') }}
+              run: |
+                  curl -fsSL -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst
+                  tar --zstd -xf lean.tar.zst -C "$RUNNER_TEMP"
+                  echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> $GITHUB_PATH
 
             - name: Install Rust
               if: ${{ contains(matrix.fixture, 'rust') }}
@@ -136,9 +243,19 @@ jobs:
             - name: Install Blood
               if: ${{ contains(matrix.fixture, 'blood') }}
               run: |
-                  curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
+                  curl -fsSLO --retry 5 --retry-all-errors https://raw.githubusercontent.com/anomalyco/blood/a61cd45cfdb57e0b6706f6c4dc7bbca556922c0c/tools/install/install.sh
                   sh install.sh --version 0.0.19
                   echo "$HOME/.blood/bin" >> $GITHUB_PATH
+
+            - name: Install Protobuf
+              if: ${{ contains(matrix.fixture, 'protobuf') }}
+              run: pip3 install grpcio-tools==1.86.1
+
+            - name: Install Zig
+              if: ${{ contains(matrix.fixture, 'zig') }}
+              run: |
+                  pip3 install ziglang==0.17.1
+                  python3 -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))' >> $GITHUB_PATH
 
             - name: Install Elm
               if: ${{ contains(matrix.fixture, 'elm') }}
@@ -160,16 +277,16 @@ jobs:
               with:
                   path: ~/.stack
                   key: stack-${{ runner.os }}-${{ hashFiles('test/fixtures/haskell/stack.yaml', 'test/fixtures/haskell/stack.yaml.lock', 'test/fixtures/haskell/package.yaml') }}
-            - name: Install Python 3.12
+            - name: Install Python 3.15
               if: ${{ contains(matrix.fixture, 'python') }}
               uses: actions/setup-python@v4
               with:
-                  python-version: "3.12"
+                  python-version: "3.15"
 
             - name: Install Python Dependencies
               if: ${{ contains(matrix.fixture, 'python') }}
               run: |
-                  pip3.12 install mypy python-dateutil types-python-dateutil
+                  pip3.15 install mypy pydantic python-dateutil types-python-dateutil
             - name: Install flow
               if: ${{ contains(matrix.fixture, 'flow') }}
               run: |
@@ -179,7 +296,7 @@ jobs:
               uses: actions/setup-java@v3
               with:
                   java-version: "11"
-                  distribution: "adopt"
+                  distribution: "temurin"
 
             - name: Install Maven
               if: ${{ matrix.fixture == 'java,schema-java' }}
@@ -195,7 +312,7 @@ jobs:
               if: ${{ contains(matrix.fixture, 'golang') }}
               uses: actions/setup-go@v3
               with:
-                  go-version: 1.15
+                  go-version: "1.27"
 
             - name: Install C
               if: ${{ contains(matrix.fixture, 'cjson') }}
@@ -222,13 +339,22 @@ jobs:
                   elixir-version: "1.15.7"
                   otp-version: "26.0"
 
-            - run: QUICKTEST=true FIXTURE=${{ matrix.fixture }} npm run test:fixtures
+            - name: Install Gleam
+              if: ${{ contains(matrix.fixture, 'gleam') }}
+              uses: erlef/setup-beam@v1
+              with:
+                  # gleam_json delegates to OTP's built-in json module, which
+                  # requires OTP 27 or newer.
+                  otp-version: "27.0"
+                  gleam-version: "1.19.2"
+
+            - run: FIXTURE=${{ matrix.fixture }} npm run test:fixtures
               env:
                   CPUs: ${{ contains(matrix.fixture, 'scala3') && '2' || '0' }}
 
     test-complete:
         if: ${{ cancelled() || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure') }}
-        needs: test
+        needs: [changes, web, mcp, build, test]
         runs-on: ubuntu-22.04
         steps:
             - run: |

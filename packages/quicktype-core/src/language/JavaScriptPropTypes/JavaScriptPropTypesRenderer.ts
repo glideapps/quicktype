@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import { arrayIntercalate } from "collection-utils";
 
 import {
@@ -13,6 +14,7 @@ import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import { acronymStyle } from "../../support/Acronyms.js";
 import {
+    camelCase,
     allLowerWordStyle,
     capitalize,
     combineWords,
@@ -26,7 +28,7 @@ import {
     type ArrayType,
     type ClassProperty,
     type ClassType,
-    type ObjectType,
+    ObjectType,
     PrimitiveType,
     type Type,
     UnionType,
@@ -86,6 +88,11 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
 
     protected isImplicitCycleBreaker(_t: Type): boolean {
         return false;
+    }
+
+    // Only these have names, so that a function can refer to them.
+    protected canBreakCycles(t: Type): boolean {
+        return t instanceof ObjectType && t.kind !== "map";
     }
 
     protected namedTypeToNameForTopLevel(type: Type): Type | undefined {
@@ -216,6 +223,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         );
 
         const allowsNull =
+            t.kind === "any" ||
             t.kind === "null" ||
             (t instanceof UnionType && t.findMember("null") !== undefined);
         if (required && allowsNull) {
@@ -247,23 +255,24 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         return ["const ", lhs, " = require(", moduleName, ");"];
     }
 
-    protected emitUsageComments(): void {
-        // FIXME: Use the correct type name
-        this.emitCommentLines(
-            [
-                "Example usage:",
-                "",
-                this.importStatement("{ MyShape }", "./myShape.js"),
-                "",
-                "class MyComponent extends React.Component {",
-                "  //",
-                "}",
-                "",
-                "MyComponent.propTypes = {",
-                "  input: MyShape",
-                "};",
-            ],
-            { lineStart: "// " },
+    protected emitUsageComments(givenOutputFilename: string): void {
+        const moduleName =
+            givenOutputFilename === "stdout"
+                ? "file.js"
+                : givenOutputFilename.replace(/^.*[/\\]/, "");
+        this.emitUsageGuide(
+            this.topLevelExamples((_t, name) => [
+                this.importStatement(["{ ", name, " }"], `"./${moduleName}"`),
+                [
+                    "MyComponent.propTypes = { ",
+                    modifySource(camelCase, name),
+                    ": ",
+                    name,
+                    " };",
+                ],
+            ]),
+            ["prop-types"],
+            "To check the props of a component",
         );
     }
 
@@ -317,9 +326,9 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
                 enumType,
                 "none",
                 (_name: Name, jsonName, _position) => {
-                    options.push("'");
+                    options.push('"');
                     options.push(utf16StringEscape(jsonName));
-                    options.push("'");
+                    options.push('"');
                     options.push(", ");
                 },
             );
@@ -335,6 +344,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         });
 
         const order: number[] = [];
+        const mapType: ObjectType[] = [];
         const mapKey: Name[] = [];
         const mapValue: Sourcelike[][] = [];
         const find = (value: unknown, found: Name[] = []): Name[] => {
@@ -346,6 +356,7 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
             return found;
         };
         this.forEachObject("none", (type: ObjectType, name: Name) => {
+            mapType.push(type);
             mapKey.push(name);
             mapValue.push(this.gatherSource(() => this.emitObject(name, type)));
         });
@@ -365,7 +376,9 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
 
         // now emit ordered source
         order.forEach((i) => {
-            this.emitGatheredSource(mapValue[i]);
+            this.emitTypeBlock(mapType[i], () =>
+                this.emitGatheredSource(mapValue[i]),
+            );
         });
 
         // now emit top levels
@@ -415,11 +428,11 @@ export class JavaScriptPropTypesRenderer extends ConvenienceRenderer {
         this.emitLine("});");
     }
 
-    protected emitSourceStructure(): void {
+    protected emitSourceStructure(givenOutputFilename: string): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else {
-            this.emitUsageComments();
+            this.emitUsageComments(givenOutputFilename);
         }
 
         this.emitImports();

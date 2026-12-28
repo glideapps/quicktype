@@ -241,15 +241,19 @@ export class EncodingTransformer extends Transformer {
     }
 }
 
-export class ArrayDecodingTransformer extends ProducerTransformer {
+export type ContainerKind = "array" | "map";
+
+/** Decodes an array or a map whose items need a transformation. */
+export class ContainerDecodingTransformer extends ProducerTransformer {
     public constructor(
         graph: TypeGraph,
         sourceTypeRef: TypeRef,
         consumer: Transformer | undefined,
         private readonly _itemTargetTypeRef: TypeRef,
         public readonly itemTransformer: Transformer,
+        public readonly containerKind: ContainerKind,
     ) {
-        super("decode-array", graph, sourceTypeRef, consumer);
+        super(`decode-${containerKind}`, graph, sourceTypeRef, consumer);
     }
 
     public getChildren(): Set<Type> {
@@ -288,21 +292,23 @@ export class ArrayDecodingTransformer extends ProducerTransformer {
         );
 
         if (this.consumer === undefined) {
-            return new ArrayEncodingTransformer(
+            return new ContainerEncodingTransformer(
                 this.graph,
                 targetTypeRef,
                 this.itemTransformer.sourceTypeRef,
                 itemTransformer,
+                this.containerKind,
             );
         }
 
         return this.consumer.reverse(
             targetTypeRef,
-            new ArrayEncodingTransformer(
+            new ContainerEncodingTransformer(
                 this.graph,
                 this.consumer.sourceTypeRef,
                 this.itemTransformer.sourceTypeRef,
                 itemTransformer,
+                this.containerKind,
             ),
         );
     }
@@ -310,12 +316,13 @@ export class ArrayDecodingTransformer extends ProducerTransformer {
     public reconstitute<TBuilder extends BaseGraphRewriteBuilder>(
         builder: TBuilder,
     ): Transformer {
-        return new ArrayDecodingTransformer(
+        return new ContainerDecodingTransformer(
             builder.typeGraph,
             builder.reconstituteTypeRef(this.sourceTypeRef),
             definedMap(this.consumer, (xfer) => xfer.reconstitute(builder)),
             builder.reconstituteTypeRef(this._itemTargetTypeRef),
             this.itemTransformer.reconstitute(builder),
+            this.containerKind,
         );
     }
 
@@ -328,7 +335,7 @@ export class ArrayDecodingTransformer extends ProducerTransformer {
 
     public equals<T extends Transformer>(other: T): boolean {
         if (!super.equals(other)) return false;
-        if (!(other instanceof ArrayDecodingTransformer)) return false;
+        if (!(other instanceof ContainerDecodingTransformer)) return false;
         if (!areEqual(this._itemTargetTypeRef, other._itemTargetTypeRef))
             return false;
         return this.itemTransformer.equals(other.itemTransformer);
@@ -340,14 +347,15 @@ export class ArrayDecodingTransformer extends ProducerTransformer {
     }
 }
 
-export class ArrayEncodingTransformer extends Transformer {
+export class ContainerEncodingTransformer extends Transformer {
     public constructor(
         graph: TypeGraph,
         sourceTypeRef: TypeRef,
         private readonly _itemTargetTypeRef: TypeRef,
         public readonly itemTransformer: Transformer,
+        public readonly containerKind: ContainerKind,
     ) {
-        super("encode-array", graph, sourceTypeRef);
+        super(`encode-${containerKind}`, graph, sourceTypeRef);
     }
 
     public getChildren(): Set<Type> {
@@ -374,17 +382,18 @@ export class ArrayEncodingTransformer extends Transformer {
         _targetTypeRef: TypeRef,
         _continuationTransformer: Transformer | undefined,
     ): Transformer {
-        return panic("Can't reverse array encoding transformer");
+        return panic("Can't reverse container encoding transformer");
     }
 
     public reconstitute<TBuilder extends BaseGraphRewriteBuilder>(
         builder: TBuilder,
     ): Transformer {
-        return new ArrayEncodingTransformer(
+        return new ContainerEncodingTransformer(
             builder.typeGraph,
             builder.reconstituteTypeRef(this.sourceTypeRef),
             builder.reconstituteTypeRef(this._itemTargetTypeRef),
             this.itemTransformer.reconstitute(builder),
+            this.containerKind,
         );
     }
 
@@ -396,7 +405,7 @@ export class ArrayEncodingTransformer extends Transformer {
 
     public equals<T extends Transformer>(other: T): boolean {
         if (!super.equals(other)) return false;
-        if (!(other instanceof ArrayEncodingTransformer)) return false;
+        if (!(other instanceof ContainerEncodingTransformer)) return false;
         if (!areEqual(this._itemTargetTypeRef, other._itemTargetTypeRef))
             return false;
         return this.itemTransformer.equals(other.itemTransformer);

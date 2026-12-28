@@ -109,7 +109,7 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
 
     protected emitModuleExports(): void {}
 
-    protected emitUsageImportComment(givenOutputFilename: string): void {
+    protected usageImport(givenOutputFilename: string): Sourcelike {
         const topLevelNames: Sourcelike[] = [];
         this.forEachTopLevel(
             "none",
@@ -118,20 +118,20 @@ export class TypeScriptRenderer extends TypeScriptFlowBaseRenderer {
             },
             isNamedType,
         );
-        this.emitLine(
-            "//   import { Convert",
+        return [
+            "import { Convert",
             topLevelNames,
             ' } from "./',
             this.usageModuleName(givenOutputFilename),
             '";',
-        );
+        ];
     }
 
     protected emitEnum(e: EnumType, enumName: Name): void {
-        this.emitDescription(this.descriptionForType(e));
-
         // enums with only one value are emitted as constants
-        if (this._tsFlowOptions.preferConstValues && e.cases.size === 1) return;
+        if (this.inlinesEnum(e)) return;
+
+        this.emitDescription(this.descriptionForType(e));
 
         if (this._tsFlowOptions.preferUnions) {
             let items = "";

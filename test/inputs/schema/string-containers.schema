@@ -1,0 +1,82 @@
+{
+    "type": "object",
+    "properties": {
+        "nestedList": {
+            "type": "array",
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "string",
+                    "format": "integer"
+                }
+            }
+        },
+        "map": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "string",
+                "format": "boolean"
+            }
+        },
+        "nestedMap": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "string",
+                    "format": "integer"
+                }
+            }
+        },
+        "nullableMap": {
+            "type": "object",
+            "additionalProperties": {
+                "anyOf": [
+                    {
+                        "type": "string",
+                        "format": "integer"
+                    },
+                    {
+                        "type": "null"
+                    }
+                ]
+            }
+        },
+        "listOrNumber": {
+            "anyOf": [
+                {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "integer"
+                    }
+                },
+                {
+                    "type": "number"
+                }
+            ]
+        },
+        "mapOrNumber": {
+            "anyOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string",
+                        "format": "integer"
+                    }
+                },
+                {
+                    "type": "number"
+                }
+            ]
+        }
+    },
+    "required": [
+        "nestedList",
+        "map",
+        "nestedMap",
+        "nullableMap",
+        "listOrNumber",
+        "mapOrNumber"
+    ]
+}

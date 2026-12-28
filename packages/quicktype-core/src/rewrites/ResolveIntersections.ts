@@ -31,6 +31,7 @@ import {
     type TypeKind,
     UnionType,
     isNumberTypeKind,
+    isPrimitiveStringTypeKind,
     isPrimitiveTypeKind,
 } from "../Type/index.js";
 import type { TypeBuilder } from "../Type/TypeBuilder.js";
@@ -64,6 +65,28 @@ function attributesForTypes<T extends TypeKind>(
         types.entries(),
         (t) => [t.kind, t.getAttributes()] as [T, TypeAttributes],
     );
+}
+
+/**
+ * Strings with a format, such as `date-time`, are also strings, so the
+ * intersection of the two is the one with the format.
+ */
+function intersectStringKinds(
+    a: ReadonlySet<PrimitiveTypeKind>,
+    b: ReadonlySet<PrimitiveTypeKind>,
+): ReadonlySet<PrimitiveTypeKind> {
+    const result = new Set<PrimitiveTypeKind>();
+    for (const [kinds, others] of [
+        [a, b],
+        [b, a],
+    ]) {
+        if (!others.has("string") || kinds.has("string")) continue;
+        kinds.forEach((kind) => {
+            if (isPrimitiveStringTypeKind(kind)) result.add(kind);
+        });
+    }
+
+    return result;
 }
 
 type PropertyMap = Map<string, GenericClassProperty<Set<Type>>>;
@@ -125,7 +148,10 @@ class IntersectionAccumulator
             iterableFind(this._primitiveTypes, isNumberTypeKind) !==
                 undefined &&
             iterableFind(kinds, isNumberTypeKind) !== undefined;
+        const stringKinds = intersectStringKinds(this._primitiveTypes, kinds);
+        if (stringKinds.size > 0) this._lostTypeAttributes = true;
         this._primitiveTypes = setIntersect(this._primitiveTypes, kinds);
+        setUnionInto(this._primitiveTypes, stringKinds);
         if (
             haveNumber &&
             iterableFind(this._primitiveTypes, isNumberTypeKind) === undefined

@@ -1,0 +1,20 @@
+{
+  "name": "How To Live Forever",
+  // This has the same shape as the Artist
+  // samples, so it uses the same type.
+  "artist": {
+    "name": "Michael Forrest",
+    "founded": 1982,
+    "members": [
+      "Michael Forrest"
+    ]
+  },
+  // These items have the same shape as
+  // Track.
+  "tracks": [
+    {
+      "name": "Get Connected",
+      "duration": 208
+    }
+  ]
+}

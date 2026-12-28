@@ -3,7 +3,7 @@
 [![npm version](https://badge.fury.io/js/quicktype.svg)](https://badge.fury.io/js/quicktype)
 [![Build status](https://github.com/glideapps/quicktype/actions/workflows/test-pr.yaml/badge.svg?branch=master)](https://github.com/glideapps/quicktype/actions/workflows/test-pr.yaml)
 
-`quicktype` generates strongly-typed models and serializers from JSON, JSON Schema, TypeScript, and [GraphQL queries](https://blog.quicktype.io/graphql-with-quicktype/), making it a breeze to work with JSON type-safely in many programming languages.
+`quicktype` generates strongly-typed models and serializers from JSON, JSON Schema, OpenAPI, TypeScript, and [GraphQL queries](https://blog.quicktype.io/graphql-with-quicktype/), making it a breeze to work with JSON type-safely in many programming languages.
 
 -   [Try `quicktype` in your browser](https://app.quicktype.io).
 -   Read ['A first look at quicktype'](http://blog.quicktype.io/first-look/) for more introduction.
@@ -14,8 +14,8 @@
 | JSON | JSON API URLs | [JSON Schema](https://app.quicktype.io/#s=coordinate) |
 | ---- | ------------- | ----------------------------------------------------- |
 
-| TypeScript | GraphQL queries |
-| ---------- | --------------- |
+| [OpenAPI](https://app.quicktype.io/#s=library.yaml) | TypeScript | GraphQL queries |
+| --------------------------------------------------- | ---------- | --------------- |
 
 ### Target Languages
 
@@ -28,8 +28,8 @@
 | [Java](https://app.quicktype.io/#l=java) | [Scala](https://app.quicktype.io/#l=scala3) | [TypeScript](https://app.quicktype.io/#l=ts) | [Swift](https://app.quicktype.io/#l=swift) | [Objective-C](https://app.quicktype.io/#l=objc) | [Elm](https://app.quicktype.io/#l=elm) |
 | ---------------------------------------- | ------------------------------------------- | -------------------------------------------- | ------------------------------------------ | ----------------------------------------------- | -------------------------------------- |
 
-| [JSON Schema](https://app.quicktype.io/#l=schema) | [Pike](https://app.quicktype.io/#l=pike) | [Prop-Types](https://app.quicktype.io/#l=javascript-prop-types) | [Haskell](https://app.quicktype.io/#l=haskell) | [PHP](https://app.quicktype.io/#l=php) | [Blood](https://app.quicktype.io/#l=blood) |
-| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------ |
+| [JSON Schema](https://app.quicktype.io/#l=schema) | [Pike](https://app.quicktype.io/#l=pike) | [Prop-Types](https://app.quicktype.io/#l=javascript-prop-types) | [Haskell](https://app.quicktype.io/#l=haskell) | [PHP](https://app.quicktype.io/#l=php) | [Blood](https://app.quicktype.io/#l=blood) | [Protobuf](https://app.quicktype.io/#l=protobuf) | [F#](https://app.quicktype.io/#l=fs) | [Sorbet](https://app.quicktype.io/#l=sorbet) | [Gleam](https://app.quicktype.io/#l=gleam) | [Lean](https://app.quicktype.io/#l=lean) | [Lua](https://app.quicktype.io/#l=lua) | [Zig](https://app.quicktype.io/#l=zig) | [OpenAPI](https://app.quicktype.io/#l=openapi) | [OCaml](https://app.quicktype.io/#l=ocaml) | [Julia](https://app.quicktype.io/#l=julia) |
+| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------ | -------------------------------------------- | ------------------------------------------ | ---------------------------------------- | -------------------------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
 
 _Missing your favorite language? Please implement it!_
 
@@ -78,6 +78,14 @@ quicktype ./blockchain -o blockchain-api.cpp
 quicktype https://api.somewhere.com/data -o Data.java
 ```
 
+### Forgiving JSON
+
+JSON samples don't have to be strict JSON. `quicktype` also accepts [JSON5](https://json5.org), which allows comments, trailing commas, unquoted keys, and single quotes. In [JSON Lines](https://jsonlines.org), it treats each line as a sample of the same type:
+
+```bash
+printf '{ "id": 1 }\n{ "id": 2, "name": "Ada" }\n' | quicktype -l csharp
+```
+
 ### Generating code from JSON schema
 
 The recommended way to use `quicktype` is to generate a JSON schema from sample data, review and edit the schema, commit the schema to your project repo, then generate code from the schema as part of your build process:
@@ -100,14 +108,29 @@ quicktype -s schema schema.json -o src/nodejs/Models.ts
 # seamlessly.
 ```
 
-### Generating code from TypeScript (Experimental)
+### Generating code from OpenAPI
+
+If you have an [OpenAPI](https://www.openapis.org) document, `quicktype` can generate types for all schemas in it. This works with versions 2.0 (Swagger), 3.0, 3.1, and 3.2, in YAML or JSON, and the document can refer to other files:
+
+```bash
+quicktype openapi.yaml -o src/ios/Models.swift
+quicktype --src-lang openapi https://example.com/api.json -o src/android/Models.kt
+```
+
+You need `--src-lang openapi` only if the file name doesn't have `openapi` or `swagger` in it, like `openapi.yaml` or `petstore.swagger.json` do.
+
+JSON requests and responses whose schemas don't have names get types named after the operation, such as `ListPetsResponse`. `quicktype` generates types and serializers, but not a client that calls the API.
+
+### Generating code from TypeScript
 
 You can achieve a similar result by writing or generating a [TypeScript](http://www.typescriptlang.org/) file, then quicktyping it. TypeScript is a typed superset of JavaScript with simple, succinct syntax for defining types:
 
 ```typescript
+// Someone in your address book
 interface Person {
     name: string;
-    nickname?: string; // an optional property
+    nickname?: string; // What friends call them
+    /** @type integer */
     luckyNumber: number;
 }
 ```
@@ -120,6 +143,12 @@ quicktype pokedex.json -o pokedex.ts --just-types
 # Review the TypeScript, make changes, etc.
 quicktype pokedex.ts -o src/ios/models.swift
 ```
+
+`quicktype` converts the interfaces, type aliases, classes, and enums in the file, and follows imports to find the types they use. It understands generics, `extends`, intersections, mapped types, `keyof`, `typeof`, and utility types such as `Partial`, `Pick`, `Omit`, and `Record`. It doesn't check your code for type errors, and it reports an error if a type needs a feature that it doesn't support, such as conditional types.
+
+Comments become documentation in the generated code. `quicktype` uses the comment right above a type or property, or the one at the end of its line. JSDoc comments can also have tags that say more about the JSON, such as `@type integer`, `@minimum 0`, `@format uuid`, and `@nullable`.
+
+To convert only some of the types, put `#TopLevel` in their comments.
 
 ### Calling `quicktype` from JavaScript
 

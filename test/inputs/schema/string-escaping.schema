@@ -1,0 +1,38 @@
+{
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "type": "object",
+    "properties": {
+        "escapedText": { "$ref": "#/definitions/EscapedText" },
+        "escapedTexts": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/EscapedText" }
+        },
+        "quotedOrFlag": {
+            "oneOf": [{ "$ref": "#/definitions/QuotedKey" }, { "type": "boolean" }]
+        }
+    },
+    "required": ["escapedText", "escapedTexts", "quotedOrFlag"],
+    "definitions": {
+        "EscapedText": {
+            "type": "string",
+            "enum": [
+                "plain",
+                "single ' quote",
+                "double \" quote",
+                "back \\ slash",
+                "ends with backslash\\",
+                "php'.missing_function().'",
+                "hash #{missing_function()}",
+                "dollar ${missingFunction()} $missing",
+                "paren \\(missingFunction())"
+            ]
+        },
+        "QuotedKey": {
+            "type": "object",
+            "properties": {
+                "key #{missing_function()}": { "type": "string" }
+            },
+            "required": ["key #{missing_function()}"]
+        }
+    }
+}

@@ -14,6 +14,7 @@ import {
     type CombinationKind,
     type TypeAttributes,
     combineTypeAttributes,
+    combineTypeAttributesOfMembers,
     emptyTypeAttributes,
 } from "../attributes/TypeAttributes.js";
 import { assert, assertNever, defined, panic } from "../support/Support.js";
@@ -99,7 +100,9 @@ export function setOperationMembersRecursively<T extends SetOperationType>(
 
 export function makeGroupsToFlatten<T extends SetOperationType>(
     setOperations: Iterable<T>,
-    include: ((members: ReadonlySet<Type>) => boolean) | undefined,
+    include:
+        | ((members: ReadonlySet<Type>, setOperation: T) => boolean)
+        | undefined,
 ): Type[][] {
     const typeGroups = new EqualityMap<Set<Type>, Set<Type>>();
     for (const u of setOperations) {
@@ -109,7 +112,7 @@ export function makeGroupsToFlatten<T extends SetOperationType>(
             setOperationMembersRecursively(u, undefined)[0],
         );
 
-        if (include !== undefined && !include(members)) continue;
+        if (include !== undefined && !include(members, u)) continue;
 
         let maybeSet = typeGroups.get(members);
         if (maybeSet === undefined) {
@@ -130,10 +133,10 @@ export function combineTypeAttributesOfTypes(
     combinationKind: CombinationKind,
     types: Iterable<Type>,
 ): TypeAttributes {
-    return combineTypeAttributes(
-        combinationKind,
-        Array.from(types).map((t) => t.getAttributes()),
-    );
+    const attributes = Array.from(types).map((t) => t.getAttributes());
+    return combinationKind === "union"
+        ? combineTypeAttributesOfMembers(attributes)
+        : combineTypeAttributes(combinationKind, attributes);
 }
 
 export function isAnyOrNull(t: Type): boolean {

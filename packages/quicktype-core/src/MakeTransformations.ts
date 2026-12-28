@@ -22,8 +22,8 @@ import type { RunContext } from "./Run.js";
 import { assert, defined, panic } from "./support/Support.js";
 import type { TargetLanguage } from "./TargetLanguage.js";
 import {
-    ArrayDecodingTransformer,
     ChoiceTransformer,
+    ContainerDecodingTransformer,
     DecodingChoiceTransformer,
     DecodingTransformer,
     MinMaxLengthCheckTransformer,
@@ -39,6 +39,7 @@ import {
 import {
     ArrayType,
     EnumType,
+    MapType,
     type PrimitiveStringTypeKind,
     type PrimitiveType,
     type Type,
@@ -277,36 +278,45 @@ function replaceUnion(
     );
 }
 
-function replaceArray(
-    arrayType: ArrayType,
+function replaceContainer(
+    container: ArrayType | MapType,
     builder: GraphRewriteBuilder<Type>,
     forwardingRef: TypeRef,
     debugPrintTransformations: boolean,
 ): TypeRef {
+    const isArray = container instanceof ArrayType;
+    const makeContainer = (
+        typeAttributes: TypeAttributes,
+        items: TypeRef,
+        ref?: TypeRef,
+    ): TypeRef =>
+        isArray
+            ? builder.getArrayType(typeAttributes, items, ref)
+            : builder.getMapType(typeAttributes, items, ref);
+
     const anyType = builder.getPrimitiveType("any");
-    const anyArrayType = builder.getArrayType(emptyTypeAttributes, anyType);
-    const reconstitutedItems = builder.reconstituteType(arrayType.items);
-    const transformer = new ArrayDecodingTransformer(
+    const reconstitutedItems = builder.reconstituteType(
+        isArray ? container.items : container.values,
+    );
+    const transformer = new ContainerDecodingTransformer(
         builder.typeGraph,
-        anyArrayType,
+        makeContainer(emptyTypeAttributes, anyType),
         undefined,
         reconstitutedItems,
         new DecodingTransformer(builder.typeGraph, anyType, undefined),
+        isArray ? "array" : "map",
     );
-
-    const reconstitutedArray = builder.getArrayType(
-        builder.reconstituteTypeAttributes(arrayType.getAttributes()),
-        reconstitutedItems,
-    );
-
     const attributes = transformationAttributes(
         builder.typeGraph,
-        reconstitutedArray,
+        makeContainer(
+            builder.reconstituteTypeAttributes(container.getAttributes()),
+            reconstitutedItems,
+        ),
         transformer,
         debugPrintTransformations,
     );
 
-    return builder.getArrayType(attributes, anyType, forwardingRef);
+    return makeContainer(attributes, anyType, forwardingRef);
 }
 
 function replaceEnum(
@@ -477,8 +487,8 @@ export function makeTransformations(
             );
         }
 
-        if (t instanceof ArrayType) {
-            return replaceArray(
+        if (t instanceof ArrayType || t instanceof MapType) {
+            return replaceContainer(
                 t,
                 builder,
                 forwardingRef,

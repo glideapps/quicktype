@@ -13,10 +13,15 @@ import { PhpRenderer } from "./PhpRenderer.js";
 
 export const phpOptions = {
     withGet: new BooleanOption("with-get", "Create Getter", true),
-    fastGet: new BooleanOption("fast-get", "getter without validation", false),
     withSet: new BooleanOption("with-set", "Create Setter", false),
-    withClosing: new BooleanOption("with-closing", "PHP Closing Tag", false),
+    fastGet: new BooleanOption("fast-get", "getter without validation", false),
     acronymStyle: acronymOption(AcronymStyleOptions.Pascal),
+    withClosing: new BooleanOption(
+        "with-closing",
+        "PHP Closing Tag",
+        false,
+        "secondary",
+    ),
 };
 
 export const phpLanguageConfig = {
@@ -37,6 +42,10 @@ export class PhpTargetLanguage extends TargetLanguage<
     }
 
     public get supportsUnionsWithBothNumberTypes(): boolean {
+        return true;
+    }
+
+    public get supportsDiscriminatedUnions(): boolean {
         return true;
     }
 

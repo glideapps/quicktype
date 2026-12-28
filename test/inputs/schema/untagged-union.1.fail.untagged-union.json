@@ -1,0 +1,17 @@
+{
+    "contact": {
+        "extension": 7
+    },
+    "backup": null,
+    "assets": [],
+    "filter": {
+        "suffix": ".ts"
+    },
+    "shape": {
+        "square": {
+            "x": 1,
+            "y": 2,
+            "side": 3
+        }
+    }
+}

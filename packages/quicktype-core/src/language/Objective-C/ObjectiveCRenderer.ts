@@ -309,7 +309,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                 "map(",
                 dynamic,
                 ", λ(id x, ",
-                this.fromDynamicExpression(arrayType.items, "x"),
+                this.fromDynamicItemExpression(arrayType.items),
                 "))",
             ],
             (classType) => [
@@ -323,7 +323,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                 "map(",
                 dynamic,
                 ", λ(id x, ",
-                this.fromDynamicExpression(mapType.values, "x"),
+                this.fromDynamicItemExpression(mapType.values),
                 "))",
             ],
             (enumType) => [
@@ -341,6 +341,16 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             },
             (_transformedStringType) => dynamic,
         );
+    }
+
+    // Collections hold `null` as `NSNull`, which has to stay as it is.
+    private fromDynamicItemExpression(itemType: Type): Sourcelike {
+        const expression = this.fromDynamicExpression(itemType, "x");
+        const nullable =
+            itemType instanceof UnionType ? nullableFromUnion(itemType) : null;
+        return nullable === null || this.implicitlyConvertsFromJSON(nullable)
+            ? expression
+            : ["[x isKindOfClass:NSNull.class] ? x : ", expression];
     }
 
     protected toDynamicExpression(t: Type, typed: Sourcelike): Sourcelike {
@@ -386,13 +396,16 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             (unionType) => {
                 const nullable = nullableFromUnion(unionType);
                 if (nullable !== null) {
-                    if (nullable instanceof ClassType) {
+                    if (
+                        nullable instanceof ClassType ||
+                        nullable instanceof EnumType
+                    ) {
                         return [
                             "NSNullify([",
                             typed,
-                            " isKindOfClass:NSNull.class] ? nil : [",
-                            typed,
-                            " JSONDictionary])",
+                            " isKindOfClass:NSNull.class] ? nil : ",
+                            this.toDynamicExpression(nullable, typed),
+                            ")",
                         ];
                     }
                     if (this.implicitlyConvertsFromJSON(nullable)) {
@@ -521,11 +534,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
                     " = map(",
                     name,
                     ", ",
-                    [
-                        "λ(id x, ",
-                        this.fromDynamicExpression(itemType, "x"),
-                        ")",
-                    ],
+                    ["λ(id x, ", this.fromDynamicItemExpression(itemType), ")"],
                     ");",
                 );
             },
@@ -603,14 +612,15 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
         ];
     }
 
+    /** Aligns `typeName` with the name of the top-level type, if that is longer. */
+    private paddingAfter(typeName: string, topLevelName: Name): string {
+        const width = this.sourcelikeToString(topLevelName).length;
+        return repeatString(" ", Math.max(0, width - typeName.length));
+    }
+
     private topLevelToDataPrototype(name: Name, pad = false): Sourcelike {
         const parameter = this.variableNameForTopLevel(name);
-        const padding = pad
-            ? repeatString(
-                  " ",
-                  this.sourcelikeToString(name).length - "NSData".length,
-              )
-            : "";
+        const padding = pad ? this.paddingAfter("NSData", name) : "";
         return [
             "NSData",
             padding,
@@ -626,12 +636,7 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
 
     private topLevelToJSONPrototype(name: Name, pad = false): Sourcelike {
         const parameter = this.variableNameForTopLevel(name);
-        const padding = pad
-            ? repeatString(
-                  " ",
-                  this.sourcelikeToString(name).length - "NSString".length,
-              )
-            : "";
+        const padding = pad ? this.paddingAfter("NSString", name) : "";
         return [
             "NSString",
             padding,
@@ -1282,29 +1287,47 @@ export class ObjectiveCRenderer extends ConvenienceRenderer {
             if (this.leadingComments !== undefined) {
                 this.emitComments(this.leadingComments);
             } else if (!this._options.justTypes) {
-                this.emitCommentLines(["To parse this JSON:", ""]);
-                this.emitLine("//   NSError *error;");
-                this.forEachTopLevel("none", (t, topLevelName) => {
-                    const fromJsonExpression =
-                        t instanceof ClassType
-                            ? [
-                                  "[",
-                                  topLevelName,
-                                  " fromJSON:json encoding:NSUTF8Encoding error:&error];",
-                              ]
-                            : [
-                                  topLevelName,
-                                  "FromJSON(json, NSUTF8Encoding, &error);",
-                              ];
-                    this.emitLine(
-                        "//   ",
-                        topLevelName,
-                        " *",
-                        this.variableNameForTopLevel(topLevelName),
-                        " = ",
-                        fromJsonExpression,
-                    );
-                });
+                const encoding = "NSUTF8StringEncoding";
+                this.emitUsageGuide([
+                    "NSError *error;",
+                    ...this.topLevelExamples((t, name) => {
+                        const variable = this.variableNameForTopLevel(name);
+                        const isClass = t instanceof ClassType;
+                        return [
+                            [
+                                name,
+                                " *",
+                                variable,
+                                " = ",
+                                isClass
+                                    ? [
+                                          "[",
+                                          name,
+                                          ` fromJSON:json encoding:${encoding} error:&error];`,
+                                      ]
+                                    : [
+                                          name,
+                                          `FromJSON(json, ${encoding}, &error);`,
+                                      ],
+                            ],
+                            [
+                                "NSString *json = ",
+                                isClass
+                                    ? [
+                                          "[",
+                                          variable,
+                                          ` toJSON:${encoding} error:&error];`,
+                                      ]
+                                    : [
+                                          name,
+                                          "ToJSON(",
+                                          variable,
+                                          `, ${encoding}, &error);`,
+                                      ],
+                            ],
+                        ];
+                    }),
+                ]);
             }
 
             this.ensureBlankLine();

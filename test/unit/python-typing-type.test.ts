@@ -37,11 +37,12 @@ async function pythonFor(version: "3.6" | "3.7"): Promise<string> {
         rendererOptions: { "python-version": version },
     });
 
-    // An inferred integer-string union exercises the is_type helper.
+    // An inferred union of integer and boolean strings exercises the
+    // is_type helper.
     const jsonInput = jsonInputForTargetLanguage("python");
     await jsonInput.addSource({
         name: "MixedValues",
-        samples: ['{"mixed":[null,1,"1",{}]}'],
+        samples: ['{"mixed":[null,"1","true",{}]}'],
     });
     const jsonInputData = new InputData();
     jsonInputData.addInput(jsonInput);

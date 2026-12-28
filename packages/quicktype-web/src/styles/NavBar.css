@@ -1,0 +1,151 @@
+.nav {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 16px;
+	flex: 0 0 auto;
+	height: var(--nav-height);
+	padding: 0 10px 0 14px;
+	background: var(--color-surface);
+	border-bottom: 1px solid var(--color-border);
+	color: var(--color-fg);
+}
+
+.nav-left,
+.nav-right,
+.nav-conversion {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+}
+
+.nav-right {
+	justify-self: end;
+}
+
+.nav-logo {
+	display: block;
+	width: 80px;
+	height: 17px;
+	background-color: var(--color-fg);
+	-webkit-mask: url("/wordmark.svg") no-repeat left center / contain;
+	mask: url("/wordmark.svg") no-repeat left center / contain;
+	opacity: 0.9;
+}
+
+.nav-logo:hover {
+	opacity: 1;
+}
+
+.nav .qt-btn {
+	padding: 0 10px;
+	color: var(--color-fg-secondary);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.nav .qt-btn:hover,
+.nav .qt-btn.nav-active {
+	color: var(--color-fg);
+	background: var(--color-hover);
+}
+
+.nav .nav-icon {
+	width: 36px;
+	padding: 0;
+}
+
+.nav .nav-connect {
+	margin-right: 6px;
+}
+
+/* "JSON to Swift" conversion picker, left-aligned after the logo */
+
+.nav-conversion .qt-btn {
+	flex: 0 0 auto;
+}
+
+.nav-conversion .qt-select-trigger {
+	min-width: 0;
+	font-size: 14px;
+	color: var(--color-fg);
+}
+
+.nav-conversion-to {
+	padding: 0 2px;
+	color: var(--color-muted);
+	font-size: 14px;
+}
+
+.nav-conversion .output-action,
+.nav-conversion .nav-options {
+	margin-left: 6px;
+}
+
+@media (max-width: 800px) {
+	.nav {
+		column-gap: 8px;
+		padding: 0 6px 0 10px;
+	}
+
+	.nav-conversion .qt-select-trigger {
+		padding: 0 2px 0 6px;
+	}
+
+	/* The options are a tab next to the input and output */
+	.nav-conversion .nav-options {
+		display: none;
+	}
+
+	/* The overlay button in the output pane covers copying on small screens */
+	.nav-conversion .output-action {
+		display: none;
+	}
+
+	/* Icon-only actions on the right */
+	.nav-right .qt-btn {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+	}
+
+	.nav-right .qt-btn-label {
+		display: none;
+	}
+}
+
+/* It connects the two panes, and there is one here. */
+@media (max-width: 800px) {
+	.nav-right .nav-trace {
+		display: none;
+	}
+}
+
+/* When space is short, shorten a long output language rather than the input
+   type, so that "JSON" stays readable. The cap leaves room for the language
+   when the input type is long too. */
+@media (max-width: 600px) {
+	.nav-conversion .qt-select-trigger {
+		flex-shrink: 0;
+		max-width: 120px;
+	}
+
+	.nav-conversion-to ~ .qt-select-trigger {
+		flex-shrink: 1;
+		max-width: none;
+	}
+}
+
+/* On phones the picker needs the width that the wordmark would take. */
+@media (max-width: 480px) {
+	.nav {
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 0;
+		padding: 0 4px;
+	}
+
+	.nav-left {
+		display: none;
+	}
+}

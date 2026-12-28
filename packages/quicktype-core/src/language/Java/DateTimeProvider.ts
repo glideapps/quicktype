@@ -225,7 +225,7 @@ export class JavaLegacyDateTimeProvider extends JavaDateTimeProvider {
     ];
 
     public timeJacksonAnnotations: string[] = [
-        '@JsonFormat(pattern = "HH:mm:ssX", timezone = "UTC")',
+        '@JsonFormat(pattern = "HH:mm:ss.SSSX", timezone = "UTC")',
     ];
 
     public shouldEmitTimeConverter = false;
@@ -239,18 +239,17 @@ export class JavaLegacyDateTimeProvider extends JavaDateTimeProvider {
         );
         this._renderer.indent(() =>
             this._renderer.indent(() => {
-                this._renderer.emitLine("\"yyyy-MM-dd'T'HH:mm:ss.SX\",");
-                this._renderer.emitLine("\"yyyy-MM-dd'T'HH:mm:ss.S\",");
-                this._renderer.emitLine("\"yyyy-MM-dd'T'HH:mm:ssX\",");
-                this._renderer.emitLine("\"yyyy-MM-dd'T'HH:mm:ss\",");
-                this._renderer.emitLine('"yyyy-MM-dd HH:mm:ss.SX",');
-                this._renderer.emitLine('"yyyy-MM-dd HH:mm:ss.S",');
-                this._renderer.emitLine('"yyyy-MM-dd HH:mm:ssX",');
-                this._renderer.emitLine('"yyyy-MM-dd HH:mm:ss",');
-                this._renderer.emitLine('"HH:mm:ss.SZ",');
-                this._renderer.emitLine('"HH:mm:ss.S",');
-                this._renderer.emitLine('"HH:mm:ssZ",');
-                this._renderer.emitLine('"HH:mm:ss",');
+                // `X` reads only the hours of an offset, so it comes last.
+                for (const start of ["yyyy-MM-dd'T'", "yyyy-MM-dd ", ""]) {
+                    for (const time of ["HH:mm:ss.S", "HH:mm:ss"]) {
+                        for (const offset of ["XXX", "XX", "X", ""]) {
+                            this._renderer.emitLine(
+                                `"${start}${time}${offset}",`,
+                            );
+                        }
+                    }
+                }
+
                 this._renderer.emitLine('"yyyy-MM-dd",');
             }),
         );
@@ -259,8 +258,9 @@ export class JavaLegacyDateTimeProvider extends JavaDateTimeProvider {
         this._renderer.emitBlock(
             "public static Date parseAllDateTimeString(String str)",
             () => {
+                // `S` means milliseconds, not a fraction of a second.
                 this._renderer.emitLine(
-                    'str = str.replaceFirst("(\\\\.\\\\d{3})\\\\d+", "$1");',
+                    'str = str.replaceFirst("(\\\\.\\\\d+)", "$100").replaceFirst("(\\\\.\\\\d{3})\\\\d+", "$1");',
                 );
                 this._renderer.emitBlock(
                     "for (String format : DATE_TIME_FORMATS)",
@@ -281,7 +281,7 @@ export class JavaLegacyDateTimeProvider extends JavaDateTimeProvider {
             "public static String serializeDateTime(Date datetime)",
             () => {
                 this._renderer.emitLine(
-                    "return new SimpleDateFormat(\"yyyy-MM-dd'T'hh:mm:ssZ\").format(datetime);",
+                    "return new SimpleDateFormat(\"yyyy-MM-dd'T'HH:mm:ss.SSSXXX\").format(datetime);",
                 );
             },
         );
@@ -301,7 +301,7 @@ export class JavaLegacyDateTimeProvider extends JavaDateTimeProvider {
             "public static String serializeTime(Date datetime)",
             () => {
                 this._renderer.emitLine(
-                    'return new SimpleDateFormat("hh:mm:ssZ").format(datetime);',
+                    'return new SimpleDateFormat("HH:mm:ss.SSSXXX").format(datetime);',
                 );
             },
         );

@@ -1,0 +1,24 @@
+{
+    "payment": {
+        "method": "invoice",
+        "days": 30
+    },
+    "refund": {
+        "brand": "Visa",
+        "lastFour": "5678",
+        "method": "card"
+    },
+    "shapes": [],
+    "logo": {
+        "radius": 0.5,
+        "type": "circle"
+    },
+    "expression": {
+        "literal": 3,
+        "op": "literal"
+    },
+    "event": {
+        "userName": "Ada",
+        "event-type": "door.closed"
+    }
+}

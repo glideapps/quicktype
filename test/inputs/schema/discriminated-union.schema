@@ -1,0 +1,122 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "payment": { "$ref": "#/definitions/Payment" },
+        "refund": {
+            "anyOf": [{ "$ref": "#/definitions/Payment" }, { "type": "null" }]
+        },
+        "tip": { "$ref": "#/definitions/Payment" },
+        "shapes": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/Shape" }
+        },
+        "logo": { "$ref": "#/definitions/Circle" },
+        "expression": { "$ref": "#/definitions/Expression" },
+        "event": {
+            "description": "The members have the same properties",
+            "oneOf": [
+                {
+                    "description": "Someone came in",
+                    "type": "object",
+                    "properties": {
+                        "event-type": { "const": "door.opened" },
+                        "userName": { "type": "string" }
+                    },
+                    "required": ["event-type", "userName"]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "event-type": { "const": "door.closed" },
+                        "userName": { "type": "string" }
+                    },
+                    "required": ["event-type", "userName"]
+                }
+            ]
+        }
+    },
+    "required": ["payment", "refund", "shapes", "logo", "expression", "event"],
+    "definitions": {
+        "Payment": {
+            "description": "How someone paid",
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "method": { "const": "card" },
+                        "lastFour": { "type": "string" },
+                        "brand": { "type": "string" }
+                    },
+                    "required": ["method", "lastFour"]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "method": { "type": "string", "enum": ["invoice"] },
+                        "days": { "type": "integer" }
+                    },
+                    "required": ["method", "days"]
+                },
+                {
+                    "type": "object",
+                    "properties": { "method": { "const": "cash" } },
+                    "required": ["method"]
+                }
+            ]
+        },
+        "Shape": {
+            "oneOf": [
+                { "$ref": "#/definitions/Circle" },
+                { "$ref": "#/definitions/Square" }
+            ]
+        },
+        "Circle": {
+            "type": "object",
+            "properties": {
+                "radius": { "type": "number" },
+                "type": { "const": "circle" }
+            },
+            "required": ["radius", "type"]
+        },
+        "Square": {
+            "type": "object",
+            "properties": {
+                "side": { "type": "number" },
+                "type": { "const": "square" }
+            },
+            "required": ["side", "type"]
+        },
+        "Expression": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "op": { "const": "literal" },
+                        "literal": { "type": "integer" }
+                    },
+                    "required": ["op", "literal"]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "op": { "const": "negate" },
+                        "operand": { "$ref": "#/definitions/Expression" }
+                    },
+                    "required": ["op", "operand"]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "op": { "const": "add" },
+                        "operands": {
+                            "type": "array",
+                            "items": { "$ref": "#/definitions/Expression" }
+                        }
+                    },
+                    "required": ["op", "operands"]
+                }
+            ]
+        }
+    }
+}

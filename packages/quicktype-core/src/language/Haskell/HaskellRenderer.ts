@@ -16,12 +16,13 @@ import {
 } from "../../Source.js";
 import { stringEscape } from "../../support/Strings.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
-import type {
-    ClassProperty,
-    ClassType,
-    EnumType,
-    Type,
-    UnionType,
+import {
+    type ClassProperty,
+    type ClassType,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -444,6 +445,34 @@ export class HaskellRenderer extends ConvenienceRenderer {
 
     private emitUnionDecoderInstance(u: UnionType, unionName: Name): void {
         this.emitLine("instance FromJSON ", unionName, " where");
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated !== undefined) {
+            this.indent(() => {
+                this.emitLine("parseJSON (Object v) = do");
+                this.indent(() => {
+                    this.emitLine(
+                        'discriminator <- v .: "',
+                        haskellStringEscape(discriminated.property),
+                        '"',
+                    );
+                    this.emitLine("case (discriminator :: Text) of");
+                    this.indent(() => {
+                        discriminated.values.forEach((value, o) => {
+                            this.emitLine(
+                                '"',
+                                haskellStringEscape(value),
+                                '" -> ',
+                                this.nameForUnionMember(u, o),
+                                " <$> parseJSON (Object v)",
+                            );
+                        });
+                        this.emitLine('_ -> fail "Invalid ', unionName, '"');
+                    });
+                });
+            });
+            return;
+        }
+
         this.indent(() => {
             this.forEachUnionMember(u, null, "none", null, (name, t) => {
                 if (t.kind === "null") {
@@ -485,6 +514,16 @@ export class HaskellRenderer extends ConvenienceRenderer {
         this.forEachUnion("none", (t, name) => {
             if (!mapContains(this.topLevels, t)) exports.push([name, " (..)"]);
         });
+
+        if (this.leadingComments !== undefined) {
+            this.emitComments(this.leadingComments);
+        } else if (!this._options.justTypes) {
+            this.emitUsageGuide(
+                ["decodeTopLevel json", "encode value"],
+                ["aeson"],
+            );
+            this.ensureBlankLine();
+        }
 
         this.emitLanguageExtensions("StrictData");
         this.emitLanguageExtensions("OverloadedStrings");

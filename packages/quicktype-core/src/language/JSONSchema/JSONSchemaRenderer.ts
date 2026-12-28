@@ -5,6 +5,7 @@ import { ConvenienceRenderer } from "../../ConvenienceRenderer.js";
 import type { Name, Namer } from "../../Naming.js";
 import { defined, panic } from "../../support/Support.js";
 import {
+    type ClassProperty,
     type EnumType,
     type ObjectType,
     type Type,
@@ -15,9 +16,14 @@ import { matchTypeExhaustive } from "../../Type/TypeUtils.js";
 
 import { namingFunction } from "./utils.js";
 
-interface Schema {
+export interface Schema {
     // biome-ignore lint/suspicious/noExplicitAny: JSON Schema values are arbitrary JSON
     [name: string]: any;
+}
+
+export interface Definition {
+    schema: Schema;
+    type: Type;
 }
 
 export class JSONSchemaRenderer extends ConvenienceRenderer {
@@ -37,11 +43,11 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
         return null;
     }
 
-    private nameForType(t: Type): string {
+    protected nameForType(t: Type): string {
         return defined(this.names.get(this.nameForNamedType(t)));
     }
 
-    private makeOneOf(types: ReadonlySet<Type>): Schema {
+    protected makeOneOf(types: ReadonlySet<Type>): Schema {
         const first = iterableFirst(types);
         if (first === undefined) {
             return panic("Must have at least one type for oneOf");
@@ -56,18 +62,18 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
         };
     }
 
-    private makeRef(t: Type): Schema {
+    protected makeRef(t: Type): Schema {
         return { $ref: `#/definitions/${this.nameForType(t)}` };
     }
 
-    private addAttributesToSchema(t: Type, schema: Schema): void {
+    protected addAttributesToSchema(t: Type, schema: Schema): void {
         const attributes = this.typeGraph.attributeStore.attributesForType(t);
         for (const [kind, attr] of attributes) {
             kind.addToSchema(schema, t, attr);
         }
     }
 
-    private schemaForType(t: Type): Schema {
+    protected schemaForType(t: Type): Schema {
         const schema = matchTypeExhaustive<Schema>(
             t,
             (_noneType) => {
@@ -114,7 +120,23 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
         return schema;
     }
 
-    private definitionForObject(
+    protected schemaForProperty(
+        o: ObjectType,
+        name: string,
+        p: ClassProperty,
+    ): Schema {
+        const schema = this.schemaForType(p.type);
+        if (schema.description === undefined) {
+            addDescriptionToSchema(
+                schema,
+                this.descriptionForClassProperty(o, name),
+            );
+        }
+
+        return schema;
+    }
+
+    protected definitionForObject(
         o: ObjectType,
         title: string | undefined,
     ): Schema {
@@ -124,18 +146,11 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
             properties = undefined;
             required = undefined;
         } else {
-            const props: Schema = {};
+            // No prototype, so that a property can be named `__proto__`.
+            const props: Schema = Object.create(null);
             const req: string[] = [];
             for (const [name, p] of o.getProperties()) {
-                const prop = this.schemaForType(p.type);
-                if (prop.description === undefined) {
-                    addDescriptionToSchema(
-                        prop,
-                        this.descriptionForClassProperty(o, name),
-                    );
-                }
-
-                props[name] = prop;
+                props[name] = this.schemaForProperty(o, name, p);
                 if (!p.isOptional) {
                     req.push(name);
                 }
@@ -176,7 +191,36 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
         return schema;
     }
 
-    protected emitSourceStructure(): void {
+    /** The schemas of the types that have names, by name. */
+    protected makeDefinitions(): Map<string, Definition> {
+        const definitions = new Map<string, Definition>();
+        this.forEachObject("none", (o: ObjectType, name: Name) => {
+            const title = defined(this.names.get(name));
+            definitions.set(title, {
+                schema: this.definitionForObject(o, title),
+                type: o,
+            });
+        });
+        this.forEachUnion("none", (u, name) => {
+            if (!this.unionNeedsName(u)) return;
+            const title = defined(this.names.get(name));
+            definitions.set(title, {
+                schema: this.definitionForUnion(u, title),
+                type: u,
+            });
+        });
+        this.forEachEnum("none", (e, name) => {
+            const title = defined(this.names.get(name));
+            definitions.set(title, {
+                schema: this.definitionForEnum(e, title),
+                type: e,
+            });
+        });
+
+        return definitions;
+    }
+
+    protected emitSourceStructure(_givenOutputFilename: string): void {
         // FIXME: Find a good way to do multiple top-levels.  Maybe multiple files?
         const topLevelType =
             this.topLevels.size === 1
@@ -186,22 +230,33 @@ export class JSONSchemaRenderer extends ConvenienceRenderer {
             $schema: "http://json-schema.org/draft-06/schema#",
             ...topLevelType,
         };
-        const definitions: { [name: string]: Schema } = {};
-        this.forEachObject("none", (o: ObjectType, name: Name) => {
-            const title = defined(this.names.get(name));
-            definitions[title] = this.definitionForObject(o, title);
-        });
-        this.forEachUnion("none", (u, name) => {
-            if (!this.unionNeedsName(u)) return;
-            const title = defined(this.names.get(name));
-            definitions[title] = this.definitionForUnion(u, title);
-        });
-        this.forEachEnum("none", (e, name) => {
-            const title = defined(this.names.get(name));
-            definitions[title] = this.definitionForEnum(e, title);
-        });
-        schema.definitions = definitions;
+        const definitions = this.makeDefinitions();
 
-        this.emitMultiline(JSON.stringify(schema, undefined, "    "));
+        const stringify = (value: unknown): string =>
+            JSON.stringify(value, undefined, "    ");
+        if (definitions.size === 0) {
+            this.emitMultiline(stringify({ ...schema, definitions: {} }));
+            return;
+        }
+
+        // The definitions go last, one by one, so that we know where each is.
+        this.emitMultiline(
+            stringify(schema).replace(/\n\}$/, ',\n    "definitions": {'),
+        );
+        this.iterableForEach(definitions, ([title, definition], position) => {
+            const comma = position === "last" || position === "only" ? "" : ",";
+            const { schema: definitionSchema, type } = definition;
+            this.indent(() =>
+                this.indent(() =>
+                    this.emitTypeBlock(type, () =>
+                        this.emitMultiline(
+                            `${JSON.stringify(title)}: ${stringify(definitionSchema)}${comma}`,
+                        ),
+                    ),
+                ),
+            );
+        });
+        this.indent(() => this.emitLine("}"));
+        this.emitLine("}");
     }
 }

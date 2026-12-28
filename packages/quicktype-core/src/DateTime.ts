@@ -37,6 +37,10 @@ const DAYS = [0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 // RFC 3339 full-time: the timezone offset is mandatory.
 const TIME = /^(\d\d):(\d\d):(\d\d)(\.\d+)?(z|[+-]\d\d:\d\d)$/i;
 
+function isLeapYear(year: number): boolean {
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
 export interface DateTimeRecognizer {
     isDate: (s: string) => boolean;
     isDateTime: (s: string) => boolean;
@@ -52,9 +56,11 @@ export class DefaultDateTimeRecognizer implements DateTimeRecognizer {
         const matches = DATE.exec(str);
         if (matches === null) return false;
 
-        if (+matches[1] === 0) return false;
+        const year = +matches[1];
+        if (year === 0) return false;
         const month = +matches[2];
         const day = +matches[3];
+        if (month === 2 && day === 29) return isLeapYear(year);
         return month >= 1 && month <= 12 && day >= 1 && day <= DAYS[month];
     }
 

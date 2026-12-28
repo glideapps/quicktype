@@ -50,6 +50,12 @@ export class TypeAttributeKind<T> {
         return false;
     }
 
+    /** Whether the attribute limits the values of its type. A union of types is
+     * only limited if all of them are. */
+    public get isConstraint(): boolean {
+        return false;
+    }
+
     public requiresUniqueIdentity(_: T): boolean {
         return false;
     }
@@ -164,6 +170,18 @@ export function combineTypeAttributes(
     }
 
     return mapFilterMap(attributesByKind, combine);
+}
+
+/** Combines the attributes of types that a union has made into one type. */
+export function combineTypeAttributesOfMembers(
+    attributeArray: TypeAttributes[],
+): TypeAttributes {
+    return mapFilter(
+        combineTypeAttributes("union", attributeArray),
+        (_, kind) =>
+            !kind.isConstraint ||
+            attributeArray.every((attributes) => attributes.has(kind)),
+    );
 }
 
 export function makeTypeAttributesInferred(

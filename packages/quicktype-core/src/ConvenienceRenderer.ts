@@ -3,6 +3,7 @@ import {
     iterableSome,
     mapFilter,
     mapFilterMap,
+    mapMap,
     mapSome,
     mapSortBy,
     setFilter,
@@ -16,6 +17,7 @@ import {
     objectPropertyNames,
     unionMemberName,
 } from "./attributes/AccessorNames.js";
+import { discriminatorTypeAttributeKind } from "./attributes/Discriminator.js";
 import {
     descriptionTypeAttributeKind,
     propertyDescriptionsTypeAttributeKind,
@@ -42,6 +44,7 @@ import {
     Renderer,
 } from "./Renderer.js";
 import {
+    type SerializedRenderResult,
     type Sourcelike,
     serializeRenderResult,
     sourcelikeToSource,
@@ -67,8 +70,10 @@ import {
     type Type,
     type TypeKind,
     UnionType,
+    discriminatedUnionForType,
 } from "./Type/index.js";
 import { TypeAttributeStoreView } from "./Type/TypeGraph.js";
+import { traceTypes } from "./TypeTrace.js";
 import {
     isNamedType,
     matchTypeExhaustive,
@@ -434,7 +439,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         );
     }
 
-    private addNameForNamedType(type: Type): Name {
+    protected addNameForNamedType(type: Type): Name {
         const existing = this.nameStoreView.tryGet(type);
         if (existing !== undefined) return existing;
 
@@ -498,14 +503,16 @@ export abstract class ConvenienceRenderer extends Renderer {
             }
         }
 
+        // Different types can forbid different names.
+        const namespaceKey = [namespaceName, ...forbiddenStrings].join();
         let namespace = defined(this._otherForbiddenNamespaces).get(
-            namespaceName,
+            namespaceKey,
         );
         if (forbiddenStrings.length > 0 && namespace === undefined) {
             namespace = keywordNamespace(namespaceName, forbiddenStrings);
             this._otherForbiddenNamespaces = defined(
                 this._otherForbiddenNamespaces,
-            ).set(namespaceName, namespace);
+            ).set(namespaceKey, namespace);
         }
 
         let forbiddenNamespaces = new Set<Namespace>();
@@ -799,12 +806,26 @@ export abstract class ConvenienceRenderer extends Renderer {
         return null;
     }
 
+    /** Whether a type is declared as part of a union, and not by itself. */
+    protected isInlinedInUnion(t: Type): boolean {
+        return (
+            discriminatorTypeAttributeKind.tryGetInAttributes(
+                t.getAttributes(),
+            ) !== undefined
+        );
+    }
+
     protected proposeUnionMemberName(
-        _u: UnionType,
+        u: UnionType,
         _unionName: Name,
         fieldType: Type,
         lookup: (n: Name) => string,
     ): string {
+        if (fieldType instanceof ObjectType) {
+            const value = discriminatedUnionForType(u)?.values.get(fieldType);
+            if (value !== undefined) return value;
+        }
+
         const simpleName = this.proposedUnionMemberNameForTypeKind(
             fieldType.kind,
         );
@@ -841,6 +862,27 @@ export abstract class ConvenienceRenderer extends Renderer {
             );
 
         return typeNameForUnionMember(fieldType);
+    }
+
+    /** Adds a trace to a file of this renderer's output. */
+    public traceTypes(file: SerializedRenderResult): SerializedRenderResult {
+        const types = defined(this._namedTypes).map((type) => {
+            let members: ReadonlyMap<string, Name | undefined> = new Map();
+            if (type instanceof ObjectType) {
+                const names = this._propertyNamesStoreView?.tryGet(type);
+                members = mapMap(type.getProperties(), (_, jsonName) =>
+                    names?.get(jsonName),
+                );
+            } else if (type instanceof EnumType) {
+                const names = this._caseNamesStoreView?.tryGet(type);
+                members = new Map(
+                    Array.from(type.cases, (c) => [c, names?.get(c)]),
+                );
+            }
+
+            return { type, name: this.nameForNamedType(type), members };
+        });
+        return traceTypes(file, types, this.topLevels, this.names);
     }
 
     protected nameForNamedType(t: Type): Name {
@@ -900,7 +942,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         this.forEachWithBlankLines(
             iterableEnumerate(defined(this._declarationIR).declarations),
             blankLocations,
-            (decl, _, pos) => f(decl, pos),
+            (decl, _, pos) => this.emitTypeBlock(decl.type, () => f(decl, pos)),
         );
     }
 
@@ -1015,7 +1057,7 @@ export abstract class ConvenienceRenderer extends Renderer {
         f: (t: T, name: Name, position: ForEachPosition) => void,
     ): void {
         this.forEachWithBlankLines(types, blankLocations, (t, _, pos) =>
-            f(t, this.nameForNamedType(t), pos),
+            this.emitTypeBlock(t, () => f(t, this.nameForNamedType(t), pos)),
         );
     }
 
@@ -1104,17 +1146,21 @@ export abstract class ConvenienceRenderer extends Renderer {
             blankLocations,
             (t, _, pos) => {
                 const name = this.nameForNamedType(t);
-                if (t instanceof ObjectType) {
-                    // FIXME: This is ugly.  We can't runtime check that the function
-                    // takes full object types if we have them.
-                    objectFunc(t, name, pos);
-                } else if (t instanceof EnumType) {
-                    enumFunc(t, name, pos);
-                } else if (t instanceof UnionType) {
-                    unionFunc(t, name, pos);
-                } else {
-                    return panic("Named type that's neither a class nor union");
-                }
+                this.emitTypeBlock(t, () => {
+                    if (t instanceof ObjectType) {
+                        // FIXME: This is ugly.  We can't runtime check that the function
+                        // takes full object types if we have them.
+                        objectFunc(t, name, pos);
+                    } else if (t instanceof EnumType) {
+                        enumFunc(t, name, pos);
+                    } else if (t instanceof UnionType) {
+                        unionFunc(t, name, pos);
+                    } else {
+                        return panic(
+                            "Named type that's neither a class nor union",
+                        );
+                    }
+                });
             },
         );
     }
@@ -1132,6 +1178,58 @@ export abstract class ConvenienceRenderer extends Renderer {
 
     protected get commentLineStart(): string {
         return "// ";
+    }
+
+    // Differs from `commentLineStart` in languages where that starts a
+    // documentation comment, which would document the code that follows.
+    protected get plainCommentLineStart(): string {
+        return this.commentLineStart;
+    }
+
+    /** Makes a one-line comment that doesn't document any code. */
+    protected plainComment(text: string): Sourcelike {
+        return [this.plainCommentLineStart, text];
+    }
+
+    /**
+     * Emits the comment at the top of a file that shows how to use its code,
+     * and links to quicktype at the end of the file.
+     *
+     * Keep it short: `title` says what the examples do, `dependencies` are the
+     * packages the code needs, and `examples` are lines of code.
+     */
+    protected emitUsageGuide(
+        examples: Sourcelike[],
+        dependencies: string[] = [],
+        title = "To read and write JSON",
+    ): void {
+        const lineStart = this.plainCommentLineStart;
+        const packages = [
+            dependencies.slice(0, -1).join(", "),
+            ...dependencies.slice(-1),
+        ]
+            .filter((p) => p !== "")
+            .join(" and ");
+        this.emitCommentLines(
+            [
+                `${title}${packages === "" ? "" : `, add ${packages}`}:`,
+                "",
+                ...examples.map((example) => ["  ", example]),
+            ],
+            lineStart === this.commentLineStart ? undefined : { lineStart },
+        );
+        this.setFooter(this.plainComment("Generated by https://quicktype.io"));
+    }
+
+    /** Makes the example lines of each top-level type for `emitUsageGuide`. */
+    protected topLevelExamples(
+        makeExamples: (t: Type, name: Name) => Sourcelike[],
+    ): Sourcelike[] {
+        const examples: Sourcelike[] = [];
+        this.forEachTopLevel("none", (t, name) => {
+            examples.push(...makeExamples(t, name));
+        });
+        return examples;
     }
 
     protected emitComments(comments: Comment[]): void {
@@ -1229,6 +1327,9 @@ export abstract class ConvenienceRenderer extends Renderer {
         }
         if (containsDelimiter("{-") || containsDelimiter("-}")) {
             replacements.push(["{-", "{ -"], ["-}", "- }"]);
+        }
+        if (containsDelimiter("/-") || containsDelimiter("-/")) {
+            replacements.push(["/-", "/ -"], ["-/", "- /"]);
         }
         if (containsDelimiter('"""')) {
             // Triple-quoted comments (Python docstrings, Elixir

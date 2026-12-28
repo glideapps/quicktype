@@ -16,7 +16,11 @@ export {
     type InferenceFlags,
     type InferenceFlagName,
 } from "./Inference.js";
-export { CompressedJSON, type Value } from "./input/CompressedJSON.js";
+export {
+    CompressedJSON,
+    type NumberLiteral,
+    type Value,
+} from "./input/CompressedJSON.js";
 export {
     INT8_RANGE,
     INT16_RANGE,
@@ -63,6 +67,7 @@ export {
     singleWord,
     parenIfNeeded,
 } from "./Source.js";
+export type { LineRange, TracedType, TypeTrace } from "./TypeTrace.js";
 export { Name, funPrefixNamer, Namer } from "./Naming.js";
 export { IssueAnnotationData } from "./Annotation.js";
 export {
@@ -74,6 +79,12 @@ export {
     checkArray,
 } from "./support/Support.js";
 export { parseJSON } from "./support/ParseJSON.js";
+export {
+    JSONSyntaxError,
+    type LocatedJSON,
+    locateJSONSamples,
+    parseJSONSamples,
+} from "./input/ForgivingJSON.js";
 export {
     splitIntoWords,
     capitalize,
@@ -106,6 +117,16 @@ export { readableFromFileOrURL, readFromFileOrURL } from "./input/io/NodeIO.js";
 export { FetchingJSONSchemaStore } from "./input/FetchingJSONSchemaStore.js";
 export { JSONSchemaStore, type JSONSchema } from "./input/JSONSchemaStore.js";
 export { sourcesFromPostmanCollection } from "./input/PostmanCollection.js";
+export {
+    isOpenAPI,
+    type OpenAPISource,
+    schemaForOpenAPI,
+} from "./input/openapi/index.js";
+export {
+    schemaForTypeScript,
+    type TypeScriptImportResolver,
+    type TypeScriptSource,
+} from "./input/typescript/index.js";
 export { TypeBuilder } from "./Type/TypeBuilder.js";
 export type { StringTypeMapping } from "./Type/TypeBuilderUtils.js";
 export { type TypeRef, derefTypeRef } from "./Type/TypeRef.js";
@@ -125,6 +146,7 @@ export {
     matchType,
     nullableFromUnion,
 } from "./Type/TypeUtils.js";
+export { followTargetType } from "./Transformers.js";
 export { ConvenienceRenderer } from "./ConvenienceRenderer.js";
 export { uriTypeAttributeKind } from "./attributes/URIAttributes.js";
 

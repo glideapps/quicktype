@@ -9,10 +9,12 @@ import { combineClasses } from "./rewrites/CombineClasses.js";
 import { expandStrings } from "./rewrites/ExpandStrings.js";
 import { flattenStrings } from "./rewrites/FlattenStrings.js";
 import { flattenUnions } from "./rewrites/FlattenUnions.js";
+import { inlineDiscriminatedUnions } from "./rewrites/InlineDiscriminatedUnions.js";
 import { inferMaps } from "./rewrites/InferMaps.js";
 import { replaceObjectType } from "./rewrites/ReplaceObjectType.js";
 import { resolveIntersections } from "./rewrites/ResolveIntersections.js";
 import type { Comment } from "./support/Comments.js";
+import { parseJSON } from "./support/ParseJSON.js";
 import { assert } from "./support/Support.js";
 
 import { gatherNames } from "./GatherNames.js";
@@ -34,6 +36,12 @@ import type {
     MultiFileRenderResult,
     TargetLanguage,
 } from "./TargetLanguage.js";
+import {
+    areObjectsDistinct,
+    discriminatedUnionForMembers,
+} from "./Type/DiscriminatedUnion.js";
+import type { Type } from "./Type/Type.js";
+import { type TypeTrace, combineTraces } from "./TypeTrace.js";
 import { TypeBuilder } from "./Type/TypeBuilder.js";
 import type { StringTypeMapping } from "./Type/TypeBuilderUtils.js";
 import { TypeGraph } from "./Type/TypeGraph.js";
@@ -116,6 +124,8 @@ export interface NonInferenceOptions<Lang extends LanguageName = LanguageName> {
     outputFilename: string;
     /** Options for the target language's renderer */
     rendererOptions: Partial<RendererOptions<Lang>>;
+    /** Report where the output has the code for each type, as the `trace` of each file */
+    traceTypes: boolean;
 }
 
 export interface QuicktypeTiming {
@@ -136,6 +146,7 @@ const defaultOptions: NonInferenceOptions = {
     onTiming: undefined,
     leadingComments: undefined,
     rendererOptions: {},
+    traceTypes: false,
     indentation: undefined,
     outputFilename: "stdout",
     debugPrintGraph: false,
@@ -306,6 +317,18 @@ class Run implements RunContext {
         }
 
         const debugPrintReconstitution = this.debugPrintReconstitution;
+        const { supportsDiscriminatedUnions } = targetLanguage;
+        const { supportsUntaggedUnions, rejectsUnknownProperties } =
+            targetLanguage;
+        const keepsObjectsApart =
+            supportsDiscriminatedUnions || supportsUntaggedUnions
+                ? (members: Iterable<Type>): boolean =>
+                      (supportsDiscriminatedUnions &&
+                          discriminatedUnionForMembers(members) !==
+                              undefined) ||
+                      (supportsUntaggedUnions &&
+                          areObjectsDistinct(members, rejectsUnknownProperties))
+                : undefined;
 
         if (
             typeBuilder.didAddForwardingIntersection ||
@@ -342,6 +365,7 @@ class Run implements RunContext {
                             stringTypeMapping,
                             conflateNumbers,
                             true,
+                            keepsObjectsApart,
                             debugPrintReconstitution,
                         );
                     });
@@ -372,6 +396,7 @@ class Run implements RunContext {
                     stringTypeMapping,
                     conflateNumbers,
                     false,
+                    keepsObjectsApart,
                     debugPrintReconstitution,
                 );
             });
@@ -436,6 +461,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
+                keepsObjectsApart,
                 debugPrintReconstitution,
             );
         });
@@ -485,6 +511,7 @@ class Run implements RunContext {
                 stringTypeMapping,
                 conflateNumbers,
                 false,
+                keepsObjectsApart,
                 debugPrintReconstitution,
             );
         });
@@ -492,6 +519,18 @@ class Run implements RunContext {
             unionsDone,
             "We should only have to flatten unions once after making transformations",
         );
+
+        if (supportsDiscriminatedUnions) {
+            this.time("inline discriminated unions", () => {
+                graph = inlineDiscriminatedUnions(
+                    graph,
+                    stringTypeMapping,
+                    (isRecursive) =>
+                        targetLanguage.canInlineDiscriminatedUnion(isRecursive),
+                    debugPrintReconstitution,
+                );
+            });
+        }
 
         // Sometimes we combine classes in ways that will the order come out
         // differently compared to what it would be from the equivalent schema,
@@ -545,7 +584,7 @@ class Run implements RunContext {
             : inputData.singleStringSchemaSource();
         if (schemaString !== undefined) {
             const lines = JSON.stringify(
-                JSON.parse(schemaString),
+                parseJSON(schemaString, "JSON Schema"),
                 undefined,
                 4,
             ).split("\n");
@@ -604,6 +643,7 @@ class Run implements RunContext {
                 this._options.leadingComments,
                 this._options.rendererOptions,
                 this._options.indentation,
+                this._options.traceTypes,
             );
         });
     }
@@ -657,6 +697,7 @@ export function combineRenderResults(
 
     let lines: string[] = [];
     let annotations: Annotation[] = [];
+    const traces: Array<{ offset: number; trace: TypeTrace }> = [];
     for (const [filename, srr] of result) {
         const offset = lines.length + 2;
         lines = lines.concat([`// ${filename}`, ""], srr.lines);
@@ -666,9 +707,15 @@ export function combineRenderResults(
                 span: offsetSpan(ann.span, offset),
             })),
         );
+        if (srr.trace !== undefined) {
+            traces.push({ trace: srr.trace, offset });
+        }
     }
 
-    return { lines, annotations };
+    const trace = combineTraces(traces);
+    return trace === undefined
+        ? { lines, annotations }
+        : { lines, annotations, trace };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { modifySource } from "../../Source.js";
 import {
     ConvenienceRenderer,
     type ForbiddenWordsInfo,
@@ -10,10 +11,14 @@ import {
 } from "../../attributes/Constraints.js";
 import { type Name, Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
+import { snakeCase } from "../../support/Strings.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import type { Sourcelike } from "../../Source.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
-import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
+import {
+    matchType,
+    nullableFromUnion as nullableMemberFromUnion,
+} from "../../Type/TypeUtils.js";
 import {
     ArrayType,
     ClassType,
@@ -21,18 +26,33 @@ import {
     MapType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 
 import { forbiddenModuleNames, reservedWords } from "./constants.js";
 import type { elixirOptions } from "./language.js";
 import {
     capitalizeFirstLetter,
-    escapeDoubleQuotes,
-    escapeNewLines,
     memberNameStyle,
+    moduleNameStyle,
     simpleNameStyle,
     stringEscape,
 } from "./utils.js";
+
+/**
+ * The members of a union, including those of a union in it, because we match
+ * all of them in the same function.
+ */
+function unionMembers(u: UnionType): Type[] {
+    return Array.from(u.getChildren()).flatMap((t) =>
+        t instanceof UnionType ? unionMembers(t) : [t],
+    );
+}
+
+function nullableFromUnion(u: UnionType): Type | null {
+    const nullable = nullableMemberFromUnion(u);
+    return nullable instanceof UnionType ? null : nullable;
+}
 
 export class ElixirRenderer extends ConvenienceRenderer {
     private readonly _definedClasses = new Set<ClassType>();
@@ -75,7 +95,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
     }
 
     protected makeNamedTypeNamer(): Namer {
-        return new Namer("types", (n) => simpleNameStyle(n, true), []);
+        return new Namer("types", moduleNameStyle, []);
     }
 
     protected namerForObjectProperty(): Namer {
@@ -139,7 +159,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 optional,
             ],
             (unionType) => {
-                const children = [...unionType.getChildren()].map((ut) =>
+                const children = unionMembers(unionType).map((ut) =>
                     this.elixirType(ut),
                 );
                 return [
@@ -152,6 +172,20 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
         );
+    }
+
+    /** The values that tell a class apart from others, by property name. */
+    private discriminatorsOfClass(c: ClassType): ReadonlyMap<string, string> {
+        const discriminators = new Map<string, string>();
+        for (const u of this.typeGraph.allTypesUnordered()) {
+            const discriminated = discriminatedUnionForType(u);
+            const value = discriminated?.values.get(c);
+            if (discriminated !== undefined && value !== undefined) {
+                discriminators.set(discriminated.property, value);
+            }
+        }
+
+        return discriminators;
     }
 
     private patternMatchClauseDecode(
@@ -183,7 +217,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
         }
         if (pattern !== undefined) {
             constraints.push(
-                `Regex.match?(Regex.compile!("${escapeDoubleQuotes(pattern.replace(/\\/g, "\\\\"))}"), value)`,
+                `Regex.match?(Regex.compile!("${stringEscape(pattern)}"), value)`,
             );
         }
         return matchType<Sourcelike>(
@@ -234,16 +268,22 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 `(value) when is_list(value)${itemsGuard(arrayType)}, do: value`,
             ],
             (classType) => {
+                const discriminators = this.discriminatorsOfClass(classType);
                 const requiredAttributeArgs: Sourcelike[] = [];
                 this.forEachClassProperty(
                     classType,
                     "none",
                     (_name, jsonName, p) => {
                         if (!p.isOptional) {
+                            const value = discriminators.get(jsonName);
                             requiredAttributeArgs.push([
                                 '"',
-                                jsonName,
-                                '" => _,',
+                                stringEscape(jsonName),
+                                '" => ',
+                                value === undefined
+                                    ? "_"
+                                    : `"${stringEscape(value)}"`,
+                                ",",
                             ]);
                         }
                     },
@@ -335,7 +375,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         if (!p.isOptional) {
                             requiredAttributeArgs.push([
                                 '"',
-                                jsonName,
+                                stringEscape(jsonName),
                                 '" => _,',
                             ]);
                         }
@@ -461,10 +501,6 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
         this.ensureBlankLine();
 
-        typesToMatch.forEach((type) => {
-            this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
-        });
-
         if (optional && !typesToMatch.find((type) => type.kind === "null")) {
             this.emitLine(
                 "def encode_",
@@ -472,6 +508,16 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 suffix,
                 "(value) when is_nil(value), do: value",
             );
+        }
+
+        // Enum cases are atoms, but so are `nil`, `true` and `false`, so the
+        // clause for an enum has to come after the ones for those.
+        const isEnum = (t: Type): boolean => t instanceof EnumType;
+        for (const type of [
+            ...typesToMatch.filter((t) => !isEnum(t)),
+            ...typesToMatch.filter(isEnum),
+        ]) {
+            this.emitLine(this.patternMatchClauseEncode(type, name, suffix));
         }
 
         this.emitLine(
@@ -531,12 +577,12 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
     private fromDynamic(
         t: Type,
+        // Already escaped for use in a double-quoted string literal.
         jsonName: string,
         name: Name,
         optional = false,
         allowNull = true,
     ): Sourcelike {
-        jsonName = jsonName.replace(/#/g, "\\u{23}");
         const primitive = ['m["', jsonName, '"]'];
         const checked = ["decode_", name, "(", primitive, ")"];
         const optionalChecked = allowNull
@@ -553,14 +599,17 @@ export class ElixirRenderer extends ConvenienceRenderer {
             (_stringType) => (optional ? optionalChecked : checked),
             (arrayType) => {
                 const arrayElement = arrayType.items;
+                // There is no function to check a nullable array.
+                const optionalArray = allowNull ? primitive : optionalChecked;
+                const unconverted = optional ? optionalArray : checked;
                 if (arrayElement instanceof ArrayType) {
-                    return optional ? primitive : checked;
+                    return unconverted;
                 }
                 if (arrayElement.isPrimitive()) {
-                    return optional ? primitive : checked;
+                    return unconverted;
                 }
                 if (arrayElement instanceof MapType) {
-                    return optional ? primitive : checked;
+                    return unconverted;
                 }
 
                 if (optional) {
@@ -608,6 +657,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
                 if (mapType.values.kind === "union") {
                     return [
+                        optional ? [primitive, " && "] : "",
                         'm["',
                         jsonName,
                         '"]\n|> Map.new(fn {key, value} -> {key, ',
@@ -627,6 +677,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                     (mapType.values.isPrimitive() && !optional)
                 ) {
                     return [
+                        optional ? [primitive, " && "] : "",
                         'm["',
                         jsonName,
                         '"]\n|> Map.new(fn {key, value} -> {key, ',
@@ -652,7 +703,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
             (unionType) => {
-                const unionTypes = [...unionType.getChildren()];
+                const unionTypes = unionMembers(unionType);
                 const unionPrimitiveTypes = unionTypes.filter((type) =>
                     type.isPrimitive(),
                 );
@@ -767,6 +818,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
 
                 if (mapType.values.kind === "union") {
                     return [
+                        optional ? ["struct.", e, " && "] : "",
                         "struct.",
                         e,
                         "\n|> Map.new(fn {key, value} -> {key, ",
@@ -781,6 +833,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         mapType.values.items instanceof ClassType)
                 ) {
                     return [
+                        optional ? ["struct.", e, " && "] : "",
                         "struct.",
                         e,
                         "\n|> Map.new(fn {key, value} -> {key, ",
@@ -801,7 +854,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                 ];
             },
             (unionType) => {
-                const unionTypes = [...unionType.getChildren()];
+                const unionTypes = unionMembers(unionType);
                 const unionPrimitiveTypes = unionTypes.filter((type) =>
                     type.isPrimitive(),
                 );
@@ -929,14 +982,14 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         (p.type.isPrimitive() || p.type.kind === "array") &&
                         p.type.kind !== "any" &&
                         (!p.isOptional ||
-                            ["integer", "double", "string"].includes(
+                            ["integer", "double", "string", "array"].includes(
                                 p.type.kind,
                             ))
                     ) {
                         this.emitPatternMatches([p.type], name, parentName);
                     }
-                    if (p.type.kind === "union") {
-                        const unionTypes = [...p.type.getChildren()];
+                    if (p.type instanceof UnionType) {
+                        const unionTypes = unionMembers(p.type);
                         const unionPrimitiveTypes = unionTypes.filter((type) =>
                             type.isPrimitive(),
                         );
@@ -968,7 +1021,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                                 itemTypes.length === 1 &&
                                 itemTypes[0] instanceof UnionType
                             ) {
-                                itemTypes = [...itemTypes[0].getChildren()];
+                                itemTypes = unionMembers(itemTypes[0]);
                             }
 
                             this.emitPatternMatches(
@@ -991,7 +1044,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         const arrayType = p.type as ArrayType;
                         if (arrayType.items instanceof UnionType) {
                             const unionType = arrayType.items;
-                            const typesInUnion = [...unionType.getChildren()];
+                            const typesInUnion = unionMembers(unionType);
 
                             this.emitPatternMatches(
                                 typesInUnion,
@@ -1012,7 +1065,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                             );
                         } else if (mapType.values instanceof UnionType) {
                             const unionType = mapType.values;
-                            const typesInUnion = [...unionType.getChildren()];
+                            const typesInUnion = unionMembers(unionType);
 
                             this.emitPatternMatches(
                                 typesInUnion,
@@ -1042,11 +1095,9 @@ export class ElixirRenderer extends ConvenienceRenderer {
                                 c,
                                 "none",
                                 (name, jsonName, p) => {
-                                    jsonName = escapeDoubleQuotes(jsonName);
-                                    jsonName = escapeNewLines(jsonName);
                                     const expression = this.fromDynamic(
                                         p.type,
-                                        jsonName,
+                                        stringEscape(jsonName),
                                         name,
                                         p.isOptional,
                                         p.type.isNullable,
@@ -1143,7 +1194,7 @@ export class ElixirRenderer extends ConvenienceRenderer {
                         if (this.isValidAtom(json)) {
                             this.emitLine(":", json, ",");
                         } else {
-                            this.emitLine(":", `"${json}"`, ",");
+                            this.emitLine(":", `"${stringEscape(json)}"`, ",");
                         }
                     });
                 });
@@ -1200,22 +1251,17 @@ end`);
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitMultiline(`# This file was autogenerated using quicktype https://github.com/quicktype/quicktype
-#
-# Add Jason to your mix.exs`);
-            this.forEachTopLevel("none", (_topLevel, name) => {
-                this.emitLine("#");
-                this.emitLine(
-                    "# Decode a JSON string: ",
-                    this.nameWithNamespace(name),
-                    ".from_json(data)",
-                );
-                this.emitLine(
-                    "# Encode into a JSON string: ",
-                    this.nameWithNamespace(name),
-                    ".to_json(struct)",
-                );
-            });
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(snakeCase, name);
+                    const module = this.nameWithNamespace(name);
+                    return [
+                        [variable, " = ", module, ".from_json(json)"],
+                        ["json = ", module, ".to_json(", variable, ")"],
+                    ];
+                }),
+                ["jason"],
+            );
         }
 
         this.ensureBlankLine();
@@ -1256,7 +1302,7 @@ end`);
 
                                 if (arrayElement instanceof UnionType) {
                                     this.emitPatternMatches(
-                                        [...arrayElement.getChildren()],
+                                        unionMembers(arrayElement),
                                         "element",
                                         name,
                                     );
@@ -1298,7 +1344,7 @@ end`);
                             } else {
                                 if (topLevel instanceof UnionType) {
                                     this.emitPatternMatches(
-                                        [...topLevel.getChildren()],
+                                        unionMembers(topLevel),
                                         "value",
                                         name,
                                     );

@@ -13,7 +13,7 @@ const legalizeName = legalizeCharacters(
     (cp) => cp >= 32 && cp < 128 && cp !== 0x2f /* slash */,
 );
 
-function jsonNameStyle(original: string): string {
+export function jsonNameStyle(original: string): string {
     const words = splitIntoWords(original);
     return combineWords(
         words,

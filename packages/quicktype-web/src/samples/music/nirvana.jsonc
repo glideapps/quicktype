@@ -1,0 +1,12 @@
+// Artist has two samples, this one and
+// radiohead.json. Their type is made to
+// fit both.
+{
+  "name": "Nirvana",
+  "founded": 1987,
+  "members": [
+    "Kurt Cobain",
+    "Dave Grohl",
+    "Krist Novoselic"
+  ]
+}

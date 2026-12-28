@@ -8,21 +8,30 @@ import { CrystalTargetLanguage } from "./Crystal/index.js";
 import { DartTargetLanguage } from "./Dart/index.js";
 import { ElixirTargetLanguage } from "./Elixir/index.js";
 import { ElmTargetLanguage } from "./Elm/index.js";
+import { FSharpTargetLanguage } from "./FSharp/index.js";
+import { GleamTargetLanguage } from "./Gleam/index.js";
 import { GoTargetLanguage } from "./Golang/index.js";
 import { HaskellTargetLanguage } from "./Haskell/index.js";
 import { JSONSchemaTargetLanguage } from "./JSONSchema/index.js";
 import { JavaTargetLanguage } from "./Java/index.js";
 import { JavaScriptTargetLanguage } from "./JavaScript/index.js";
 import { JavaScriptPropTypesTargetLanguage } from "./JavaScriptPropTypes/index.js";
+import { JuliaTargetLanguage } from "./Julia/index.js";
 import { KotlinTargetLanguage } from "./Kotlin/index.js";
+import { LeanTargetLanguage } from "./Lean/index.js";
+import { LuaTargetLanguage } from "./Lua/index.js";
 import { ObjectiveCTargetLanguage } from "./Objective-C/index.js";
+import { OpenAPITargetLanguage } from "./OpenAPI/index.js";
+import { OCamlTargetLanguage } from "./OCaml/index.js";
 import { PhpTargetLanguage } from "./Php/index.js";
 import { PikeTargetLanguage } from "./Pike/index.js";
+import { ProtobufTargetLanguage } from "./Protobuf/index.js";
 import { PythonTargetLanguage } from "./Python/index.js";
 import { RubyTargetLanguage } from "./Ruby/index.js";
 import { RustTargetLanguage } from "./Rust/index.js";
 import { Scala3TargetLanguage } from "./Scala3/index.js";
 import { SmithyTargetLanguage } from "./Smithy4s/index.js";
+import { SorbetTargetLanguage } from "./Sorbet/index.js";
 import { SwiftTargetLanguage } from "./Swift/index.js";
 import { TypeScriptEffectSchemaTargetLanguage } from "./TypeScriptEffectSchema/index.js";
 import {
@@ -30,6 +39,7 @@ import {
     TypeScriptTargetLanguage,
 } from "./TypeScriptFlow/index.js";
 import { TypeScriptZodTargetLanguage } from "./TypeScriptZod/index.js";
+import { ZigTargetLanguage } from "./Zig/index.js";
 import type {
     LanguageDisplayName,
     LanguageName,
@@ -46,25 +56,35 @@ export const all = [
     new ElixirTargetLanguage(),
     new ElmTargetLanguage(),
     new FlowTargetLanguage(),
+    new FSharpTargetLanguage(),
+    new GleamTargetLanguage(),
     new GoTargetLanguage(),
     new HaskellTargetLanguage(),
     new JavaTargetLanguage(),
     new JavaScriptTargetLanguage(),
     new JavaScriptPropTypesTargetLanguage(),
     new JSONSchemaTargetLanguage(),
+    new JuliaTargetLanguage(),
     new KotlinTargetLanguage(),
+    new LeanTargetLanguage(),
+    new LuaTargetLanguage(),
     new ObjectiveCTargetLanguage(),
+    new OpenAPITargetLanguage(),
+    new OCamlTargetLanguage(),
     new PhpTargetLanguage(),
     new PikeTargetLanguage(),
+    new ProtobufTargetLanguage(),
     new PythonTargetLanguage(),
     new RubyTargetLanguage(),
     new RustTargetLanguage(),
     new Scala3TargetLanguage(),
     new SmithyTargetLanguage(),
+    new SorbetTargetLanguage(),
     new SwiftTargetLanguage(),
     new TypeScriptTargetLanguage(),
     new TypeScriptEffectSchemaTargetLanguage(),
     new TypeScriptZodTargetLanguage(),
+    new ZigTargetLanguage(),
 ] as const;
 
 // biome-ignore lint/suspicious/noUnusedExpressions: compile-time type check via satisfies

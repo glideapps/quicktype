@@ -1,8 +1,13 @@
+import { iterableSome, setUnionInto } from "collection-utils";
+
 import {
     anyTypeIssueAnnotation,
     nullTypeIssueAnnotation,
 } from "../../Annotation.js";
-import { ConvenienceRenderer } from "../../ConvenienceRenderer.js";
+import {
+    ConvenienceRenderer,
+    type ForbiddenWordsInfo,
+} from "../../ConvenienceRenderer.js";
 import { DependencyName, type Name, type Namer } from "../../Naming.js";
 import type { RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
@@ -13,10 +18,12 @@ import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     type ClassProperty,
     ClassType,
+    type DiscriminatedUnion,
     type EnumType,
     type Type,
     type TypeKind,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -28,6 +35,7 @@ import type { goOptions } from "./language.js";
 import {
     canOmitEmpty,
     compoundTypeKinds,
+    isValidJSONTagName,
     isValueType,
     namingFunction,
     primitiveValueTypeKinds,
@@ -66,6 +74,22 @@ export class GoRenderer extends ConvenienceRenderer {
                     : ["MarshalJSON", "UnmarshalJSON"],
             includeGlobalForbidden: false,
         };
+    }
+
+    protected forbiddenForObjectProperties(c: ClassType): ForbiddenWordsInfo {
+        const names: string[] = [];
+        if (!this._options.justTypes && !this._options.justTypesAndPackage) {
+            // Go doesn't allow a field and a method with the same name.
+            if (iterableSome(this.topLevels.values(), (t) => t === c)) {
+                names.push("Marshal");
+            }
+
+            if (this.propertiesWithoutTag(c).length > 0) {
+                names.push("MarshalJSON", "UnmarshalJSON");
+            }
+        }
+
+        return { names, includeGlobalForbidden: false };
     }
 
     protected makeEnumCaseNamer(): Namer {
@@ -153,7 +177,7 @@ export class GoRenderer extends ConvenienceRenderer {
 
     private nullableGoType(t: Type, withIssues: boolean): Sourcelike {
         const goType = this.goType(t, withIssues);
-        if (isValueType(t)) {
+        if (isValueType(t) || discriminatedUnionForType(t) !== undefined) {
             return ["*", goType];
         }
 
@@ -237,22 +261,7 @@ export class GoRenderer extends ConvenienceRenderer {
             if (this.leadingComments !== undefined) {
                 this.emitComments(this.leadingComments);
             } else {
-                this.emitLineOnce(
-                    "// Code generated from JSON Schema using quicktype. DO NOT EDIT.",
-                );
-                this.emitLineOnce(
-                    "// To parse and unparse this JSON data, add this code to your project and do:",
-                );
-                this.emitLineOnce("//");
-                const ref = modifySource(camelCase, name);
-                this.emitLineOnce(
-                    "//    ",
-                    ref,
-                    ", err := ",
-                    defined(this._topLevelUnmarshalNames.get(name)),
-                    "(bytes)",
-                );
-                this.emitLineOnce("//    bytes, err = ", ref, ".Marshal()");
+                this.emitHeaderComments(this.usageExamples(name));
             }
         }
 
@@ -261,7 +270,7 @@ export class GoRenderer extends ConvenienceRenderer {
                 ? this.collectClassImports(t)
                 : t instanceof UnionType
                   ? this.collectUnionImports(t)
-                  : undefined;
+                  : this.collectTypeImports(t);
         this.emitPackageDefinitons(true, imports);
 
         const unmarshalName = defined(this._topLevelUnmarshalNames.get(name));
@@ -269,8 +278,10 @@ export class GoRenderer extends ConvenienceRenderer {
             this.emitLine("type ", name, " ", this.goType(t));
         }
 
-        if (this._options.justTypes || this._options.justTypesAndPackage)
+        if (this._options.justTypes || this._options.justTypesAndPackage) {
+            this.endFile();
             return;
+        }
 
         this.ensureBlankLine();
         this.emitFunc(
@@ -288,10 +299,134 @@ export class GoRenderer extends ConvenienceRenderer {
         this.endFile();
     }
 
+    private get fieldTags(): string[] {
+        return this._options.fieldTags.split(",");
+    }
+
+    // The properties that `encoding/json` can't read and write by itself,
+    // because their names aren't allowed in a struct tag.
+    private propertiesWithoutTag(c: ClassType): string[] {
+        if (
+            this._options.justTypes ||
+            this._options.justTypesAndPackage ||
+            !this.fieldTags.includes("json")
+        ) {
+            return [];
+        }
+
+        return Array.from(c.getProperties().keys()).filter(
+            (jsonName) => !isValidJSONTagName(jsonName),
+        );
+    }
+
+    private fieldTag(tag: string, jsonName: string, p: ClassProperty): string {
+        const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
+            ? ",omitempty"
+            : "";
+        let name = stringEscape(jsonName).replace(/`/g, "\\x60");
+        if (tag === "json") {
+            if (
+                !isValidJSONTagName(jsonName) &&
+                !this._options.justTypes &&
+                !this._options.justTypesAndPackage
+            ) {
+                // `emitClassFunctions` takes care of this property.
+                return 'json:"-"';
+            }
+
+            if (jsonName === "-" && omitEmpty === "") {
+                // Without the comma this would leave out the field.
+                name = "-,";
+            }
+        }
+
+        return `${tag}:"${name}${omitEmpty}"`;
+    }
+
+    // Struct tags can't express some names, such as ones with commas or
+    // quotes, so classes with such properties need custom functions.
+    private emitClassFunctions(
+        c: ClassType,
+        className: Name,
+        jsonNames: string[],
+    ): void {
+        const forEachProperty = (
+            f: (name: Name, key: string, p: ClassProperty) => void,
+        ): void =>
+            this.forEachClassProperty(c, "none", (name, jsonName, p) => {
+                if (!jsonNames.includes(jsonName)) return;
+                f(name, `"${stringEscape(jsonName)}"`, p);
+            });
+        const returnIfError = (result: Sourcelike): void =>
+            this.emitBlock("if err != nil", () =>
+                this.emitLine("return ", result),
+            );
+
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x *", className, ") UnmarshalJSON(data []byte) error"],
+            () => {
+                // This type doesn't have the functions we're defining.
+                this.emitLine("type plain ", className);
+                this.emitLine("err := json.Unmarshal(data, (*plain)(x))");
+                returnIfError("err");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitLine("err = json.Unmarshal(data, &object)");
+                returnIfError("err");
+                forEachProperty((name, key) => {
+                    this.emitBlock(
+                        ["if value, ok := object[", key, "]; ok"],
+                        () => {
+                            this.emitLine(
+                                "err = json.Unmarshal(value, &x.",
+                                name,
+                                ")",
+                            );
+                            returnIfError("err");
+                        },
+                    );
+                });
+                this.emitLine("return nil");
+            },
+        );
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x ", className, ") MarshalJSON() ([]byte, error)"],
+            () => {
+                this.emitLine("type plain ", className);
+                this.emitLine("data, err := json.Marshal(plain(x))");
+                returnIfError("nil, err");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitLine("err = json.Unmarshal(data, &object)");
+                returnIfError("nil, err");
+                forEachProperty((name, key, p) => {
+                    const emitProperty = (): void => {
+                        this.emitLine(
+                            "object[",
+                            key,
+                            "], err = json.Marshal(x.",
+                            name,
+                            ")",
+                        );
+                        returnIfError("nil, err");
+                    };
+                    if (canOmitEmpty(p, this._options.omitEmpty)) {
+                        this.emitBlock(
+                            ["if x.", name, " != nil"],
+                            emitProperty,
+                        );
+                    } else {
+                        emitProperty();
+                    }
+                });
+                this.emitLine("return json.Marshal(object)");
+            },
+        );
+    }
+
     private emitClass(c: ClassType, className: Name): void {
         this.startFile(className);
         const columns: Sourcelike[][] = [];
-        const usedTypes = new Set<string>();
         this.forEachClassProperty(c, "none", (name, jsonName, p) => {
             const description = this.descriptionForClassProperty(c, jsonName);
             const docStrings =
@@ -299,35 +434,31 @@ export class GoRenderer extends ConvenienceRenderer {
                     ? description.map((d) => `// ${d}`)
                     : [];
             const goType = this.propertyGoType(p);
-            const omitEmpty = canOmitEmpty(p, this._options.omitEmpty)
-                ? ",omitempty"
-                : [];
 
             docStrings.forEach((doc) => {
                 columns.push([doc]);
             });
-            const tags = this._options.fieldTags
-                .split(",")
-                .map((tag) => `${tag}:"${stringEscape(jsonName)}${omitEmpty}"`)
+            const tags = this.fieldTags
+                .map((tag) => this.fieldTag(tag, jsonName, p))
                 .join(" ");
             columns.push([
                 [name, " "],
                 [goType, " "],
                 ["`", tags, "`"],
             ]);
-            usedTypes.add(goType.toString());
         });
 
+        const propertiesWithoutTag = this.propertiesWithoutTag(c);
         this.emitPackageDefinitons(
-            false,
-            usedTypes.has("time.Time") ||
-                usedTypes.has("*,time.Time") ||
-                usedTypes.has("[],time.Time")
-                ? new Set<string>(["time"])
-                : undefined,
+            propertiesWithoutTag.length > 0,
+            this.collectClassImports(c),
         );
         this.emitDescription(this.descriptionForType(c));
         this.emitStruct(className, columns);
+        if (propertiesWithoutTag.length > 0) {
+            this.emitClassFunctions(c, className, propertiesWithoutTag);
+        }
+
         this.endFile();
     }
 
@@ -377,6 +508,67 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
         this.endFile();
     }
 
+    private emitDiscriminatedUnionFunctions(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitFunc(
+            ["(x *", unionName, ") UnmarshalJSON(data []byte) error"],
+            () => {
+                this.emitLine("*x = ", unionName, "{}");
+                this.emitLine("var object map[string]json.RawMessage");
+                this.emitBlock(
+                    "if err := json.Unmarshal(data, &object); err != nil",
+                    () => this.emitLine("return err"),
+                );
+                this.emitLine("var discriminator string");
+                this.emitBlock(
+                    [
+                        'if err := json.Unmarshal(object["',
+                        stringEscape(property),
+                        '"], &discriminator); err != nil',
+                    ],
+                    () => this.emitLine("return err"),
+                );
+                this.emitLine("switch discriminator {");
+                values.forEach((value, o) => {
+                    this.emitLine('case "', stringEscape(value), '":');
+                    this.indent(() => {
+                        this.emitLine(
+                            "return json.Unmarshal(data, &x.",
+                            this.nameForUnionMember(u, o),
+                            ")",
+                        );
+                    });
+                });
+                this.emitLine("}");
+                this.emitLine(
+                    'return errors.New("Invalid ',
+                    unionName,
+                    ': " + discriminator)',
+                );
+            },
+        );
+        this.ensureBlankLine();
+        this.emitFunc(
+            ["(x *", unionName, ") MarshalJSON() ([]byte, error)"],
+            () => {
+                values.forEach((_, o) => {
+                    const fieldName = this.nameForUnionMember(u, o);
+                    this.emitBlock(["if x.", fieldName, " != nil"], () => {
+                        this.emitLine("return json.Marshal(x.", fieldName, ")");
+                    });
+                });
+                this.emitLine(
+                    'return nil, errors.New("',
+                    unionName,
+                    ' must not be null")',
+                );
+            },
+        );
+    }
+
     private emitUnion(u: UnionType, unionName: Name): void {
         this.startFile(unionName);
         this.emitPackageDefinitons(false, this.collectUnionImports(u));
@@ -388,7 +580,12 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
             ifNotMember: U,
             f: (t: Type, fieldName: Name, goType: Sourcelike) => T,
         ) => T | U = (kind, ifNotMember, f) => {
-            const maybeType = u.findMember(kind);
+            let maybeType = u.findMember(kind);
+            if (kind === "enum" && maybeType === undefined) {
+                // The helper functions treat enums and dates the same.
+                maybeType = u.findMember("date-time");
+            }
+
             if (maybeType === undefined) return ifNotMember;
             return f(
                 maybeType,
@@ -445,6 +642,13 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
             return;
 
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
+        if (discriminated !== undefined) {
+            this.emitDiscriminatedUnionFunctions(u, unionName, discriminated);
+            this.endFile();
+            return;
+        }
+
         this.emitFunc(
             ["(x *", unionName, ") UnmarshalJSON(data []byte) error"],
             () => {
@@ -489,25 +693,21 @@ func (x *${type}) UnmarshalJSON(data []byte) error {
         this.endFile();
     }
 
-    private emitSingleFileHeaderComments(): void {
-        this.emitLineOnce(
-            "// Code generated from JSON Schema using quicktype. DO NOT EDIT.",
-        );
-        this.emitLineOnce(
-            "// To parse and unparse this JSON data, add this code to your project and do:",
-        );
-        this.forEachTopLevel("none", (_: Type, name: Name) => {
-            this.emitLine("//");
-            const ref = modifySource(camelCase, name);
-            this.emitLine(
-                "//    ",
-                ref,
-                ", err := ",
-                defined(this._topLevelUnmarshalNames.get(name)),
-                "(bytes)",
-            );
-            this.emitLine("//    bytes, err = ", ref, ".Marshal()");
-        });
+    private usageExamples(name: Name): Sourcelike[] {
+        const variable = modifySource(camelCase, name);
+        const unmarshal = defined(this._topLevelUnmarshalNames.get(name));
+        return [
+            [variable, ", err := ", unmarshal, "(bytes)"],
+            ["bytes, err = ", variable, ".Marshal()"],
+        ];
+    }
+
+    private emitHeaderComments(examples: Sourcelike[]): void {
+        // Go tools recognize generated files by a line of this form:
+        // https://go.dev/s/generatedcode
+        this.emitLineOnce("// Code generated by quicktype. DO NOT EDIT.");
+        this.emitLine("//");
+        this.emitUsageGuide(examples);
     }
 
     private emitPackageDefinitons(
@@ -689,7 +889,11 @@ func marshalUnion(pi *int64, pf *float64, pb *bool, ps *string, haveArray bool, 
             if (this.leadingComments !== undefined) {
                 this.emitComments(this.leadingComments);
             } else {
-                this.emitSingleFileHeaderComments();
+                this.emitHeaderComments(
+                    this.topLevelExamples((_t, name) =>
+                        this.usageExamples(name),
+                    ),
+                );
             }
             this.emitPackageDefinitons(false, this.collectAllImports());
         }
@@ -723,67 +927,40 @@ func marshalUnion(pi *int64, pf *float64, pb *bool, ps *string, haveArray bool, 
     }
 
     private collectAllImports(): Set<string> {
-        let imports = new Set<string>();
-        this.forEachObject(
-            "leading-and-interposing",
-            (c: ClassType, _className: Name) => {
-                const classImports = this.collectClassImports(c);
-                imports = new Set([...imports, ...classImports]);
-            },
+        const imports = new Set<string>();
+        this.forEachTopLevel(
+            "none",
+            (t) => setUnionInto(imports, this.collectTypeImports(t)),
+            (t) => this.namedTypeToNameForTopLevel(t) === undefined,
         );
-
-        this.forEachUnion(
-            "leading-and-interposing",
-            (u: UnionType, _unionName: Name) => {
-                const unionImports = this.collectUnionImports(u);
-                imports = new Set([...imports, ...unionImports]);
-            },
+        this.forEachObject("none", (c: ClassType) =>
+            setUnionInto(imports, this.collectClassImports(c)),
+        );
+        this.forEachUnion("none", (u: UnionType) =>
+            setUnionInto(imports, this.collectUnionImports(u)),
         );
         return imports;
     }
 
+    // The imports needed for writing down the type `t`, not for defining it.
+    private collectTypeImports(t: Type): Set<string> {
+        const goType = this.sourcelikeToString(this.goType(t));
+        return new Set(goType.includes("time.Time") ? ["time"] : []);
+    }
+
     private collectClassImports(c: ClassType): Set<string> {
-        const usedTypes = new Set<string>();
-        const mapping: Map<string, string> = new Map();
-        mapping.set("time.Time", "time");
-        mapping.set("*,time.Time", "time");
-        mapping.set("[],time.Time", "time");
-
-        this.forEachClassProperty(c, "none", (_name, _jsonName, p) => {
-            const goType = this.propertyGoType(p);
-            usedTypes.add(goType.toString());
-        });
-
         const imports = new Set<string>();
-        usedTypes.forEach((k) => {
-            const typeImport = mapping.get(k);
-            if (typeImport) {
-                imports.add(typeImport);
-            }
-        });
+        for (const p of c.getProperties().values()) {
+            setUnionInto(imports, this.collectTypeImports(p.type));
+        }
 
         return imports;
     }
 
     private collectUnionImports(u: UnionType): Set<string> {
-        const usedTypes = new Set<string>();
-        const mapping: Map<string, string> = new Map();
-        mapping.set("time.Time", "time");
-        mapping.set("*,time.Time", "time");
-
-        this.forEachUnionMember(u, null, "none", null, (_fieldName, t) => {
-            const goType = this.nullableGoType(t, true);
-            usedTypes.add(goType.toString());
-        });
-
         const imports = new Set<string>();
-        for (const k of usedTypes) {
-            const typeImport = mapping.get(k);
-            if (!typeImport) {
-                continue;
-            }
-
-            imports.add(typeImport);
+        for (const t of u.members) {
+            setUnionInto(imports, this.collectTypeImports(t));
         }
 
         return imports;

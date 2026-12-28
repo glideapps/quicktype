@@ -1,0 +1,169 @@
+.instruments {
+	display: flex;
+	flex: 0 0 var(--instruments-width);
+	flex-direction: column;
+	width: var(--instruments-width);
+	max-width: calc(100% - 320px);
+	min-height: 0;
+	overflow: auto;
+	padding: 10px 14px 16px;
+	background: var(--panel-bg);
+	color: var(--panel-fg);
+	font-size: 14px;
+	color-scheme: inherit;
+
+	/* Focused controls are neutral here, like the checkboxes */
+	--color-accent: var(--color-fg);
+	--color-focus: var(--color-fg-secondary);
+}
+
+/* The menu under the toolbar's Options button */
+.qt-popover.options-menu {
+	display: flex;
+	flex-direction: column;
+	width: 372px;
+	max-height: min(640px, var(--radix-popover-content-available-height));
+	padding: 0;
+	overflow: hidden;
+	border-radius: 10px;
+	background: var(--panel-bg);
+	font-size: 14px;
+}
+
+.options-menu .instruments {
+	flex: 0 1 auto;
+	width: 100%;
+	max-width: none;
+}
+
+.options-menu-footer {
+	display: flex;
+	flex: 0 0 auto;
+	justify-content: flex-end;
+	padding: 6px 8px;
+	border-top: 1px solid var(--panel-border);
+}
+
+.instruments.hidden {
+	display: none;
+}
+
+.instruments .qt-tabs {
+	flex: 1 1 auto;
+}
+
+.instruments .qt-label {
+	margin-bottom: 14px;
+	color: var(--panel-fg);
+	line-height: 1.4;
+}
+
+.instruments code {
+	font-family: var(--font-mono);
+	font-size: 0.92em;
+	overflow-wrap: anywhere;
+}
+
+.option-help {
+	display: block;
+	color: var(--color-fg-secondary);
+	font-weight: 400;
+	text-wrap: pretty;
+}
+
+.option-group + .option-group {
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid var(--panel-border);
+}
+
+.option-group-title {
+	margin: 0 0 10px;
+	color: var(--color-fg-secondary);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.unused-options > summary {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 0;
+	cursor: pointer;
+	list-style: none;
+}
+
+.unused-options > summary::-webkit-details-marker {
+	display: none;
+}
+
+.unused-options > summary:hover {
+	color: var(--panel-fg);
+}
+
+.unused-options[open] > summary {
+	margin-bottom: 10px;
+}
+
+.unused-options[open] > summary svg {
+	transform: rotate(90deg);
+}
+
+.instruments .qt-input,
+.instruments .qt-select-trigger {
+	background: var(--panel-input-bg);
+	border-color: var(--panel-border);
+	color: var(--panel-fg);
+}
+
+.instruments .qt-select-trigger:hover {
+	background: var(--color-hover);
+}
+
+.instruments .qt-tab {
+	color: var(--panel-muted);
+}
+
+.instruments .qt-tab-list {
+	border-bottom-color: var(--panel-border);
+}
+
+/* Leave the generated code readable while the panel is open. The input pane
+   gives up its width first. */
+@media (min-width: 801px) {
+	.app.options-open .sidebar {
+		max-width: max(280px, calc(100% - var(--instruments-width) - 360px));
+	}
+
+	.app.options-open .instruments {
+		max-width: calc(100% - 280px - 360px);
+	}
+}
+
+/* Three columns don't fit here, so the panel takes the input's place */
+@media (min-width: 801px) and (max-width: 1000px) {
+	.app.options-open .sidebar,
+	.app.options-open .sidebar + .split-handle {
+		display: none;
+	}
+
+	.app.options-open .instruments {
+		max-width: calc(100% - 360px);
+	}
+}
+
+/* On narrow screens the options are a tab of their own, whether or not the
+   panel is open in wide windows */
+@media (max-width: 800px) {
+	.app .instruments {
+		display: none;
+	}
+
+	.app.mobile-options .instruments {
+		display: flex;
+		flex: 1 1 0%;
+		width: auto;
+		max-width: none;
+		padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+	}
+}

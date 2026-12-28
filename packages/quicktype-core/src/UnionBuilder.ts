@@ -12,6 +12,7 @@ import {
 import {
     type TypeAttributes,
     combineTypeAttributes,
+    combineTypeAttributesOfMembers,
     emptyTypeAttributes,
     increaseTypeAttributesDistance,
     makeTypeAttributesInferred,
@@ -78,7 +79,8 @@ function addAttributesToBuilder<T extends TypeKind>(
     if (arr === undefined) {
         arr = [];
         builder.set(kind, arr);
-    } else if (newAttributes.size === 0) {
+    } else if (newAttributes.size === 0 && arr.some((a) => a.size === 0)) {
+        // There can be one for each value in JSON.
         return;
     }
 
@@ -88,7 +90,7 @@ function addAttributesToBuilder<T extends TypeKind>(
 function buildTypeAttributeMap<T extends TypeKind>(
     builder: TypeAttributeMapBuilder<T>,
 ): TypeAttributeMap<T> {
-    return mapMap(builder, (arr) => combineTypeAttributes("union", arr));
+    return mapMap(builder, combineTypeAttributesOfMembers);
 }
 
 function moveAttributes<T extends TypeKind>(
@@ -97,8 +99,14 @@ function moveAttributes<T extends TypeKind>(
     toKind: T,
 ): void {
     const fromAttributes = defined(map.get(fromKind));
+    const toAttributes = map.get(toKind);
     map.delete(fromKind);
-    setAttributes(map, toKind, fromAttributes);
+    map.set(
+        toKind,
+        toAttributes === undefined
+            ? fromAttributes
+            : combineTypeAttributesOfMembers([toAttributes, fromAttributes]),
+    );
 }
 
 export class UnionAccumulator<TArray, TObject>
@@ -183,15 +191,14 @@ export class UnionAccumulator<TArray, TObject>
         addAttributesToBuilder(
             this._stringTypeAttributes,
             "string",
-            attributes,
+            stringTypesAttributes === undefined
+                ? attributes
+                : combineTypeAttributes(
+                      "union",
+                      attributes,
+                      stringTypesAttributes,
+                  ),
         );
-        if (stringTypesAttributes !== undefined) {
-            addAttributesToBuilder(
-                this._stringTypeAttributes,
-                "string",
-                stringTypesAttributes,
-            );
-        }
     }
 
     public addStringType(
@@ -204,14 +211,17 @@ export class UnionAccumulator<TArray, TObject>
             return;
         }
 
-        addAttributesToBuilder(this._stringTypeAttributes, kind, attributes);
-        if (stringTypes !== undefined) {
-            addAttributesToBuilder(
-                this._stringTypeAttributes,
-                kind,
-                stringTypesTypeAttributeKind.makeAttributes(stringTypes),
-            );
-        }
+        addAttributesToBuilder(
+            this._stringTypeAttributes,
+            kind,
+            stringTypes === undefined
+                ? attributes
+                : combineTypeAttributes(
+                      "union",
+                      attributes,
+                      stringTypesTypeAttributeKind.makeAttributes(stringTypes),
+                  ),
+        );
     }
 
     public addArray(t: TArray, attributes: TypeAttributes): void {

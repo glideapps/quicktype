@@ -16,7 +16,7 @@ const legalizeName = legalizeCharacters(isLetterOrUnderscoreOrDigit);
 
 function goNameStyle(original: string): string {
     const words = splitIntoWords(original);
-    return combineWords(
+    const name = combineWords(
         words,
         legalizeName,
         firstUpperWordStyle,
@@ -26,6 +26,17 @@ function goNameStyle(original: string): string {
         "",
         isLetterOrUnderscore,
     );
+    // Go only exports names that start with an uppercase letter, and
+    // `encoding/json` ignores fields that aren't exported.  Scripts without
+    // uppercase letters, such as Thai or Chinese, need a prefix.
+    return /^\p{Lu}/u.test(name) ? name : `X${name}`;
+}
+
+// Whether `encoding/json` accepts `name` in a struct tag.  If it doesn't, it
+// silently uses the name of the field.  This must match `isValidTag` in
+// https://go.dev/src/encoding/json/encode.go, except that a comma ends the name.
+export function isValidJSONTagName(name: string): boolean {
+    return /^[\p{L}\p{Nd}!#$%&()*+\-./:;<=>?@[\]^_{|}~ ]+$/u.test(name);
 }
 
 export const primitiveValueTypeKinds: TypeKind[] = [

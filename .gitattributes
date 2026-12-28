@@ -1,2 +1,4 @@
 *.sh text eol=lf
 scripts/* eol=lf
+test/fixtures/cjson/deps/* linguist-vendored
+test/fixtures/cplusplus/json.hpp linguist-vendored

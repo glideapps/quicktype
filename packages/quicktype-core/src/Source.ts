@@ -1,9 +1,10 @@
 import { arrayIntercalate, iterableMax, withDefault } from "collection-utils";
 
-import type { AnnotationData } from "./Annotation.js";
+import { type AnnotationData, NameAnnotationData } from "./Annotation.js";
 import { Name } from "./Naming.js";
 import { repeatString } from "./support/Strings.js";
 import { assert, assertNever, defined, panic } from "./support/Support.js";
+import type { TypeTrace } from "./TypeTrace.js";
 
 export type Source =
     | TextSource
@@ -145,6 +146,8 @@ export interface Annotation {
 export interface SerializedRenderResult {
     annotations: readonly Annotation[];
     lines: string[];
+    /** Only there with the option `traceTypes` */
+    trace?: TypeTrace;
 }
 
 function sourceLineLength(
@@ -178,6 +181,7 @@ export function serializeRenderResult(
     rootSource: Source,
     names: ReadonlyMap<Name, string>,
     indentation: string,
+    annotateNames = false,
 ): SerializedRenderResult {
     let indent = 0;
     let indentNeeded = 0;
@@ -281,23 +285,45 @@ export function serializeRenderResult(
                 });
                 break;
             }
-            case "name":
+            case "name": {
                 assert(names.has(source.named), "No name for Named");
                 indentIfNeeded();
+                const start = annotateNames ? currentLocation() : undefined;
                 currentLine.push(defined(names.get(source.named)));
+                if (start !== undefined) {
+                    annotations.push({
+                        annotation: new NameAnnotationData(source.named),
+                        span: { start, end: currentLocation() },
+                    });
+                }
+
                 break;
+            }
             case "modified": {
                 indentIfNeeded();
                 const serialized = serializeRenderResult(
                     source.source,
                     names,
                     indentation,
-                ).lines;
+                    annotateNames,
+                );
                 assert(
-                    serialized.length === 1,
+                    serialized.lines.length === 1,
                     "Cannot modify more than one line.",
                 );
-                currentLine.push(source.modifier(serialized[0]));
+                const start = annotateNames ? currentLocation() : undefined;
+                currentLine.push(source.modifier(serialized.lines[0]));
+                if (start !== undefined) {
+                    // The modifier can move the names in the text, so they get
+                    // all of it.
+                    const span = { start, end: currentLocation() };
+                    for (const { annotation } of serialized.annotations) {
+                        if (annotation instanceof NameAnnotationData) {
+                            annotations.push({ annotation, span });
+                        }
+                    }
+                }
+
                 break;
             }
             default:

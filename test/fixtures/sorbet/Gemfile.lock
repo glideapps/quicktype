@@ -1,0 +1,29 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    sorbet (0.6.13817)
+      sorbet-static (= 0.6.13817)
+    sorbet-runtime (0.6.13817)
+    sorbet-static (0.6.13817-aarch64-linux)
+    sorbet-static (0.6.13817-universal-darwin)
+    sorbet-static (0.6.13817-x86_64-linux)
+
+PLATFORMS
+  aarch64-linux
+  universal-darwin
+  x86_64-linux
+
+DEPENDENCIES
+  sorbet
+  sorbet-runtime
+
+CHECKSUMS
+  bundler (4.0.18) sha256=02d9a17429de1847b4e0c9f27a9ee4b20c0a74c0a641b4e77195d6019e3618ac
+  sorbet (0.6.13817) sha256=2838adc8c28e62000caa5b4613d9cc3874b769dd63473ad0bb8bdf04240a4457
+  sorbet-runtime (0.6.13817) sha256=926676bd1eb78f0c2ae7b32a25e4d93d010192f7ece5e6c2ba39357d850f650f
+  sorbet-static (0.6.13817-aarch64-linux) sha256=cec4e4edfe547b6ccb6e29a3a674d3cc726bd0df9e5386a4e71e46feb79368af
+  sorbet-static (0.6.13817-universal-darwin) sha256=6929205c8a7b1d3e387d377807b98c28478a7e6590dce8f99dc66bd03217ce24
+  sorbet-static (0.6.13817-x86_64-linux) sha256=cc2cf9780c340fbacf228ec245ee6e237d84c030ac27c6adad9075f998172ffa
+
+BUNDLED WITH
+  4.0.18

@@ -1,0 +1,16 @@
+// Edit this, and the code updates as you
+// type. You can use comments and trailing
+// commas.
+{
+  // Each property becomes a typed field in
+  // the code.
+  "greeting": "Welcome to quicktype!",
+  // An array of strings becomes a list of
+  // strings.
+  "instructions": [
+    "Type or paste JSON here",
+    "Or choose a sample above",
+    "quicktype will generate code in your",
+    "chosen language to parse the sample data"
+  ]
+}

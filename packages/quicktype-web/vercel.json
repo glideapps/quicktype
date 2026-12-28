@@ -1,0 +1,7 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "vite",
+    "installCommand": "cd ../.. && npm ci --workspace quicktype-core --workspace quicktype-web",
+    "buildCommand": "cd ../.. && npm run build:web",
+    "outputDirectory": "build"
+}

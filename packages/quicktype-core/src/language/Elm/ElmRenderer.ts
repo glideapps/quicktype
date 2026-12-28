@@ -1,4 +1,4 @@
-import { arrayIntercalate, mapContains } from "collection-utils";
+import { mapContains } from "collection-utils";
 
 import {
     anyTypeIssueAnnotation,
@@ -25,12 +25,14 @@ import {
 import { decapitalize } from "../../support/Strings.js";
 import { defined } from "../../support/Support.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
-import type {
-    ClassProperty,
-    ClassType,
-    EnumType,
-    Type,
-    UnionType,
+import {
+    type ClassProperty,
+    type ClassType,
+    type DiscriminatedUnion,
+    type EnumType,
+    type Type,
+    type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -610,6 +612,42 @@ export class ElmRenderer extends ConvenienceRenderer {
         });
     }
 
+    private emitDiscriminatedUnionDecoder(
+        u: UnionType,
+        unionName: Name,
+        { property, values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            'Jdec.field "',
+            elmStringEscape(property),
+            '" Jdec.string',
+        );
+        this.indent(() => {
+            this.emitLine("|> Jdec.andThen (\\str ->");
+            this.indent(() => {
+                this.emitLine("case str of");
+                this.indent(() => {
+                    values.forEach((value, o) => {
+                        this.emitLine(
+                            '"',
+                            elmStringEscape(value),
+                            '" -> Jdec.map ',
+                            this.nameForUnionMember(u, o),
+                            " ",
+                            parenIfNeeded(this.decoderNameForType(o)),
+                        );
+                    });
+                    this.emitLine(
+                        'somethingElse -> Jdec.fail <| "Invalid ',
+                        unionName,
+                        ': " ++ somethingElse',
+                    );
+                });
+            });
+            this.emitLine(")");
+        });
+    }
+
     private emitUnionFunctions(u: UnionType, unionName: Name): void {
         // We need arrays first, then strings, and integers before doubles.
         function sortOrder(_: Name, t: Type): string {
@@ -630,6 +668,12 @@ export class ElmRenderer extends ConvenienceRenderer {
         this.emitLine(decoderName, " : Jdec.Decoder ", unionName);
         this.emitLine(decoderName, " =");
         this.indent(() => {
+            const discriminated = discriminatedUnionForType(u);
+            if (discriminated !== undefined) {
+                this.emitDiscriminatedUnionDecoder(u, unionName, discriminated);
+                return;
+            }
+
             this.emitLine("Jdec.oneOf");
             this.indent(() => {
                 let onFirst = true;
@@ -678,18 +722,21 @@ export class ElmRenderer extends ConvenienceRenderer {
         });
     }
 
+    private topLevelCoders(name: Name): NamedTypeDependent {
+        const { encoder, decoder } = defined(
+            this._topLevelDependents.get(name),
+        );
+        return {
+            encoder,
+            decoder:
+                decoder ?? defined(this._namedTypeDependents.get(name)).decoder,
+        };
+    }
+
     protected emitSourceStructure(): void {
         const exports: Sourcelike[] = [];
-        const topLevelDecoders: Sourcelike[] = [];
         this.forEachTopLevel("none", (_, name) => {
-            let { encoder, decoder } = defined(
-                this._topLevelDependents.get(name),
-            );
-            if (decoder === undefined) {
-                decoder = defined(this._namedTypeDependents.get(name)).decoder;
-            }
-
-            topLevelDecoders.push(decoder);
+            const { encoder, decoder } = this.topLevelCoders(name);
             exports.push(name, encoder, decoder);
         });
         this.forEachObject("none", (t: ClassType, name: Name) => {
@@ -705,35 +752,16 @@ export class ElmRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitCommentLines([
-                "To decode the JSON data, add this file to your project, run",
-                "",
-                "    elm install NoRedInk/elm-json-decode-pipeline",
-                "",
-                "add these imports",
-                "",
-                "    import Json.Decode exposing (decodeString)",
-            ]);
-            this.emitLine(
-                "--     import ",
-                this._options.moduleName,
-                " exposing (",
-                arrayIntercalate(", ", topLevelDecoders),
-                ")",
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const { encoder, decoder } = this.topLevelCoders(name);
+                    return [
+                        ["Json.Decode.decodeString ", decoder, " json"],
+                        [encoder, " value"],
+                    ];
+                }),
+                ["NoRedInk/elm-json-decode-pipeline"],
             );
-            this.emitMultiline(`--
--- and you're off to the races with
---`);
-            this.forEachTopLevel("none", (_, name) => {
-                let { decoder } = defined(this._topLevelDependents.get(name));
-                if (decoder === undefined) {
-                    decoder = defined(
-                        this._namedTypeDependents.get(name),
-                    ).decoder;
-                }
-
-                this.emitLine("--     decodeString ", decoder, " myJsonString");
-            });
         }
 
         if (!this._options.justTypes) {
@@ -777,12 +805,14 @@ import Dict exposing (Dict)`);
 
         this.ensureBlankLine();
         this.emitLine("-- decoders and encoders");
-        this.emitMultiline(`optionalField key decoder fallback =
+        // The parameters must be forbidden names, because Elm doesn't allow
+        // them to shadow a decoder.
+        this.emitMultiline(`optionalField str decoder y =
     Jdec.dict Jdec.value
         |> Jdec.andThen (\\m ->
-            case Dict.get key m of
-                Nothing -> Jdec.succeed fallback
-                Just x -> Jdec.decodeValue decoder x |> Result.map Jdec.succeed |> Result.withDefault (Jdec.fail ("Invalid " ++ key)))`);
+            case Dict.get str m of
+                Nothing -> Jdec.succeed y
+                Just x -> Jdec.decodeValue decoder x |> Result.map Jdec.succeed |> Result.withDefault (Jdec.fail ("Invalid " ++ str)))`);
         this.forEachTopLevel(
             "leading-and-interposing",
             (t: Type, topLevelName: Name) =>

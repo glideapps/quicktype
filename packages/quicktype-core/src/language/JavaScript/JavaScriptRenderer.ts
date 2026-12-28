@@ -8,7 +8,7 @@ import {
 } from "../../attributes/Constraints.js";
 import { ConvenienceRenderer } from "../../ConvenienceRenderer.js";
 import { type Name, type Namer, funPrefixNamer } from "../../Naming.js";
-import type { RenderContext } from "../../Renderer.js";
+import type { BlankLineConfig, RenderContext } from "../../Renderer.js";
 import type { OptionValues } from "../../RendererOptions/index.js";
 import { type Sourcelike, modifySource } from "../../Source.js";
 import { acronymStyle } from "../../support/Acronyms.js";
@@ -344,15 +344,32 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
             );
         };
 
-        switch (this._jsOptions.converters) {
-            case ConvertersOptions.AllObjects:
-                this.forEachObject("interposing", converter);
-                break;
+        this.forEachConvertedType("interposing", converter);
+    }
 
-            default:
-                this.forEachTopLevel("interposing", converter);
-                break;
+    private forEachConvertedType(
+        blankLocations: BlankLineConfig,
+        f: (t: Type, name: Name) => void,
+    ): void {
+        if (this._jsOptions.converters !== ConvertersOptions.AllObjects) {
+            this.forEachTopLevel(blankLocations, f);
+            return;
         }
+
+        // Top levels that aren't objects, such as arrays, need converters,
+        // too.  A map of objects can share its name with the object type.
+        const names = new Set<Name>();
+        this.forEachTopLevel(
+            blankLocations,
+            (t, name) => {
+                names.add(name);
+                f(t, name);
+            },
+            (t) => t.kind !== "class" && t.kind !== "object",
+        );
+        this.forEachObject(blankLocations, (t: ObjectType, name: Name) => {
+            if (!names.has(name)) f(t, name);
+        });
     }
 
     protected emitConvertModuleHelpers(): void {
@@ -380,6 +397,7 @@ export class JavaScriptRenderer extends ConvenienceRenderer {
 }
 
 function prettyTypeName(typ${anyAnnotation})${stringAnnotation} {
+    if (typ === null) return "null";
     if (Array.isArray(typ)) {
         if (typ.length === 2 && typ[0] === undefined) {
             return \`an optional \${prettyTypeName(typ[1])}\`;
@@ -395,7 +413,7 @@ function prettyTypeName(typ${anyAnnotation})${stringAnnotation} {
 
 function jsonToJSProps(typ${anyAnnotation})${anyAnnotation} {
     if (typ.jsonToJS === undefined) {
-        const map${anyAnnotation} = {};
+        const map${anyAnnotation} = Object.create(null);
         typ.props.forEach((p${anyAnnotation}) => map[p.json] = { key: p.js, typ: p.typ });
         typ.jsonToJS = map;
     }
@@ -404,7 +422,7 @@ function jsonToJSProps(typ${anyAnnotation})${anyAnnotation} {
 
 function jsToJSONProps(typ${anyAnnotation})${anyAnnotation} {
     if (typ.jsToJSON === undefined) {
-        const map${anyAnnotation} = {};
+        const map${anyAnnotation} = Object.create(null);
         typ.props.forEach((p${anyAnnotation}) => map[p.js] = { key: p.json, typ: p.typ });
         typ.jsToJSON = map;
     }
@@ -452,23 +470,32 @@ ${hasArrayConstraints ? '        if ((typ.min !== undefined && val.length < typ.
         return d;
     }
 
+    function setProperty(obj${anyAnnotation}, key${stringAnnotation}, value${anyAnnotation}) {
+        if (key === "__proto__") {
+            // Assigning to __proto__ would set the prototype instead
+            Object.defineProperty(obj, key, { value, configurable: true, enumerable: true, writable: true });
+        } else {
+            obj[key] = value;
+        }
+    }
+
     function transformObject(props${anyMapAnnotation}, additional${anyAnnotation}, val${anyAnnotation})${anyAnnotation} {
-        if (val === null || typeof val !== "object" || Array.isArray(val)) {
+        if (val === null || typeof val !== "object" || Array.isArray(val) || val instanceof Date) {
             return invalidValue(l(ref || "object"), val, key, parent);
         }
         const result${anyAnnotation} = {};
         Object.getOwnPropertyNames(props).forEach(key => {
             const prop = props[key];
             const v = Object.prototype.hasOwnProperty.call(val, key) ? val[key] : undefined;
-            result[prop.key] = transform(v, prop.typ, getProps, key, ref);
+            setProperty(result, prop.key, transform(v, prop.typ, getProps, key, ref));
         });
         Object.getOwnPropertyNames(val).forEach(key => {
             if (!Object.prototype.hasOwnProperty.call(props, key)) {
-                result[key] = ${
+                setProperty(result, key, ${
                     this._jsOptions.runtimeTypecheckIgnoreUnknownProperties
                         ? "val[key]"
                         : "transform(val[key], additional, getProps, key, ref)"
-                };
+                });
             }
         });
         return result;
@@ -585,39 +612,37 @@ function r(name${stringAnnotation}) {
                   .replace(/\.[^.]+$/, "");
     }
 
-    protected emitUsageImportComment(givenOutputFilename: string): void {
-        this.emitLine(
-            '//   const Convert = require("./',
+    protected usageImport(givenOutputFilename: string): Sourcelike {
+        return [
+            'const Convert = require("./',
             this.usageModuleName(givenOutputFilename),
             '");',
-        );
+        ];
     }
 
     protected emitUsageComments(givenOutputFilename: string): void {
-        this.emitMultiline(`// To parse this data:
-//`);
-
-        this.emitUsageImportComment(givenOutputFilename);
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_t, name) => {
-            const camelCaseName = modifySource(camelCase, name);
-            this.emitLine(
-                "//   const ",
-                camelCaseName,
-                " = Convert.to",
-                name,
-                "(json);",
-            );
-        });
-        if (this._jsOptions.runtimeTypecheck) {
-            this.emitLine("//");
-            this.emitLine(
-                "// These functions will throw an error if the JSON doesn't",
-            );
-            this.emitLine(
-                "// match the expected interface, even if the JSON is valid.",
-            );
-        }
+        this.emitUsageGuide([
+            this.usageImport(givenOutputFilename),
+            ...this.topLevelExamples((_t, name) => {
+                const variable = modifySource(camelCase, name);
+                return [
+                    [
+                        "const ",
+                        variable,
+                        " = Convert.",
+                        this.deserializerFunctionName(name),
+                        "(json);",
+                    ],
+                    [
+                        "const json = Convert.",
+                        this.serializerFunctionName(name),
+                        "(",
+                        variable,
+                        ");",
+                    ],
+                ];
+            }),
+        ]);
     }
 
     protected emitModuleExports(): void {
@@ -631,15 +656,7 @@ function r(name${stringAnnotation}) {
                 this.emitLine('"', deserializer, '": ', deserializer, ",");
             };
 
-            switch (this._jsOptions.converters) {
-                case ConvertersOptions.AllObjects:
-                    this.forEachObject("none", exporter);
-                    break;
-
-                default:
-                    this.forEachTopLevel("none", exporter);
-                    break;
-            }
+            this.forEachConvertedType("none", exporter);
         });
     }
 

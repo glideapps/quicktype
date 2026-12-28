@@ -43,6 +43,18 @@ export class JSONSchemaTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsDiscriminatedUnions(): boolean {
+        return true;
+    }
+
+    public get supportsUntaggedUnions(): boolean {
+        return true;
+    }
+
+    public get rejectsUnknownProperties(): boolean {
+        return true;
+    }
+
     protected makeRenderer<Lang extends LanguageName = "json-schema">(
         renderContext: RenderContext,
         _untypedOptionValues: RendererOptions<Lang>,

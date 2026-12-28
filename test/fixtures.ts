@@ -176,10 +176,7 @@ export abstract class Fixture {
 
     async setup(): Promise<void> {}
 
-    abstract getSamples(sources: string[]): {
-        priority: Sample[];
-        others: Sample[];
-    };
+    abstract getSamples(sources: string[]): Sample[];
 
     abstract runWithSample(
         sample: Sample,
@@ -288,7 +285,20 @@ abstract class LanguageFixture extends Fixture {
             return;
         }
 
-        shell.cp("-R", this.language.base, cwd);
+        // Link the installed packages instead of copying them for every sample:
+        // they can take more than 100 MB.
+        const packages = path.resolve(this.language.base, "node_modules");
+        fs.cpSync(this.language.base, cwd, {
+            recursive: true,
+            filter: (source) => path.resolve(source) !== packages,
+        });
+        if (fs.existsSync(packages)) {
+            fs.symlinkSync(
+                packages,
+                path.join(cwd, "node_modules"),
+                "junction",
+            );
+        }
 
         if (this.language.copyInput) {
             shell.cp(sampleFile, cwd);
@@ -503,25 +513,14 @@ class JSONFixture extends LanguageFixture {
         return false;
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         // FIXME: this should only run once
         const prioritySamples = _.concat(
             testsInDir("test/inputs/json/priority", "json"),
             testsInDir("test/inputs/json/samples", "json"),
         );
 
-        const skipMiscJSON =
-            process.env.QUICKTEST !== undefined || this.language.skipMiscJSON;
-        const miscSamples = skipMiscJSON
-            ? []
-            : testsInDir("test/inputs/json/misc", "json");
-
-        let { priority, others } = samplesFromSources(
-            sources,
-            prioritySamples,
-            miscSamples,
-            "json",
-        );
+        const samples = samplesFromSources(sources, prioritySamples, "json");
 
         const combinationInputs = _.map([1, 2, 3, 4], (n) =>
             _.find(prioritySamples, (p) =>
@@ -546,12 +545,8 @@ class JSONFixture extends LanguageFixture {
                             return [];
                         }
 
-                        const input = _.find(
-                            ([] as string[]).concat(
-                                prioritySamples,
-                                miscSamples,
-                            ),
-                            (p) => p.endsWith(`/${filename}`),
+                        const input = _.find(prioritySamples, (p) =>
+                            p.endsWith(`/${filename}`),
                         );
 
                         if (input === undefined) {
@@ -576,10 +571,10 @@ class JSONFixture extends LanguageFixture {
                     }));
                 })
                 .value();
-            priority = quickTestSamples.concat(priority);
+            return quickTestSamples.concat(samples);
         }
 
-        return { priority, others };
+        return samples;
     }
 }
 
@@ -610,7 +605,6 @@ class JSONToXToYFixture extends JSONFixture {
             output: languageXOutputFilename,
             topLevel: "TopLevel",
             skipJSON,
-            skipMiscJSON: false,
             skipSchema: [],
             rendererOptions,
             quickTestRendererOptions: [],
@@ -674,9 +668,7 @@ class JSONSchemaJSONFixture extends JSONToXToYFixture {
     constructor(language: languages.Language) {
         const skipJSON = [
             "blns-object.json", // AJV refuses to even "compile" the schema we generate
-            "31189.json", // same here
-            "437e7.json", // uri/string confusion
-            "ed095.json", // same here on Travis
+            "proto-property.json", // AJV ignores schemas for properties named `__proto__`
         ];
         super("schema-json", "schema", "schema.json", {}, skipJSON, language);
     }
@@ -741,70 +733,9 @@ class JSONSchemaJSONFixture extends JSONToXToYFixture {
     }
 }
 
-// These are all inputs where the top-level type is not directly
-// converted to TypeScript, mostly arrays.
-const skipTypeScriptTests = [
-    "no-classes.json",
-    "optional-union.json",
-    "pokedex.json", // Enums are screwed up: https://github.com/YousefED/typescript-json-schema/issues/186
-    "github-events.json",
-    "kotlin-enum-class-case-collision.json",
-    "bug855-short.json",
-    "bug863.json",
-    "issue2680-object-array.json",
-    "issue2680-scalar-array.json",
-    "00c36.json",
-    "010b1.json",
-    "050b0.json",
-    "06bee.json",
-    "07c75.json",
-    "0a91a.json",
-    "10be4.json",
-    "13d8d.json",
-    "176f1.json", // Enum screwed up
-    "1a7f5.json",
-    "262f0.json", // Enum screwed up
-    "2df80.json",
-    "32d5c.json",
-    "33d2e.json", // Enum screwed up
-    "34702.json", // Enum screwed up
-    "3536b.json",
-    "3e9a3.json", // duplicate top-level type: https://github.com/quicktype/quicktype/issues/726
-    "3f1ce.json", // Enum screwed up
-    "43970.json",
-    "570ec.json",
-    "5eae5.json",
-    "65dec.json", // duplicate top-level type
-    "66121.json",
-    "6dec6.json", // Enum screwed up
-    "6eb00.json",
-    "77392.json",
-    "7f568.json",
-    "7eb30.json", // duplicate top-level type
-    "7fbfb.json",
-    "9847b.json",
-    "996bd.json",
-    "9a503.json",
-    "9eed5.json",
-    "a45b0.json",
-    "ab0d1.json",
-    "ad8be.json",
-    "ae9ca.json", // Enum screwed up
-    "af2d1.json", // Enum screwed up
-    "b4865.json",
-    "c8c7e.json",
-    "cb0cc.json", // Enum screwed up
-    "cda6c.json",
-    "dbfb3.json", // Enum screwed up
-    "e2a58.json",
-    "e53b5.json",
-    "e8a0b.json",
-    "e8b04.json",
-    "ed095.json", // top-level is a map
-    "f3139.json",
-    "f3edf.json",
-    "f466a.json",
-];
+// These are inputs where the generated TypeScript doesn't declare a type for the
+// top level.
+const skipTypeScriptTests: string[] = ["bug855-short.json"];
 
 class JSONTypeScriptFixture extends JSONToXToYFixture {
     constructor(language: languages.Language) {
@@ -824,6 +755,38 @@ class JSONTypeScriptFixture extends JSONToXToYFixture {
     }
 }
 
+// OpenAPI is an input, too, so this also generates a document from the generated
+// document, and tests that it describes the same JSON.
+class OpenAPIJSONFixture extends JSONFixture {
+    async test(
+        filename: string,
+        additionalRendererOptions: RendererOptions,
+        additionalFiles: string[],
+    ): Promise<number> {
+        await super.test(filename, additionalRendererOptions, additionalFiles);
+
+        const source = "source.yaml";
+        shell.mv(this.language.output, source);
+        await quicktypeForLanguage(
+            this.language,
+            source,
+            "openapi",
+            true,
+            additionalRendererOptions,
+        );
+        compareJsonFileToJson(
+            comparisonArgs(
+                this.language,
+                filename,
+                filename,
+                additionalRendererOptions,
+            ),
+        );
+
+        return 1;
+    }
+}
+
 // This fixture tests generating code from JSON Schema.
 class JSONSchemaFixture extends LanguageFixture {
     constructor(
@@ -837,14 +800,9 @@ class JSONSchemaFixture extends LanguageFixture {
         return this.name === name || name === "schema";
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const prioritySamples = testsInDir("test/inputs/schema/", "schema");
-        const samples = samplesFromSources(
-            sources,
-            prioritySamples,
-            [],
-            "schema",
-        );
+        const samples = samplesFromSources(sources, prioritySamples, "schema");
 
         if (sources.length === 0 && INCLUDE_RENDERER_OPTION_SAMPLES) {
             // Pinned-input quick-test entries that name a `.schema` file
@@ -879,7 +837,7 @@ class JSONSchemaFixture extends LanguageFixture {
                     ];
                 })
                 .value();
-            samples.priority = quickTestSamples.concat(samples.priority);
+            return quickTestSamples.concat(samples);
         }
 
         return samples;
@@ -974,11 +932,10 @@ class RubySchemaSyntaxFixture extends JSONSchemaFixture {
         );
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         return samplesFromSources(
             sources,
             ["test/inputs/schema/keyword-unions.schema"],
-            [],
             "schema",
         );
     }
@@ -991,11 +948,10 @@ class LeadingCommentsGoFixture extends JSONSchemaFixture {
         super(languages.GoLanguage, "schema-golang-leading-comments");
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         return samplesFromSources(
             sources,
             ["test/inputs/schema/date-time.schema"],
-            [],
             "schema",
         );
     }
@@ -1266,6 +1222,14 @@ const commentInjectionTreeSitterTargets: TreeSitterTarget[] = [
         schema: commentInjectionSchema,
     },
     {
+        displayName: "sorbet",
+        language: languages.SorbetLanguage,
+        output: "TopLevel.rb",
+        wasmModule: "tree-sitter-ruby/tree-sitter-ruby.wasm",
+        extensions: [".rb"],
+        schema: commentInjectionSchema,
+    },
+    {
         displayName: "python",
         language: languages.PythonLanguage,
         output: "quicktype.py",
@@ -1327,8 +1291,8 @@ class CommentInjectionSchemaFixture extends JSONSchemaFixture {
         return this.name === name || name === "comment-injection";
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
-        return samplesFromSources(sources, this._samples, [], "schema");
+    getSamples(sources: string[]): Sample[] {
+        return samplesFromSources(sources, this._samples, "schema");
     }
 }
 
@@ -1362,7 +1326,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
 
     async setup(): Promise<void> {}
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const commentInjectionSamples = [
             commentInjectionSchema,
             commentInjectionNestedCommentSchema,
@@ -1373,10 +1337,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
             saveOutput: false,
         });
         if (sources.length === 0) {
-            return {
-                priority: commentInjectionSamples.map(makeSample),
-                others: [],
-            };
+            return commentInjectionSamples.map(makeSample);
         }
 
         const sourcePaths = _.flatMap(sources, (source) =>
@@ -1389,7 +1350,7 @@ class CommentInjectionTreeSitterFixture extends Fixture {
                 (source) => path.basename(source) === path.basename(schema),
             ),
         );
-        return { priority: selected.map(makeSample), others: [] };
+        return selected.map(makeSample);
     }
 
     private readonly _treeSitterLanguages = new Map<string, unknown>();
@@ -1602,9 +1563,9 @@ class GraphQLFixture extends LanguageFixture {
         );
     }
 
-    getSamples(sources: string[]): { priority: Sample[]; others: Sample[] } {
+    getSamples(sources: string[]): Sample[] {
         const prioritySamples = testsInDir("test/inputs/graphql/", "graphql");
-        return samplesFromSources(sources, prioritySamples, [], "graphql");
+        return samplesFromSources(sources, prioritySamples, "graphql");
     }
 
     shouldSkipTest(_sample: Sample): boolean {
@@ -1664,6 +1625,14 @@ export const allFixtures: Fixture[] = [
         languages.CSharpLanguageSystemTextJson,
         "csharp-SystemTextJson",
     ),
+    new JSONFixture(languages.CSharp15Language, "csharp-15"),
+    new JSONFixture(
+        languages.CSharp15LanguageNewtonsoft,
+        "csharp-15-NewtonSoft",
+    ),
+    new JSONFixture(languages.FSharpLanguage),
+    new JSONFixture(languages.LeanLanguage),
+    new JSONFixture(languages.OCamlLanguage),
     new JSONFixture(languages.JavaLanguage),
     new JSONFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1683,7 +1652,14 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.PHPLanguage),
     new JSONFixture(languages.RustLanguage),
     new JSONFixture(languages.BloodLanguage),
+    new JSONFixture(languages.ProtobufLanguage),
+    new OpenAPIJSONFixture(languages.OpenAPILanguage),
+    new OpenAPIJSONFixture(languages.OpenAPI30Language, "openapi-3.0"),
     new JSONFixture(languages.RubyLanguage),
+    new JSONFixture(languages.SorbetLanguage),
+    new JSONFixture(languages.JuliaLanguage),
+    new JSONFixture(languages.LuaLanguage),
+    new JSONFixture(languages.ZigLanguage),
     new JSONFixture(languages.PythonLanguage),
     new JSONFixture(languages.ElmLanguage),
     new JSONFixture(languages.SwiftLanguage),
@@ -1695,6 +1671,10 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.TypeScriptLanguage),
     new JSONFixture(languages.TypeScriptZodLanguage),
     new JSONFixture(languages.TypeScriptEffectSchemaLanguage),
+    new JSONFixture(
+        languages.TypeScriptEffectSchema3Language,
+        "typescript-effect-schema-3",
+    ),
     new JSONFixture(languages.FlowLanguage),
     new JSONFixture(languages.JavaScriptLanguage),
     new JSONFixture(languages.KotlinLanguage),
@@ -1706,6 +1686,7 @@ export const allFixtures: Fixture[] = [
     new JSONFixture(languages.PikeLanguage),
     new JSONFixture(languages.HaskellLanguage),
     new JSONFixture(languages.ElixirLanguage),
+    new JSONFixture(languages.GleamLanguage),
     new JSONFixture(languages.JavaScriptPropTypesLanguage),
     new JSONSchemaJSONFixture(languages.CSharpLanguage),
     new JSONTypeScriptFixture(languages.CSharpLanguage),
@@ -1720,6 +1701,14 @@ export const allFixtures: Fixture[] = [
         languages.CSharpLanguageSystemTextJson,
         "schema-csharp-SystemTextJson",
     ),
+    new JSONSchemaFixture(languages.CSharp15Language, "schema-csharp-15"),
+    new JSONSchemaFixture(
+        languages.CSharp15LanguageNewtonsoft,
+        "schema-csharp-15-NewtonSoft",
+    ),
+    new JSONSchemaFixture(languages.FSharpLanguage),
+    new JSONSchemaFixture(languages.LeanLanguage),
+    new JSONSchemaFixture(languages.OCamlLanguage),
     new JSONSchemaFixture(languages.JavaLanguage),
     new JSONSchemaFixture(
         languages.JavaLanguageWithLegacyDateTime,
@@ -1735,8 +1724,15 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.CPlusPlusLanguage),
     new JSONSchemaFixture(languages.RustLanguage),
     new JSONSchemaFixture(languages.BloodLanguage),
+    new JSONSchemaFixture(languages.ProtobufLanguage),
+    new JSONSchemaFixture(languages.OpenAPILanguage),
+    new JSONSchemaFixture(languages.OpenAPI30Language, "schema-openapi-3.0"),
     new JSONSchemaFixture(languages.RubyLanguage),
     new RubySchemaSyntaxFixture(),
+    new JSONSchemaFixture(languages.SorbetLanguage),
+    new JSONSchemaFixture(languages.JuliaLanguage),
+    new JSONSchemaFixture(languages.LuaLanguage),
+    new JSONSchemaFixture(languages.ZigLanguage),
     new JSONSchemaFixture(languages.PythonLanguage),
     new JSONSchemaFixture(languages.PHPLanguage),
     new JSONSchemaFixture(languages.ElmLanguage),
@@ -1745,6 +1741,10 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.TypeScriptLanguage),
     new JSONSchemaFixture(languages.TypeScriptZodLanguage),
     new JSONSchemaFixture(languages.TypeScriptEffectSchemaLanguage),
+    new JSONSchemaFixture(
+        languages.TypeScriptEffectSchema3Language,
+        "schema-typescript-effect-schema-3",
+    ),
     new JSONSchemaFixture(languages.FlowLanguage),
     new JSONSchemaFixture(languages.JavaScriptLanguage),
     new JSONSchemaFixture(languages.JavaScriptPropTypesLanguage),
@@ -1763,6 +1763,7 @@ export const allFixtures: Fixture[] = [
     new JSONSchemaFixture(languages.PikeLanguage),
     new JSONSchemaFixture(languages.HaskellLanguage),
     new JSONSchemaFixture(languages.ElixirLanguage),
+    new JSONSchemaFixture(languages.GleamLanguage),
     new CommentInjectionSchemaFixture(languages.TypeScriptLanguage),
     new CommentInjectionSchemaFixture(languages.ObjectiveCLanguage),
     new CommentInjectionSchemaFixture(languages.TypeScriptZodLanguage, [

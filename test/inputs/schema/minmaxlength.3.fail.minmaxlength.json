@@ -1,0 +1,10 @@
+{
+    "minlength": "aaaa",
+    "maxlength": "bbb",
+    "minmaxlength": "cccc",
+    "union": "dddddd",
+    "inUnion": "cccc",
+    "minMaxUnion": "eeeee",
+    "intersection": "sixsix",
+    "minMaxIntersection": "gggg"
+}

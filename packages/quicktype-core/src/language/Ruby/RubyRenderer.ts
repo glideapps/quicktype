@@ -16,12 +16,12 @@ import { snakeCase } from "../../support/Strings.js";
 import type { TargetLanguage } from "../../TargetLanguage.js";
 import {
     ArrayType,
-    type ClassProperty,
-    ClassType,
+    type ClassType,
     type EnumType,
-    MapType,
     type Type,
     type UnionType,
+    discriminatedUnionForType,
+    isPrimitiveStringTypeKind,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -29,7 +29,7 @@ import {
     removeNullFromUnion,
 } from "../../Type/TypeUtils.js";
 
-import { globals } from "./constants.js";
+import { dryStructConstants, globals } from "./constants.js";
 import type { rubyOptions } from "./language.js";
 import {
     Strictness,
@@ -56,8 +56,11 @@ export class RubyRenderer extends ConvenienceRenderer {
         return true;
     }
 
+    // Classes and the unions that are emitted as classes (emitUnion) can be
+    // forward declared with `class Name < Dry::Struct; end`.
     protected canBeForwardDeclared(t: Type): boolean {
-        return t.kind === "class";
+        if (t.kind === "class") return true;
+        return t.kind === "union" && this.unionNeedsName(t as UnionType);
     }
 
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
@@ -68,6 +71,9 @@ export class RubyRenderer extends ConvenienceRenderer {
             "Dry",
             "Constructor",
             "Self",
+            // Without a namespace, these names refer to the constants that the
+            // generated classes inherit from `Dry::Struct`.
+            ...(this._options.namespace === "" ? dryStructConstants : []),
         ] as const;
     }
 
@@ -151,7 +157,16 @@ export class RubyRenderer extends ConvenienceRenderer {
             (_nullType) => ["Types::Nil", optional],
             (_boolType) => ["Types::Bool", optional],
             (integerType) => ["Types::Integer", minMax(integerType), optional],
-            (doubleType) => ["Types::Double", minMax(doubleType), optional],
+            (doubleType) => {
+                const constraint = minMax(doubleType);
+                if (constraint === "") return ["Types::Double", optional];
+                // `Types::Double` is a sum, whose constraint also runs on
+                // values that aren't numbers, and raises for them.
+                return [
+                    `(Types::Strict::Float${constraint} | Types::Strict::Integer${constraint})`,
+                    optional,
+                ];
+            },
             (stringType) => [
                 "Types::String",
                 length(stringType),
@@ -199,114 +214,6 @@ export class RubyRenderer extends ConvenienceRenderer {
         );
     }
 
-    private exampleUse(
-        t: Type,
-        exp: Sourcelike,
-        depth = 6,
-        optional = false,
-    ): Sourcelike {
-        if (depth-- <= 0) {
-            return exp;
-        }
-
-        const safeNav = optional ? "&" : "";
-
-        return matchType<Sourcelike>(
-            t,
-            (_anyType) => exp,
-            (_nullType) => [exp, ".nil?"],
-            (_boolType) => exp,
-            (_integerType) => [exp, ".even?"],
-            (_doubleType) => exp,
-            (_stringType) => exp,
-            (arrayType) =>
-                this.exampleUse(
-                    arrayType.items,
-                    [exp, safeNav, ".first"],
-                    depth,
-                ),
-            (classType) => {
-                let info: { name: Name; prop: ClassProperty } | undefined;
-                this.forEachClassProperty(
-                    classType,
-                    "none",
-                    (name, _json, prop) => {
-                        if (
-                            ["class", "map", "array"].includes(prop.type.kind)
-                        ) {
-                            info = { name, prop };
-                        } else if (info === undefined) {
-                            info = { name, prop };
-                        }
-                    },
-                );
-                if (info !== undefined) {
-                    return this.exampleUse(
-                        info.prop.type,
-                        [exp, safeNav, ".", info.name],
-                        depth,
-                        info.prop.isOptional,
-                    );
-                }
-
-                return exp;
-            },
-            (mapType) =>
-                this.exampleUse(mapType.values, [exp, safeNav, '["…"]'], depth),
-            (enumType) => {
-                let name: Name | undefined;
-                // FIXME: This is a terrible way to get the first enum case name.
-                this.forEachEnumCase(enumType, "none", (theName) => {
-                    if (name === undefined) {
-                        name = theName;
-                    }
-                });
-                if (name !== undefined) {
-                    return [
-                        exp,
-                        " == ",
-                        this.nameForNamedType(enumType),
-                        "::",
-                        name,
-                    ];
-                }
-
-                return exp;
-            },
-            (unionType) => {
-                const nullable = nullableFromUnion(unionType);
-                if (nullable !== null) {
-                    if (["class", "map", "array"].includes(nullable.kind)) {
-                        return this.exampleUse(nullable, exp, depth, true);
-                    }
-
-                    return [exp, ".nil?"];
-                }
-
-                return exp;
-            },
-            (_transformed) => exp,
-        );
-    }
-
-    private jsonSample(t: Type): Sourcelike {
-        function inner(): string {
-            if (t instanceof ArrayType) {
-                return "[…]";
-            }
-            if (t instanceof MapType) {
-                return "{…}";
-            }
-            if (t instanceof ClassType) {
-                return "{…}";
-            }
-
-            return "…";
-        }
-
-        return `"${inner()}"`;
-    }
-
     private fromDynamic(
         t: Type,
         e: Sourcelike,
@@ -338,7 +245,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                     e,
                     ")",
                 ];
-                return optional ? [e, " ? ", expression, " : nil"] : expression;
+                return optional
+                    ? [e, ".nil? ? nil : ", expression]
+                    : expression;
             },
             (mapType) => [
                 ["Types::Hash", optional ? ".optional" : "", "[", e, "]"],
@@ -373,7 +282,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                     e,
                     ")",
                 ];
-                return optional ? [e, " ? ", expression, " : nil"] : expression;
+                return optional
+                    ? [e, ".nil? ? nil : ", expression]
+                    : expression;
             },
             (_transformed) => primitive,
         );
@@ -405,7 +316,9 @@ export class RubyRenderer extends ConvenienceRenderer {
                 optional ? "&" : "",
                 ".map { |k, v| [k, ",
                 this.toDynamic(mapType.values, "v"),
-                "] }.to_h",
+                "] }",
+                optional ? "&" : "",
+                ".to_h",
             ],
             (_enumType) => e,
             (unionType) => {
@@ -684,6 +597,32 @@ export class RubyRenderer extends ConvenienceRenderer {
                 const memberNames = Array.from(u.getChildren()).map((member) =>
                     this.nameForUnionMember(u, member),
                 );
+                const discriminated = discriminatedUnionForType(u);
+                if (discriminated !== undefined) {
+                    const { property, values } = discriminated;
+                    this.emitLine("d = Types::Hash[d]");
+                    this.emitLine('case d["', stringEscape(property), '"]');
+                    values.forEach((value, o) => {
+                        const name = this.nameForUnionMember(u, o);
+                        this.emitLine('when "', stringEscape(value), '"');
+                        this.indent(() => {
+                            this.emitLine(
+                                "return new(",
+                                name,
+                                ": ",
+                                this.fromDynamic(o, "d"),
+                                memberNames
+                                    .filter((n) => n !== name)
+                                    .map((n) => [", ", n, ": nil"]),
+                                ")",
+                            );
+                        });
+                    });
+                    this.emitLine("end");
+                    this.emitLine('raise "Invalid union"');
+                    return;
+                }
+
                 this.forEachUnionMember(
                     u,
                     u.getChildren(),
@@ -809,8 +748,8 @@ export class RubyRenderer extends ConvenienceRenderer {
                             has.hash || t.kind === "map" || t.kind === "class",
                         string:
                             has.string ||
-                            t.kind === "string" ||
-                            t.kind === "enum",
+                            t.kind === "enum" ||
+                            isPrimitiveStringTypeKind(t.kind),
                         double: has.double || t.kind === "double",
                     };
                 });
@@ -819,16 +758,17 @@ export class RubyRenderer extends ConvenienceRenderer {
                         ["Integer"],
                         [` = ${this._options.strictness}Integer`],
                     ]);
-                if (this._options.strictness === Strictness.Strict && has.nil)
+                // `Coercible` has no `Nil` and no `Bool`.
+                if (has.nil)
                     declarations.push([
                         ["Nil"],
-                        [` = ${this._options.strictness}Nil`],
+                        [` = ${Strictness.Strict}Nil`],
                     ]);
 
                 if (has.bool)
                     declarations.push([
                         ["Bool"],
-                        [` = ${this._options.strictness}Bool`],
+                        [` = ${Strictness.Strict}Bool`],
                     ]);
                 if (has.hash)
                     declarations.push([
@@ -848,6 +788,14 @@ export class RubyRenderer extends ConvenienceRenderer {
                         ],
                     ]);
             }
+
+            if (
+                this._options.strictness === Strictness.None &&
+                [...this.typeGraph.allTypesUnordered()].some(
+                    (t) => t.kind === "double",
+                )
+            )
+                declarations.push([["Double"], [" = Float | Integer"]]);
 
             this.forEachEnum("none", (enumType, enumName) => {
                 const cases: Sourcelike[][] = [];
@@ -880,32 +828,15 @@ export class RubyRenderer extends ConvenienceRenderer {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            this.emitLine(
-                "# This code may look unusually verbose for Ruby (and it is), but",
-            );
-            this.emitLine(
-                "# it performs some subtle and complex validation of JSON data.",
-            );
-            this.emitLine("#");
-            this.emitLine(
-                "# To parse this JSON, add 'dry-struct' and 'dry-types' gems, then do:",
-            );
-            this.emitLine("#");
-            this.forEachTopLevel("none", (topLevel, name) => {
-                const variable = modifySource(snakeCase, name);
-                this.emitLine(
-                    "#   ",
-                    variable,
-                    " = ",
-                    name,
-                    ".from_json! ",
-                    this.jsonSample(topLevel),
-                );
-                this.emitLine("#   puts ", this.exampleUse(topLevel, variable));
-                this.emitLine("#");
-            });
-            this.emitLine(
-                "# If from_json! succeeds, the value returned matches the schema.",
+            this.emitUsageGuide(
+                this.topLevelExamples((_t, name) => {
+                    const variable = modifySource(snakeCase, name);
+                    return [
+                        [variable, " = ", name, ".from_json!(json)"],
+                        ["json = ", variable, ".to_json"],
+                    ];
+                }),
+                ["dry-struct", "dry-types"],
             );
         }
 
@@ -950,7 +881,7 @@ export class RubyRenderer extends ConvenienceRenderer {
                         // it for arrays.
                         const needsToJsonDefined =
                             topLevel instanceof ArrayType &&
-                            !topLevel.items.isPrimitive();
+                            !this.marshalsImplicitlyToDynamic(topLevel);
 
                         const classDeclaration = (): void => {
                             this.emitBlock(["class ", name], () => {

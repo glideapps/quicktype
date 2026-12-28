@@ -1,5 +1,6 @@
 import { arrayIntercalate, iterableSome } from "collection-utils";
 
+import type { ForbiddenWordsInfo } from "../../ConvenienceRenderer.js";
 import {
     minMaxItemsForType,
     minMaxLengthForType,
@@ -7,8 +8,7 @@ import {
     patternForType,
 } from "../../attributes/Constraints.js";
 import type { Name } from "../../Naming.js";
-import { type Sourcelike, modifySource } from "../../Source.js";
-import { camelCase } from "../../support/Strings.js";
+import type { Sourcelike } from "../../Source.js";
 import { mustNotHappen } from "../../support/Support.js";
 import {
     type ArrayType,
@@ -16,9 +16,11 @@ import {
     ClassType,
     type EnumType,
     type MapType,
+    type ObjectType,
     type PrimitiveType,
     type Type,
     UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import { matchType, nullableFromUnion } from "../../Type/TypeUtils.js";
 
@@ -26,6 +28,17 @@ import { KotlinRenderer } from "./KotlinRenderer.js";
 import { stringEscape, unionMemberMatchPriority } from "./utils.js";
 
 export class KotlinJacksonRenderer extends KotlinRenderer {
+    protected forbiddenForObjectProperties(
+        o: ObjectType,
+        className: Name,
+    ): ForbiddenWordsInfo {
+        const info = super.forbiddenForObjectProperties(o, className);
+        // `toJson` of the top-level classes uses the `mapper` variable.
+        return iterableSome(this.topLevels.values(), (t) => t === o)
+            ? { ...info, names: [...info.names, "mapper"] }
+            : info;
+    }
+
     protected forbiddenNamesForGlobalNamespace(): readonly string[] {
         return [
             ...super.forbiddenNamesForGlobalNamespace(),
@@ -80,19 +93,7 @@ export class KotlinJacksonRenderer extends KotlinRenderer {
     }
 
     protected emitUsageHeader(): void {
-        this.emitLine(
-            "// To parse the JSON, install jackson-module-kotlin and do:",
-        );
-        this.emitLine("//");
-        this.forEachTopLevel("none", (_, name) => {
-            this.emitLine(
-                "//   val ",
-                modifySource(camelCase, name),
-                " = ",
-                name,
-                ".fromJson(jsonString)",
-            );
-        });
+        this.emitFromJsonUsageGuide("jackson-module-kotlin");
     }
 
     protected emitHeader(): void {
@@ -477,7 +478,27 @@ private fun <T> ObjectMapper.convert(k: kotlin.reflect.KClass<*>, fromJson: (Jso
         });
         this.emitLine("})");
         this.ensureBlankLine();
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlock("companion object", () => {
+            if (discriminated !== undefined) {
+                const { property, values } = discriminated;
+                this.emitBlock(
+                    [
+                        "fun fromJson(jn: JsonNode): ",
+                        unionName,
+                        ` = when (jn.get("${stringEscape(property)}")?.asText())`,
+                    ],
+                    () => {
+                        this.emitDiscriminatedUnionCases(
+                            u,
+                            values,
+                            () => "mapper.convertValue(jn)",
+                        );
+                    },
+                );
+                return;
+            }
+
             this.emitLine(
                 "fun fromJson(jn: JsonNode): ",
                 unionName,

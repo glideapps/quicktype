@@ -1,4 +1,4 @@
-import { arrayIntercalate } from "collection-utils";
+import { arrayIntercalate, iterableSome } from "collection-utils";
 
 import {
     anyTypeIssueAnnotation,
@@ -20,11 +20,13 @@ import {
     ArrayType,
     type ClassProperty,
     type ClassType,
+    type DiscriminatedUnion,
     EnumType,
     MapType,
     type Type,
     type TypeKind,
     type UnionType,
+    discriminatedUnionForType,
 } from "../../Type/index.js";
 import {
     matchType,
@@ -240,109 +242,60 @@ export class SwiftRenderer extends ConvenienceRenderer {
         return null;
     }
 
-    private renderSingleFileHeaderComments(): void {
-        this.emitLineOnce(
-            "// This file was generated from JSON Schema using quicktype, do not modify it directly.",
-        );
-        this.emitLineOnce(
-            "// To parse the JSON, add this file to your project and do:",
-        );
-        this.emitLineOnce("//");
-        this.forEachTopLevel("none", (t, topLevelName) => {
-            if (
-                this._options.convenienceInitializers &&
-                !(t instanceof EnumType)
-            ) {
-                this.emitLineOnce(
-                    "//   let ",
-                    modifySource(camelCase, topLevelName),
-                    " = try ",
-                    topLevelName,
-                    "(json)",
-                );
-            } else {
-                this.emitLineOnce(
-                    "//   let ",
-                    modifySource(camelCase, topLevelName),
-                    " = ",
-                    "try? JSONDecoder().decode(",
-                    topLevelName,
-                    ".self, from: jsonData)",
-                );
-            }
-        });
+    private usageExamples(t: Type, name: Name): Sourcelike[] {
+        const variable = modifySource(camelCase, name);
+        const { convenienceInitializers, alamofire } = this._options;
+        const examples: Sourcelike[] = [];
+        if (convenienceInitializers && !(t instanceof EnumType)) {
+            examples.push(
+                ["let ", variable, " = try ", name, "(json)"],
+                ["let json = try ", variable, ".jsonString()"],
+            );
+        } else {
+            // The generated coders know how to handle dates.
+            const prefix =
+                convenienceInitializers || alamofire ? "newJSON" : "JSON";
+            examples.push(
+                [
+                    "let ",
+                    variable,
+                    ` = try ${prefix}Decoder().decode(`,
+                    name,
+                    ".self, from: data)",
+                ],
+                ["let data = try ", prefix, "Encoder().encode(", variable, ")"],
+            );
+        }
+
+        if (alamofire && iterableSome(this.topLevels, ([_, tl]) => tl === t)) {
+            examples.push([
+                "Alamofire.request(url).response",
+                name,
+                " { response in }",
+            ]);
+        }
+
+        return examples;
     }
 
-    private renderHeader(type: Type, name: Name): void {
+    private emitHeaderComments(examples: () => Sourcelike[]): void {
         if (this.leadingComments !== undefined) {
             this.emitComments(this.leadingComments);
         } else if (!this._options.justTypes) {
-            if (this._options.multiFileOutput) {
-                this.emitLineOnce(
-                    "// This file was generated from JSON Schema using quicktype, do not modify it directly.",
-                );
-                this.emitLineOnce(
-                    "// To parse the JSON, add this file to your project and do:",
-                );
-                this.emitLineOnce("//");
-                if (
-                    this._options.convenienceInitializers &&
-                    !(type instanceof EnumType)
-                ) {
-                    this.emitLine(
-                        "//   let ",
-                        modifySource(camelCase, name),
-                        " = try ",
-                        name,
-                        "(json)",
-                    );
-                } else {
-                    this.emitLine(
-                        "//   let ",
-                        modifySource(camelCase, name),
-                        " = ",
-                        "try? newJSONDecoder().decode(",
-                        name,
-                        ".self, from: jsonData)",
-                    );
-                }
+            this.emitUsageGuide(examples());
+            const { hashable, equatable } = this._options.protocol;
+            if (hashable || equatable) {
+                this.emitCommentLines([
+                    "",
+                    "Types that contain JSONAny can't be Hashable or Equatable.",
+                ]);
             }
+        }
+    }
 
-            if (this._options.alamofire) {
-                this.emitLine("//");
-                this.emitLine("// To parse values from Alamofire responses:");
-                this.emitLine("//");
-                this.emitLine(
-                    "//   Alamofire.request(url).response",
-                    name,
-                    " { response in",
-                );
-                this.emitLine(
-                    "//     if let ",
-                    modifySource(camelCase, name),
-                    " = response.result.value {",
-                );
-                this.emitLine("//       ...");
-                this.emitLine("//     }");
-                this.emitLine("//   }");
-            }
-
-            if (
-                this._options.protocol.hashable ||
-                this._options.protocol.equatable
-            ) {
-                this.emitLine("//");
-                this.emitLine("// Hashable or Equatable:");
-                this.emitLine(
-                    "// The compiler will not be able to synthesize the implementation of Hashable or Equatable",
-                );
-                this.emitLine(
-                    "// for types that require the use of JSONAny, nor will the implementation of Hashable be",
-                );
-                this.emitLine(
-                    "// synthesized for types that have collections (such as arrays or dictionaries).",
-                );
-            }
+    private renderHeader(type: Type, name: Name): void {
+        if (this._options.multiFileOutput) {
+            this.emitHeaderComments(() => this.usageExamples(type, name));
         }
 
         this.ensureBlankLine();
@@ -384,11 +337,13 @@ export class SwiftRenderer extends ConvenienceRenderer {
             protocols.push("Codable");
         }
 
-        if (this._options.protocol.hashable) {
+        // `NSObject` already is Hashable and Equatable.
+        const isObject = isClass && this._options.objcSupport;
+        if (this._options.protocol.hashable && !isObject) {
             protocols.push("Hashable");
         }
 
-        if (this._options.protocol.equatable) {
+        if (this._options.protocol.equatable && !isObject) {
             protocols.push("Equatable");
         }
 
@@ -612,13 +567,17 @@ export class SwiftRenderer extends ConvenienceRenderer {
                         "private enum K: String, CodingKey { case unused }",
                     );
                     this.emitBlockWithAccess(
-                        "init(from decoder: Decoder) throws",
+                        [
+                            isClass ? "required " : "",
+                            "init(from decoder: Decoder) throws",
+                        ],
                         () =>
                             this.emitLine(
                                 "_ = try decoder.container(keyedBy: K.self)",
                             ),
                     );
-                    if (!isClass)
+                    // Public structs get this initializer below.
+                    if (!isClass && this._options.accessLevel !== "public")
                         this.emitBlockWithAccess("init()", () => undefined);
                 }
 
@@ -711,6 +670,8 @@ export class SwiftRenderer extends ConvenienceRenderer {
                         );
                     }
                 }
+
+                if (isClass) this.emitEquality(c, className);
             },
         );
 
@@ -727,6 +688,48 @@ export class SwiftRenderer extends ConvenienceRenderer {
         }
 
         this.endFile();
+    }
+
+    /** Swift synthesizes these for structs and enums, but not for classes. */
+    private emitEquality(c: ClassType, className: Name): void {
+        const { equatable, hashable } = this._options.protocol;
+        // `NSObject` has its own.
+        if ((!equatable && !hashable) || this._options.objcSupport) return;
+
+        const names: Name[] = [];
+        this.forEachClassProperty(c, "none", (name) => {
+            names.push(name);
+        });
+
+        this.ensureBlankLine();
+        this.emitBlockWithAccess(
+            [
+                "static func == (lhs: ",
+                className,
+                ", rhs: ",
+                className,
+                ") -> Bool",
+            ],
+            () => {
+                if (names.length === 0) this.emitLine("return true");
+                names.forEach((name, i) => {
+                    this.emitLine(i === 0 ? "return " : "    && ", [
+                        "lhs.",
+                        name,
+                        " == rhs.",
+                        name,
+                    ]);
+                });
+            },
+        );
+
+        if (!hashable) return;
+        this.ensureBlankLine();
+        this.emitBlockWithAccess("func hash(into hasher: inout Hasher)", () => {
+            for (const name of names) {
+                this.emitLine("hasher.combine(", name, ")");
+            }
+        });
     }
 
     protected initializableProperties(c: ClassType): SwiftProperty[] {
@@ -963,6 +966,7 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
         const indirect = this.isCycleBreakerType(u) ? "indirect " : "";
         const [maybeNull, nonNulls] = removeNullFromUnion(u, sortBy);
+        const discriminated = discriminatedUnionForType(u);
         this.emitBlockWithAccess(
             [indirect, "enum ", unionName, this.getProtocolString("enum")],
             () => {
@@ -990,9 +994,32 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
                 if (!this._options.justTypes) {
                     this.ensureBlankLine();
+                    if (discriminated !== undefined) {
+                        this.emitBlock(
+                            "private enum CodingKeys: String, CodingKey",
+                            () => {
+                                this.emitLine(
+                                    'case discriminator = "',
+                                    stringEscape(discriminated.property),
+                                    '"',
+                                );
+                            },
+                        );
+                        this.ensureBlankLine();
+                    }
+
                     this.emitBlockWithAccess(
                         "init(from decoder: Decoder) throws",
                         () => {
+                            if (discriminated !== undefined) {
+                                this.emitDiscriminatedUnionDecoder(
+                                    u,
+                                    unionName,
+                                    discriminated,
+                                );
+                                return;
+                            }
+
                             this.emitLine(
                                 "let container = try decoder.singleValueContainer()",
                             );
@@ -1067,6 +1094,34 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
             },
         );
         this.endFile();
+    }
+
+    private emitDiscriminatedUnionDecoder(
+        u: UnionType,
+        unionName: Name,
+        { values }: DiscriminatedUnion,
+    ): void {
+        this.emitLine(
+            "let container = try decoder.container(keyedBy: CodingKeys.self)",
+        );
+        this.emitLine(
+            "switch try container.decode(String.self, forKey: .discriminator) {",
+        );
+        values.forEach((value, o) => {
+            this.emitLine('case "', stringEscape(value), '":');
+            this.indent(() => {
+                this.emitLine(
+                    "self = .",
+                    this.nameForUnionMember(u, o),
+                    "(try ",
+                    this.swiftType(o),
+                    "(from: decoder))",
+                );
+            });
+        });
+        this.emitLine("default:");
+        this.indent(() => this.emitDecodingError(unionName));
+        this.emitLine("}");
     }
 
     private emitTopLevelMapAndArrayConvenienceInitializerExtensions(
@@ -1523,7 +1578,9 @@ encoder.dateEncodingStrategy = .formatted(formatter)`);
 
     protected emitSourceStructure(): void {
         if (this._options.multiFileOutput === false) {
-            this.renderSingleFileHeaderComments();
+            this.emitHeaderComments(() =>
+                this.topLevelExamples((t, name) => this.usageExamples(t, name)),
+            );
         }
 
         this.forEachNamedType(

@@ -9,7 +9,12 @@ import {
 } from "./attributes/TypeNames.js";
 import { assert, defined, panic } from "./support/Support.js";
 import { transformationForType } from "./Transformers.js";
-import { ObjectType, type Type } from "./Type/Type.js";
+import {
+    discriminatedUnionForType,
+    isUnionOfObjects,
+    labelsForUnionOfObjects,
+} from "./Type/DiscriminatedUnion.js";
+import { ObjectType, type Type, UnionType } from "./Type/Type.js";
 import type { TypeGraph } from "./Type/TypeGraph.js";
 import { matchCompoundType, nullableFromUnion } from "./Type/TypeUtils.js";
 
@@ -52,6 +57,17 @@ class UniqueQueue<T> {
 
         return v;
     }
+}
+
+/** Whether the members of a union have names of their own, such as from `$ref`s. */
+function haveDistinctNames(u: UnionType): boolean {
+    const names = new Set(u.hasNames ? [u.getCombinedName()] : []);
+    const size = names.size + u.members.size;
+    for (const t of u.members) {
+        if (t.hasNames) names.add(t.getCombinedName());
+    }
+
+    return names.size === size;
 }
 
 // `gatherNames` infers names from given names and property names.
@@ -104,6 +120,22 @@ export function gatherNames(
             if (t.hasNames) {
                 setNames(t, t.getNames().clearInferred());
             }
+        }
+    }
+
+    // The objects in unions that we name after what tells them apart
+    const labels = new Map<Type, string>();
+    for (const t of graph.allTypesUnordered()) {
+        if (!(t instanceof UnionType) || !isUnionOfObjects(t)) continue;
+        if (
+            discriminatedUnionForType(t) === undefined &&
+            haveDistinctNames(t)
+        ) {
+            continue;
+        }
+
+        for (const [o, label] of labelsForUnionOfObjects(t)) {
+            labels.set(o, label);
         }
     }
 
@@ -195,7 +227,14 @@ export function gatherNames(
                         (member) => member.kind,
                     );
                     for (const memberType of members) {
-                        addNames(memberType, names);
+                        // `{ kind: "card" }` in `Payment` is a `CardPayment`.
+                        const value = labels.get(memberType);
+                        addNames(
+                            memberType,
+                            value === undefined || names === null
+                                ? names
+                                : setMap(names, (name) => `${value}_${name}`),
+                        );
                     }
                 },
             );
@@ -431,6 +470,10 @@ export function gatherNames(
             );
         }
 
-        setNames(t, t.hasNames ? t.getNames().add([typeNames]) : typeNames);
+        // The objects in a union may have the union's name so far,
+        // and the ones we gathered are better.
+        const keepsNames =
+            t.hasNames && !(t.getNames().areInferred && labels.has(t));
+        setNames(t, keepsNames ? t.getNames().add([typeNames]) : typeNames);
     }
 }

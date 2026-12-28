@@ -7,6 +7,8 @@
             "!**/test/inputs",
             "!**/test/fixtures",
             "!**/dist",
+            "!packages/quicktype-mcp",
+            "!packages/quicktype-web",
             "!**/node_modules",
             "!**/packages/**/*/dist",
             "!**/packages/**/*/out",

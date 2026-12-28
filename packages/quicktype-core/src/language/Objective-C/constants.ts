@@ -59,6 +59,8 @@ export const forbiddenPropertyNames = [
     "superclass",
     "debugDescription",
     "new",
+    // An instance variable of `NSObject`
+    "isa",
 ] as const;
 
 export const booleanPrefixes = [

@@ -6,6 +6,7 @@ import {
     ConvenienceRenderer,
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer.js";
+import type { CommentOptions } from "../../support/Comments.js";
 import {
     DependencyName,
     type Name,
@@ -271,6 +272,26 @@ export class JavaRenderer extends ConvenienceRenderer {
         this.startFile(fileName);
         this.emitPackageAndImports(imports);
         this.ensureBlankLine();
+    }
+
+    protected emitCommentLines(
+        lines: Sourcelike[],
+        options?: CommentOptions,
+    ): void {
+        // Java also processes Unicode escapes in comments, where text such as
+        // `C:\users` is an error.  Doubling the backslash prevents that.
+        super.emitCommentLines(
+            lines.map((line) =>
+                this.sourcelikeToString(line).replace(
+                    /\\+(?=u)/g,
+                    (backslashes) =>
+                        backslashes.length % 2 === 1
+                            ? `${backslashes}\\`
+                            : backslashes,
+                ),
+            ),
+            options,
+        );
     }
 
     public emitDescriptionBlock(lines: Sourcelike[]): void {

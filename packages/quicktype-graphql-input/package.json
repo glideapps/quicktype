@@ -16,11 +16,11 @@
     "dependencies": {
         "quicktype-core": "file:../quicktype-core",
         "collection-utils": "^1.0.1",
-        "graphql": "^16.11.0"
+        "graphql": "^16.15.0"
     },
     "devDependencies": {
         "@types/node": "~20.19.0",
-        "typescript": "~7.0.2"
+        "typescript": "~7.1.2"
     },
     "files": [
         "dist"

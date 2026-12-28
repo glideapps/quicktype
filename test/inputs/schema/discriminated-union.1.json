@@ -1,0 +1,44 @@
+{
+    "payment": {
+        "method": "card",
+        "lastFour": "1234"
+    },
+    "refund": null,
+    "tip": {
+        "method": "cash"
+    },
+    "shapes": [
+        {
+            "radius": 1.5,
+            "type": "circle"
+        },
+        {
+            "side": 2.5,
+            "type": "square"
+        }
+    ],
+    "logo": {
+        "radius": 0.5,
+        "type": "circle"
+    },
+    "expression": {
+        "op": "add",
+        "operands": [
+            {
+                "op": "literal",
+                "literal": 1
+            },
+            {
+                "op": "negate",
+                "operand": {
+                    "op": "literal",
+                    "literal": 2
+                }
+            }
+        ]
+    },
+    "event": {
+        "event-type": "door.opened",
+        "userName": "Ada"
+    }
+}
