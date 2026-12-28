@@ -458,9 +458,13 @@ export abstract class Renderer {
     }
 
     protected finishFile(filename: string): void {
-        if (this._finishedFiles.has(filename)) {
+        const contextKey = filename.toLowerCase();
+        if (
+            this._finishedFiles.has(filename) &&
+            this._finishedEmitContexts.get(contextKey) !== this._emitContext
+        ) {
             console.log(
-                `[WARNING] Tried to emit file ${filename} more than once. If performing multi-file output this warning can be safely ignored.`,
+                `[WARNING] Tried to emit file ${filename} more than once.`,
             );
         }
 
@@ -487,10 +491,7 @@ export abstract class Renderer {
         this._finishedFiles.set(filename, source);
 
         // [Michael Fey (@MrRooni), 2019-5-9] We save the current EmitContext for possible reuse later. We put it into the map with a lowercased version of the key so we can do a case-insensitive lookup later. The reason we lowercase it is because some schema (looking at you keyword-unions.schema) define objects of the same name with different casing. BOOL vs. bool, for example.
-        this._finishedEmitContexts.set(
-            filename.toLowerCase(),
-            this._emitContext,
-        );
+        this._finishedEmitContexts.set(contextKey, this._emitContext);
         this._emitContext = new EmitContext();
     }
 
