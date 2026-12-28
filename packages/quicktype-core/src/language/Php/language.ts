@@ -45,6 +45,12 @@ export class PhpTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUnionsWithSeveralStringTypes(): boolean {
+        // UUIDs and dates are both strings in JSON, so `from` can't tell them
+        // apart.
+        return false;
+    }
+
     public get supportsDiscriminatedUnions(): boolean {
         return true;
     }

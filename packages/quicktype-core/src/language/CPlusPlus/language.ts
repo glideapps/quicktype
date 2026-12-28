@@ -136,6 +136,11 @@ export class CPlusPlusTargetLanguage extends TargetLanguage<
         return true;
     }
 
+    public get supportsUnionsWithSeveralStringTypes(): boolean {
+        // Both UUIDs and dates are `std::string`.
+        return false;
+    }
+
     public get supportsOptionalClassProperties(): boolean {
         return true;
     }

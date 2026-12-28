@@ -470,11 +470,14 @@ class Run implements RunContext {
             "We should only have to flatten unions once after expanding strings",
         );
 
-        if (allInputs.needSchemaProcessing) {
+        const supportsSeveralStringTypes =
+            targetLanguage.supportsUnionsWithSeveralStringTypes;
+        if (allInputs.needSchemaProcessing || !supportsSeveralStringTypes) {
             this.time("flatten strings", () => {
                 graph = flattenStrings(
                     graph,
                     stringTypeMapping,
+                    supportsSeveralStringTypes,
                     debugPrintReconstitution,
                 );
             });
