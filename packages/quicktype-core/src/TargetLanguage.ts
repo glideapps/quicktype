@@ -120,6 +120,14 @@ export abstract class TargetLanguage<
         return false;
     }
 
+    /**
+     * Whether the renderer can handle unions of several string types, such as
+     * `uuid` and `date-time`. If not, we make them one plain string.
+     */
+    public get supportsUnionsWithSeveralStringTypes(): boolean {
+        return true;
+    }
+
     public get supportsFullObjectType(): boolean {
         return false;
     }
