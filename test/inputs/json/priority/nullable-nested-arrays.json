@@ -1,0 +1,6 @@
+{
+  "a": [null, [], [1, 2], null, [3]],
+  "nested": [null, [null, [], [4, 5]], [], null],
+  "deep": [[null, [8]], [[9], null]],
+  "plain": [[], [6, 7]]
+}
