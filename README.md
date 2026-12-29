@@ -267,9 +267,7 @@ Check out [this guide](./doc/CustomRenderer.md) for more info.
 
 `quicktype` is implemented in TypeScript and requires `nodejs` and `npm` to build and run.
 
-First, install `typescript` globally via `npm`:
-
-Clone this repo and do:
+Clone this repository and run the commands for your platform from its root.
 
 #### macOS / Linux
 
@@ -281,11 +279,13 @@ script/quicktype # rebuild (slow) and run (fast)
 
 #### Windows
 
-```bash
-npm install --ignore-scripts # Install dependencies
-npm install -g typescript # Install typescript globally
-tsc --project src/cli # Rebuild
-node dist\cli\index.js # Run
+In PowerShell, use the `.cmd` launchers for npm and the project's TypeScript compiler. The root build uses a Unix shell command for cleanup, so build the three workspaces the CLI depends on first, then compile the CLI.
+
+```powershell
+npm.cmd ci --include-workspace-root -w quicktype-core -w quicktype-graphql-input -w quicktype-typescript-input
+npm.cmd run build -w quicktype-core -w quicktype-graphql-input -w quicktype-typescript-input
+.\node_modules\.bin\tsc.cmd
+node .\dist\index.js --help
 ```
 
 ### Edit
