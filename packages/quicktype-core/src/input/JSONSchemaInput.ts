@@ -922,6 +922,24 @@ async function addTypesInSchema(
             }
 
             if (isConst) {
+                // `type` may be a string or a string array.  `typeSet` already
+                // applied an array-valued `type`, so match the const value
+                // against this type name instead of comparing `name` to the
+                // array itself.
+                if (Array.isArray(schema.type)) {
+                    switch (name) {
+                        case "null":
+                            return schema.const === null;
+                        case "integer":
+                            return (
+                                typeof schema.const === "number" &&
+                                schema.const === Math.floor(schema.const)
+                            );
+                        default:
+                            return typeof schema.const === name;
+                    }
+                }
+
                 return name === (schema.type ?? typeof schema.const);
             }
 
