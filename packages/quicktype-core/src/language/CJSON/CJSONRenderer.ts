@@ -80,6 +80,10 @@ function cStringEscape(s: string): string {
     );
 }
 
+function unwrapNullable(t: Type): Type {
+    return t instanceof UnionType ? (nullableFromUnion(t) ?? t) : t;
+}
+
 export class CJSONRenderer extends ConvenienceRenderer {
     private currentHeaderFilename:
         | string
@@ -2869,20 +2873,22 @@ export class CJSONRenderer extends ConvenienceRenderer {
                                                 );
                                             const object = `j${level > 0 ? level.toString() : ""}`;
                                             const value = `cJSON_GetObjectItemCaseSensitive(${object}, "${jsonName}")`;
+                                            // The null guard below leaves only the constrained member of T | null.
+                                            const constraintType =
+                                                unwrapNullable(property.type);
                                             const [minimum, maximum] =
                                                 minMaxValueForType(
-                                                    property.type,
+                                                    constraintType,
                                                 ) ?? [];
                                             const [minItems, maxItems] =
                                                 minMaxItemsForType(
-                                                    property.type,
+                                                    constraintType,
                                                 ) ?? [];
-                                            const pattern = patternForType(
-                                                property.type,
-                                            );
+                                            const pattern =
+                                                patternForType(constraintType);
                                             const [minLength, maxLength] =
                                                 minMaxLengthForType(
-                                                    property.type,
+                                                    constraintType,
                                                 ) ?? [];
                                             if (!property.isOptional) {
                                                 this.emitLine(
@@ -6676,10 +6682,7 @@ static inline size_t quicktype_strlen_codepoints(const char * s)
 
     /** Type of the elements of an array or map, looking through `| null`. */
     private collectionItemType(collection: Type): Type {
-        const type =
-            collection instanceof UnionType
-                ? (nullableFromUnion(collection) ?? collection)
-                : collection;
+        const type = unwrapNullable(collection);
         if (type instanceof ArrayType) return type.items;
         if (type instanceof MapType) return type.values;
         return panic("Expected an array or a map");
