@@ -1,3 +1,5 @@
+import { iterableSome } from "collection-utils";
+
 import { parseJSON } from "../support/ParseJSON.js";
 
 import type { JSONSourceData } from "./Inputs.js";
@@ -12,21 +14,76 @@ function isValidJSON(s: string): boolean {
     }
 }
 
+interface RequestSource {
+    folders: string[];
+    source: JSONSourceData<string>;
+}
+
+function qualifiedName(
+    { folders, source }: RequestSource,
+    numFolders: number,
+): string {
+    const start = Math.max(0, folders.length - numFolders);
+    return [...folders.slice(start), source.name].join(" - ");
+}
+
+/**
+ * Requests in different folders can have the same name, such as `List`. Put as
+ * many folder names in front as it takes to tell them apart, because samples
+ * with the same name become one type.
+ */
+function qualifySourceNames(
+    requests: RequestSource[],
+): Array<JSONSourceData<string>> {
+    const pathsByName = new Map<string, Map<string, RequestSource>>();
+    for (const request of requests) {
+        const paths = pathsByName.get(request.source.name) ?? new Map();
+        paths.set(JSON.stringify(request.folders), request);
+        pathsByName.set(request.source.name, paths);
+    }
+
+    return requests.map((request) => {
+        const { folders, source } = request;
+        const rivals = new Map(pathsByName.get(source.name));
+        rivals.delete(JSON.stringify(folders));
+
+        let numFolders = 0;
+        let name = source.name;
+        while (
+            numFolders < folders.length &&
+            iterableSome(
+                rivals.values(),
+                (rival) => qualifiedName(rival, numFolders) === name,
+            )
+        ) {
+            numFolders++;
+            name = qualifiedName(request, numFolders);
+        }
+
+        return { ...source, name };
+    });
+}
+
 export function sourcesFromPostmanCollection(
     collectionJSON: string,
     collectionJSONAddress?: string,
 ): { description: string | undefined; sources: Array<JSONSourceData<string>> } {
-    const sources: Array<JSONSourceData<string>> = [];
+    const requests: RequestSource[] = [];
     const descriptions: string[] = [];
 
-    function processCollection(c: JSONSchema | undefined): void {
+    function processCollection(
+        c: JSONSchema | undefined,
+        folders: string[],
+    ): void {
         if (typeof c !== "object") {
             return;
         }
 
         if (Array.isArray(c.item)) {
+            const itemFolders =
+                typeof c.name === "string" ? [...folders, c.name] : folders;
             for (const item of c.item) {
-                processCollection(item);
+                processCollection(item, itemFolders);
             }
 
             if (
@@ -86,13 +143,14 @@ export function sourcesFromPostmanCollection(
                     sourceDescription.length === 0
                         ? undefined
                         : sourceDescription.join("\n\n");
-                sources.push(source);
+                requests.push({ folders, source });
             }
         }
     }
 
     processCollection(
         parseJSON(collectionJSON, "Postman collection", collectionJSONAddress),
+        [],
     );
 
     const joinedDescription = descriptions.join("\n\n").trim();
@@ -101,5 +159,5 @@ export function sourcesFromPostmanCollection(
         description = joinedDescription;
     }
 
-    return { sources, description };
+    return { sources: qualifySourceNames(requests), description };
 }
