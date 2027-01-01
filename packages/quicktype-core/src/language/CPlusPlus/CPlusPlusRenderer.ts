@@ -86,6 +86,8 @@ import {
     optionalFactoryAsSharedType,
 } from "./utils.js";
 
+const dateTimePattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*$";
+
 export class CPlusPlusRenderer extends ConvenienceRenderer {
     /**
      * For forward declaration practically
@@ -1582,8 +1584,23 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
                             key,
                             ") != j.end() && !std::regex_match(j.at(",
                             key,
-                            ').get<std::string>(), std::regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*$"))) throw std::runtime_error("Expected date-time");',
+                            `).get<std::string>(), std::regex("${dateTimePattern}"))) throw std::runtime_error("Expected date-time");`,
                         );
+                    } else if (
+                        propType instanceof MapType &&
+                        propType.values.kind === "date-time"
+                    ) {
+                        const key = this.sourcelikeToString(
+                            this.NarrowString.createStringLiteral([
+                                stringEscape(json),
+                            ]),
+                        );
+                        this.emitMultiline(`if (j.find(${key}) != j.end()) {
+    static const std::regex date_time_pattern("${dateTimePattern}");
+    for (const auto& value : j.at(${key})) {
+        if (!std::regex_match(value.get<std::string>(), date_time_pattern)) throw std::runtime_error("Expected date-time");
+    }
+}`);
                     }
 
                     const minMaxItems = minMaxItemsForType(propType);
@@ -3201,7 +3218,15 @@ export class CPlusPlusRenderer extends ConvenienceRenderer {
             } else {
                 this.emitInclude(true, "optional");
             }
+        }
 
+        if (
+            this._options.codeFormat ||
+            iterableSome(
+                this.typeGraph.allTypesUnordered(),
+                (t) => t instanceof MapType && t.values.kind === "date-time",
+            )
+        ) {
             this.emitInclude(true, "stdexcept");
             this.emitInclude(true, "regex");
         }
