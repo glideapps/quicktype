@@ -45,6 +45,7 @@ export type LanguageFeature =
     | "no-defaults"
     | "strict-optional"
     | "date-time"
+    | "date-time-map"
     | "date"
     | "time"
     | "integer"
@@ -1044,6 +1045,7 @@ export const CPlusPlusLanguage: Language = {
         "strict-optional",
         "uuid",
         "date-time",
+        "date-time-map",
     ],
     output: "quicktype.hpp",
     topLevel: "TopLevel",
